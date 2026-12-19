@@ -8,3 +8,5 @@ allowBuilds:
   # drizzle-kit loads TypeScript with esbuild; its install script only checks
   # the platform binary, which pnpm already installs as an optional dependency.
   esbuild: false
+  # Pulled in by @google/genai: its install script only warns about version schemes.
+  protobufjs: false

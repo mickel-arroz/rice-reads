@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"recommendations\": [{\"title\": \"Pedro Páramo\", \"author\": \"Juan Rulfo\", \"categories\": [\"F\"], \"synopsis\": \"Juan Preciado viaja a Comala para buscar a su padre y encuentra un pueblo habitado por murmullos y fantasmas.\"}, {\"title\": \"La invención de Morel\", \"author\": \"Adolfo Bioy Casares\", \"categories\": [\"F\"], \"synopsis\": \"Un fugitivo llega a una isla desierta donde unos visitantes misteriosos repiten, día tras día, la misma semana.\"}, {\"title\": \"Rayuela\", \"author\": \"Julio Cortázar\", \"categories\": [\"F\"], \"synopsis\": \"Horacio Oliveira deambula entre París y Buenos Aires en una novela que puede leerse en más de un orden.\"}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 212,
+    "candidatesTokenCount": 388,
+    "totalTokenCount": 600
+  },
+  "modelVersion": "gemini-3.5-flash-lite",
+  "responseId": "mFRkaZr0Gq2ZvdIPq7XG8Ac"
+}

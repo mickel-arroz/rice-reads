@@ -189,6 +189,9 @@
     "INVALID_INPUT": "Revisa los datos: hay campos que faltan o no son válidos.",
     "UNAUTHORIZED": "Inicia sesión para continuar.",
     "NOT_FOUND": "No encontramos lo que buscas.",
-    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién."
+    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién.",
+    "NO_READING_HISTORY": "Para recomendarte libros necesitamos tu historial de lectura: marca como leídos los libros que ya leíste.",
+    "RECOMMENDATIONS_UNAVAILABLE": "La IA no está disponible ahora mismo o se agotó la cuota. Inténtalo de nuevo más tarde.",
+    "RECOMMENDATIONS_FAILED": "La IA respondió algo que no pudimos usar. Inténtalo de nuevo en un momento."
   }
 }

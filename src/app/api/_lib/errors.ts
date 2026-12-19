@@ -10,6 +10,9 @@ const statusByCode = {
   UNAUTHORIZED: 401,
   NOT_FOUND: 404,
   INVALID_STATUS: 400,
+  NO_READING_HISTORY: 409,
+  RECOMMENDATIONS_UNAVAILABLE: 503,
+  RECOMMENDATIONS_FAILED: 502,
 } as const satisfies Record<ApiErrorCode, number>;
 
 /** The body of every BFF error response. */

@@ -189,6 +189,9 @@
     "INVALID_INPUT": "Check the data: some fields are missing or invalid.",
     "UNAUTHORIZED": "Log in to continue.",
     "NOT_FOUND": "We couldn't find what you're looking for.",
-    "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status and a lent one needs to say who has it."
+    "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status and a lent one needs to say who has it.",
+    "NO_READING_HISTORY": "To recommend books we need your reading history: mark the books you've already read as read.",
+    "RECOMMENDATIONS_UNAVAILABLE": "The AI isn't available right now or the quota ran out. Try again later.",
+    "RECOMMENDATIONS_FAILED": "The AI answered something we couldn't use. Try again in a moment."
   }
 }

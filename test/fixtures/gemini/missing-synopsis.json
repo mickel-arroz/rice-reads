@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\"recommendations\": [{\"title\": \"Pedro Páramo\", \"author\": \"Juan Rulfo\", \"categories\": [\"F\"]}]}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 212,
+    "candidatesTokenCount": 388,
+    "totalTokenCount": 600
+  },
+  "modelVersion": "gemini-3.5-flash-lite",
+  "responseId": "mFRkaZr0Gq2ZvdIPq7XG8Ac"
+}
