@@ -89,7 +89,36 @@
     "loading": "Cargando tus libros…",
     "loadError": "No se pudieron cargar tus libros.",
     "retry": "Reintentar",
-    "count": "{count, plural, one {# libro} other {# libros}}"
+    "count": "{count, plural, one {# libro} other {# libros}}",
+    "matches": "{count, plural, =0 {Ningún libro coincide} one {# libro coincide} other {# libros coinciden}}",
+    "noResultsTitle": "Ningún libro coincide",
+    "noResultsBody": "Prueba con otras palabras o quita algún filtro.",
+    "clearFilters": "Quitar filtros y búsqueda"
+  },
+  "LibraryFilters": {
+    "search": "Buscar en tu biblioteca",
+    "searchPlaceholder": "Buscar por título o autor",
+    "filters": "Filtros",
+    "activeCount": "{count, plural, one {# activo} other {# activos}}",
+    "panel": "Filtros de la biblioteca",
+    "readingStatus": "Estado de lectura",
+    "ownership": "Posesión",
+    "categories": "Categorías",
+    "categoriesHint": "una o varias",
+    "author": "Autor",
+    "anyAuthor": "Cualquier autor",
+    "done": "Ver resultados",
+    "sortLabel": "Ordenar por",
+    "sorts": {
+      "newest": "Más recientes",
+      "title": "Título (A-Z)",
+      "author": "Autor (A-Z)"
+    },
+    "active": "Filtros activos",
+    "remove": "Quitar filtro: {filter}",
+    "clearAll": "Limpiar todo",
+    "clearSearch": "Borrar la búsqueda",
+    "allCategories": "Ver las {count} categorías"
   },
   "Book": {
     "backToLibrary": "Volver a la biblioteca",
