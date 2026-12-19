@@ -52,7 +52,9 @@ pnpm dev                     # http://localhost:3000
 ```
 
 Este repo usa **sólo pnpm**: `npm install` y `yarn` fallan a propósito para no
-corromper el lockfile.
+corromper el lockfile. Lo impiden los `engines` estrictos de `package.json` y el
+`preinstall`, que corre [`scripts/only-allow-pnpm.mjs`](scripts/only-allow-pnpm.mjs)
+(un script local sin dependencias: el repo nunca invoca `npx`).
 
 | Script            | Qué hace                                          |
 | ----------------- | ------------------------------------------------- |

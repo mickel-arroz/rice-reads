@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "preinstall": "npx -y only-allow pnpm",
+    "preinstall": "node scripts/only-allow-pnpm.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
