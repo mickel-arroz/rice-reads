@@ -5,3 +5,6 @@ allowBuilds:
   # use: their install scripts only fetch or check native binaries.
   "@parcel/watcher": false
   "@swc/core": false
+  # drizzle-kit loads TypeScript with esbuild; its install script only checks
+  # the platform binary, which pnpm already installs as an optional dependency.
+  esbuild: false

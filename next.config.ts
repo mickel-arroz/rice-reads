@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
   // shell holds a control (sidebar preferences, bottom navigation). Build and
   // runtime errors still open the dev overlay.
   devIndicators: false,
+  // PGlite (the local database when DATABASE_URL is unset) loads its WebAssembly
+  // and data files from its own package folder, so it must not be bundled.
+  serverExternalPackages: ["@electric-sql/pglite"],
   turbopack: {
     rules: {
       "*.css": {
