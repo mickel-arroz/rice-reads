@@ -79,8 +79,10 @@ export function AuthForm({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-sm flex-col gap-6 py-6 md:py-12">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">{t(config.title)}</h1>
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6 sm:mt-6 sm:rounded-2xl sm:border sm:bg-card sm:p-10 md:mt-12">
+      <h1 className="font-heading text-[2.25rem] leading-[1.05] font-semibold tracking-[-0.025em]">
+        {t(config.title)}
+      </h1>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {isRegister && (
@@ -110,7 +112,7 @@ export function AuthForm({
 
       {googleEnabled && <GoogleSignInButton callbackURL={AFTER_SIGN_IN} />}
 
-      <p className="text-sm text-muted-foreground">
+      <p className="border-t pt-4 text-sm text-muted-foreground">
         {t(config.switchPrompt)}{" "}
         <Link
           href={config.switchHref}
@@ -133,7 +135,7 @@ function Field({
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} required className="h-11" aria-describedby={hintId} {...input} />
+      <Input id={name} name={name} required aria-describedby={hintId} {...input} />
       {hint && (
         <p id={hintId} className="text-xs text-muted-foreground">
           {hint}
