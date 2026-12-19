@@ -10,30 +10,40 @@ import { buttonVariants } from "@/components/ui/button";
 import { isNotFound } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
 
-import { BookCover } from "./book-cover";
 import { BookStatusControls } from "./book-status-controls";
 import { bookQuery } from "./book-queries";
 import { CategoryList } from "./category-list";
+import { CoverEditor } from "./cover-editor";
 import { DeleteBookButton } from "./delete-book-button";
 
 /** A book's page: every field, plus edit and delete. */
 export function BookDetail({ id }: { id: string }) {
+  return (
+    <BookPageFrame>
+      <WithBook id={id}>{(book) => <BookFacts book={book} />}</WithBook>
+    </BookPageFrame>
+  );
+}
+
+/**
+ * Loads book `id` and renders `children` with it, or says why it can't. Once
+ * loaded, the book stays on screen even if a background refresh fails (so
+ * open dialogs and typed text survive), unless it is gone: deleted elsewhere.
+ */
+export function WithBook({ id, children }: { id: string; children: (book: Book) => ReactNode }) {
   const t = useTranslations("Book");
   const { data: book, error, isPending } = useQuery(bookQuery(id));
 
-  return (
-    <BookPageFrame>
-      {isPending ? (
-        <p role="status" className="text-muted-foreground">
-          {t("loading")}
-        </p>
-      ) : error ? (
-        <p role="alert">{isNotFound(error) ? t("notFound") : t("loadError")}</p>
-      ) : (
-        <BookFacts book={book} />
-      )}
-    </BookPageFrame>
-  );
+  if (isPending) {
+    return (
+      <p role="status" className="text-muted-foreground">
+        {t("loading")}
+      </p>
+    );
+  }
+  if (isNotFound(error)) return <p role="alert">{t("notFound")}</p>;
+  if (!book) return <p role="alert">{t("loadError")}</p>;
+  return children(book);
 }
 
 /** The width and the way back shared by a book's pages. */
@@ -58,7 +68,7 @@ function BookFacts({ book }: { book: Book }) {
 
   return (
     <article className="flex flex-col gap-6 sm:flex-row sm:items-start">
-      <BookCover book={book} className="w-32 shrink-0 self-center sm:w-44 sm:self-start" />
+      <CoverEditor book={book} className="w-44 shrink-0 self-center sm:self-start" />
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <header className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">{book.title}</h1>

@@ -99,6 +99,19 @@ arquitectura en [`docs/adr/`](docs/adr).
   todo cuelga de `bookKeys.all` (`["books"]`), con `bookKeys.lists()` y
   `bookKeys.detail(id)`. Cada mutación declara en `meta.invalidates` qué deja
   viejo, y el `MutationCache` lo invalida en un solo sitio.
+- **Sincronización** ([ADR 0004](docs/adr/0004-sincronizacion-por-refresco-sin-tiempo-real.md)):
+  sin proveedor de tiempo real. `makeQueryClient()` vuelve a pedir lo que se ve
+  al recuperar la visibilidad o la conexión (aunque sea reciente) y cada
+  `SYNC_INTERVAL_MS` (30 s) mientras la pestaña está visible; oculta no pide
+  nada. Tras una mutación con éxito, `syncAcrossTabs` (`tab-sync.ts`, conectado
+  en `QueryProvider`) avisa por `BroadcastChannel` a las demás pestañas del
+  navegador, que invalidan al momento el **dominio** de cada clave de
+  `meta.invalidates` (su primer segmento: `["books"]`). Por eso toda clave de
+  consulta empieza por su dominio y toda mutación declara `meta.invalidates`
+  (aunque actualice su caché con `setQueryData`): sin él, las otras pestañas no
+  se enteran hasta el siguiente refresco. Las pantallas sólo muestran «cargando»
+  sin datos (`isPending`) y un error de un refresco en segundo plano no tapa los
+  datos que ya hay (salvo un 404: el libro se borró en otro sitio).
 - **Pantallas**: `/library` (lista y estado vacío), `/library/new`,
   `/library/[id]` y `/library/[id]/edit`. Los componentes están en
   `src/components/books/`: `BookForm` (react-hook-form con el mismo esquema que el
@@ -140,6 +153,56 @@ arquitectura en [`docs/adr/`](docs/adr).
 - **E2E**: Next.js mantiene montadas, ocultas, las páginas visitadas, así que las
   pruebas buscan los controles por rol (`getByRole`), que ignora lo oculto, y no
   por `getByLabel` o `getByText` sobre toda la página.
+
+## Portadas
+
+Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2.md)).
+
+- **Subida**: `PUT /api/books/:id/cover` con un `multipart/form-data` cuyo campo
+  `cover` es la imagen (hasta 4 MB, `coverLimits` en `src/shared/covers.ts`).
+  Responde el `Book` con su `coverUrl`; 413 `FILE_TOO_LARGE` si pesa más, 415
+  `UNSUPPORTED_IMAGE` si su contenido no es JPEG, PNG, GIF, WebP, AVIF o TIFF
+  (se mira por sus bytes, `sniffImageFormat`, nunca por extensión o MIME) y 404
+  si el libro no es del usuario. `DELETE /api/books/:id/cover` la quita y
+  devuelve el `Book`.
+- **Procesado** (`src/server/covers/cover-image.ts`, Sharp): aplica la
+  orientación EXIF, quita todos los metadatos, reduce a 800 px de ancho sin
+  agrandar y guarda WebP de calidad fija.
+- **Almacenamiento**: el puerto `CoverStorage` (`src/server/covers/cover-storage.ts`)
+  tiene dos adaptadores, elegidos por `COVER_STORAGE`: `r2` (Cloudflare R2 con
+  `@aws-sdk/client-s3`) y `memory` (por defecto fuera de Vercel: desarrollo,
+  pruebas y E2E), cuyas imágenes sirve la app en `/api/covers/<clave>`. En la
+  base sólo se guarda la clave (`books.cover_key`); `toBook` la convierte en
+  `coverUrl` con el adaptador. Las reglas viven en `BookCovers`
+  (`src/server/library/book-covers.ts`, `const { covers } = await getRuntime()`).
+- **Claves inmutables**: cada subida usa una clave nueva, `<bookId>/<uuid>.webp`,
+  así que una URL de portada nunca cambia de contenido y se sirve con
+  `Cache-Control: public, max-age=31536000, immutable`. Reemplazar o quitar una
+  portada, o borrar su libro, borra la imagen anterior (si falla, se registra y
+  queda huérfana, sin romper la petición).
+- **Navegador** (`src/components/books/`): `CoverEditor`, en la página del libro,
+  ofrece galería o cámara, muestra la vista previa antes de guardar y avisa antes
+  de enviar (`prepareCoverFile`: formato por sus bytes y tamaño). Las fotos HEIC
+  del iPhone se convierten a JPEG en el navegador con `heic-to`, que se carga
+  sólo cuando hace falta. `BookCover` muestra la imagen (un `<img>` normal: ya
+  está optimizada) o un marcador de posición.
+- **Pruebas**: las de integración usan Sharp real y el adaptador en memoria
+  (`bff.coverStorage`, con `read(clave)` para comprobar qué quedó guardado).
+
+### Configurar R2 (producción)
+
+1. Cloudflare → R2 → **Create bucket** (p. ej. `rice-reads-covers`).
+2. En el bucket, **Settings → Custom Domains → Connect Domain** (recomendado:
+   cacheable en la CDN de Cloudflare) o, sólo para probar, **Public Development
+   URL → Enable** (`https://pub-<hash>.r2.dev`, con límite de peticiones). Esa
+   URL, sin barra final, es `R2_PUBLIC_BASE_URL`.
+3. **Settings → CORS Policy**: permitir `GET` y `HEAD` desde el origen de la app
+   (p. ej. `[{"AllowedOrigins":["https://<tu-app>.vercel.app"],"AllowedMethods":["GET","HEAD"]}]`),
+   para que el service worker de la PWA pueda guardar las portadas en caché.
+4. R2 → **Manage API tokens → Create API token**, permiso **Object Read &
+   Write** limitado a ese bucket: da `R2_ACCESS_KEY_ID` y `R2_SECRET_ACCESS_KEY`.
+   `R2_ACCOUNT_ID` es el ID de la cuenta.
+5. En Vercel: `COVER_STORAGE=r2` y las cinco variables `R2_*`.
 
 ## Interfaz: idioma, tema y navegación
 
@@ -202,7 +265,7 @@ Todas están documentadas en [`.env.example`](.env.example):
 | `PGLITE_DATA_DIR`                         | Carpeta de la base PGlite local (`.pglite` o `memory://`) |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`   | Sesiones de Better Auth (obligatorias en producción)    |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Inicio de sesión con Google (opcional)                  |
-| `COVER_STORAGE`, `R2_*`                   | Almacenamiento de portadas (`memory` o `r2`)            |
+| `COVER_STORAGE`, `R2_*`                   | Almacenamiento de portadas (`memory` o `r2`, ver [Portadas](#portadas)) |
 | `RECOMMENDATION_PROVIDER`, `GEMINI_*`     | Proveedor de recomendaciones (`mock` o `gemini`)        |
 
 ## Pruebas

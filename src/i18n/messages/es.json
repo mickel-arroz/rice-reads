@@ -192,6 +192,26 @@
     "emptyTitle": "No tienes libros prestados",
     "emptyBody": "Cuando prestes un libro desde tu biblioteca, aparecerá aquí con a quién y desde cuándo."
   },
+  "Cover": {
+    "add": "Añadir portada",
+    "change": "Cambiar portada",
+    "pick": "Elegir imagen",
+    "takePhoto": "Hacer foto",
+    "hint": "JPEG, PNG, WebP o HEIC, hasta 4 MB.",
+    "preparing": "Preparando la imagen…",
+    "preview": "Vista previa de la nueva portada",
+    "save": "Guardar portada",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "remove": "Quitar portada",
+    "errors": {
+      "not-an-image": "Ese archivo no es una imagen. Elige una foto JPEG, PNG, WebP o HEIC.",
+      "too-large": "La imagen pesa más de 4 MB. Elige una más ligera.",
+      "conversion-failed": "No se pudo convertir la foto HEIC. Prueba con otra imagen.",
+      "save": "No se pudo guardar la portada. Inténtalo de nuevo.",
+      "remove": "No se pudo quitar la portada. Inténtalo de nuevo."
+    }
+  },
   "Categories": {
     "A": "Artes",
     "C": "Lengua y lingüística",
@@ -218,6 +238,8 @@
     "INVALID_INPUT": "Revisa los datos: hay campos que faltan o no son válidos.",
     "UNAUTHORIZED": "Inicia sesión para continuar.",
     "NOT_FOUND": "No encontramos lo que buscas.",
-    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién."
+    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién.",
+    "FILE_TOO_LARGE": "El archivo pesa demasiado: el máximo son 4 MB.",
+    "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP."
   }
 }

@@ -79,3 +79,27 @@ export function useDeleteBook(id: string) {
     meta: { invalidates: [bookKeys.lists()] },
   });
 }
+
+/** Uploads `file` as the book's Portada (multipart field `cover`). */
+export function useReplaceCover(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => {
+      const form = new FormData();
+      form.set("cover", file);
+      return apiFetch<Book>(`/api/books/${encodeURIComponent(id)}/cover`, { method: "PUT", body: form });
+    },
+    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
+    meta: { invalidates: [bookKeys.lists()] },
+  });
+}
+
+/** Leaves the book without a Portada. */
+export function useRemoveCover(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<Book>(`/api/books/${encodeURIComponent(id)}/cover`, { method: "DELETE" }),
+    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
+    meta: { invalidates: [bookKeys.lists()] },
+  });
+}

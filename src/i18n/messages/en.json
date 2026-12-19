@@ -192,6 +192,26 @@
     "emptyTitle": "You have no lent books",
     "emptyBody": "When you lend a book from your library, it shows up here with who has it and since when."
   },
+  "Cover": {
+    "add": "Add cover",
+    "change": "Change cover",
+    "pick": "Choose image",
+    "takePhoto": "Take photo",
+    "hint": "JPEG, PNG, WebP or HEIC, up to 4 MB.",
+    "preparing": "Preparing the image…",
+    "preview": "Preview of the new cover",
+    "save": "Save cover",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "remove": "Remove cover",
+    "errors": {
+      "not-an-image": "That file isn't an image. Choose a JPEG, PNG, WebP or HEIC photo.",
+      "too-large": "The image is over 4 MB. Choose a lighter one.",
+      "conversion-failed": "The HEIC photo couldn't be converted. Try another image.",
+      "save": "The cover couldn't be saved. Please try again.",
+      "remove": "The cover couldn't be removed. Please try again."
+    }
+  },
   "Categories": {
     "A": "The Arts",
     "C": "Language and Linguistics",
@@ -218,6 +238,8 @@
     "INVALID_INPUT": "Check the data: some fields are missing or invalid.",
     "UNAUTHORIZED": "Log in to continue.",
     "NOT_FOUND": "We couldn't find what you're looking for.",
-    "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status and a lent one needs to say who has it."
+    "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status and a lent one needs to say who has it.",
+    "FILE_TOO_LARGE": "The file is too big: the limit is 4 MB.",
+    "UNSUPPORTED_IMAGE": "That file isn't an image we can use. Try a JPEG, PNG or WebP."
   }
 }

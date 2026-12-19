@@ -1,11 +1,19 @@
 import "server-only";
 
 import { authConfigFromEnv, createAuth, type Auth, type AuthConfig } from "@/server/auth/auth";
+import { coverStorageFromEnv, createMemoryCoverStorage, type CoverStorage } from "@/server/covers/cover-storage";
 import { connectNeon, openPglite, type Db } from "@/server/db/client";
+import { createBookCovers, type BookCovers } from "@/server/library/book-covers";
 import { createLibrary, type Library } from "@/server/library/library";
 
 /** The backend's shared services, built once per process from the environment. */
-export type Runtime = { db: Db; auth: Auth; library: Library };
+export type Runtime = {
+  db: Db;
+  auth: Auth;
+  library: Library;
+  covers: BookCovers;
+  coverStorage: CoverStorage;
+};
 
 // Kept on globalThis so every Next.js bundle (pages, route handlers) and every
 // hot reload in development share one database connection.
@@ -24,12 +32,22 @@ export function setRuntime(runtime: Runtime): void {
 
 async function createRuntime(env: NodeJS.ProcessEnv): Promise<Runtime> {
   const { db } = await openDatabase(env);
-  return buildRuntime(db, authConfigFromEnv(env));
+  return buildRuntime(db, authConfigFromEnv(env), coverStorageFromEnv(env));
 }
 
-/** Every backend service on top of one database. */
-export function buildRuntime(db: Db, authConfig: AuthConfig): Runtime {
-  return { db, auth: createAuth(db, authConfig), library: createLibrary(db) };
+/** Every backend service on top of one database (and in-memory covers unless told otherwise). */
+export function buildRuntime(
+  db: Db,
+  authConfig: AuthConfig,
+  coverStorage: CoverStorage = createMemoryCoverStorage(),
+): Runtime {
+  return {
+    db,
+    auth: createAuth(db, authConfig),
+    library: createLibrary(db, coverStorage),
+    covers: createBookCovers(db, coverStorage),
+    coverStorage,
+  };
 }
 
 /**
