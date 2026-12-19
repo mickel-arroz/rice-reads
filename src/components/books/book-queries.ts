@@ -1,0 +1,60 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { apiFetch } from "@/lib/api-client";
+import type { Book, BookChanges, NewBook } from "@/shared/books";
+
+/**
+ * Query keys of the library. Everything about books lives under `["books"]`,
+ * so invalidating `bookKeys.all` refreshes every list and detail.
+ */
+export const bookKeys = {
+  all: ["books"] as const,
+  lists: () => [...bookKeys.all, "list"] as const,
+  detail: (id: string) => [...bookKeys.all, "detail", id] as const,
+};
+
+/** The user's books, newest first. */
+export function booksQuery() {
+  return queryOptions({
+    queryKey: bookKeys.lists(),
+    queryFn: async () => (await apiFetch<{ books: Book[] }>("/api/books")).books,
+  });
+}
+
+/** One book; fails with a 404 `ApiError` if it doesn't exist (see `isNotFound`). */
+export function bookQuery(id: string) {
+  return queryOptions({
+    queryKey: bookKeys.detail(id),
+    queryFn: () => apiFetch<Book>(`/api/books/${encodeURIComponent(id)}`),
+  });
+}
+
+export function useAddBook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (book: NewBook) => apiFetch<Book>("/api/books", { method: "POST", json: book }),
+    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
+    meta: { invalidates: [bookKeys.lists()] },
+  });
+}
+
+export function useUpdateBook(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: BookChanges) =>
+      apiFetch<Book>(`/api/books/${encodeURIComponent(id)}`, { method: "PATCH", json: changes }),
+    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
+    meta: { invalidates: [bookKeys.lists()] },
+  });
+}
+
+/**
+ * Deletes a book. Only the lists are invalidated, not the book itself: the
+ * page that deletes it navigates away instead of refetching a missing book.
+ */
+export function useDeleteBook(id: string) {
+  return useMutation({
+    mutationFn: () => apiFetch<void>(`/api/books/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    meta: { invalidates: [bookKeys.lists()] },
+  });
+}

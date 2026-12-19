@@ -80,7 +80,49 @@
   },
   "Library": {
     "title": "Mi biblioteca",
-    "greeting": "Hola, {name}. Pronto podrás catalogar aquí tus libros."
+    "greeting": "Hola, {name}.",
+    "addBook": "Añadir libro",
+    "emptyTitle": "Tu biblioteca está vacía",
+    "emptyBody": "Añade tu primer libro: con el título y el autor basta para empezar.",
+    "addFirstBook": "Añadir mi primer libro",
+    "loading": "Cargando tus libros…",
+    "loadError": "No se pudieron cargar tus libros.",
+    "retry": "Reintentar",
+    "count": "{count, plural, one {# libro} other {# libros}}"
+  },
+  "Book": {
+    "backToLibrary": "Volver a la biblioteca",
+    "edit": "Editar",
+    "delete": "Borrar",
+    "categories": "Categorías",
+    "description": "Descripción",
+    "addedOn": "Añadido el {date, date, long}",
+    "loading": "Cargando el libro…",
+    "loadError": "No se pudo cargar el libro.",
+    "notFound": "Este libro no existe o ya no está en tu biblioteca.",
+    "deleteTitle": "¿Borrar «{title}»?",
+    "deleteBody": "Se quitará de tu biblioteca. Esta acción no se puede deshacer.",
+    "deleteCancel": "Cancelar",
+    "deleteConfirm": "Borrar",
+    "deleteError": "No se pudo borrar el libro. Inténtalo de nuevo."
+  },
+  "BookForm": {
+    "newTitle": "Añadir libro",
+    "editTitle": "Editar libro",
+    "title": "Título",
+    "author": "Autor",
+    "description": "Descripción",
+    "optional": "opcional",
+    "categories": "Categorías",
+    "categoriesHint": "Elige una o varias.",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "saveError": "No se pudo guardar el libro. Inténtalo de nuevo.",
+    "errors": {
+      "titleRequired": "Escribe el título.",
+      "authorRequired": "Escribe el autor.",
+      "tooLong": "Como máximo {max} caracteres."
+    }
   },
   "Categories": {
     "A": "Artes",

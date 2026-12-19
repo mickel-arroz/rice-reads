@@ -1,0 +1,95 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Pencil } from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
+
+import { buttonVariants } from "@/components/ui/button";
+import { isNotFound } from "@/lib/api-client";
+import type { Book } from "@/shared/books";
+
+import { BookCover } from "./book-cover";
+import { bookQuery } from "./book-queries";
+import { CategoryList } from "./category-list";
+import { DeleteBookButton } from "./delete-book-button";
+
+/** A book's page: every field, plus edit and delete. */
+export function BookDetail({ id }: { id: string }) {
+  const t = useTranslations("Book");
+  const { data: book, error, isPending } = useQuery(bookQuery(id));
+
+  return (
+    <BookPageFrame>
+      {isPending ? (
+        <p role="status" className="text-muted-foreground">
+          {t("loading")}
+        </p>
+      ) : error ? (
+        <p role="alert">{isNotFound(error) ? t("notFound") : t("loadError")}</p>
+      ) : (
+        <BookFacts book={book} />
+      )}
+    </BookPageFrame>
+  );
+}
+
+/** The width and the way back shared by a book's pages. */
+export function BookPageFrame({ children }: { children: ReactNode }) {
+  const t = useTranslations("Book");
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-2 md:py-8">
+      <Link
+        href="/library"
+        className={buttonVariants({ variant: "ghost", className: "h-11 self-start px-2" })}
+      >
+        <ArrowLeft aria-hidden />
+        {t("backToLibrary")}
+      </Link>
+      {children}
+    </div>
+  );
+}
+
+function BookFacts({ book }: { book: Book }) {
+  const t = useTranslations("Book");
+
+  return (
+    <article className="flex flex-col gap-6 sm:flex-row sm:items-start">
+      <BookCover book={book} className="w-32 shrink-0 self-center sm:w-44 sm:self-start" />
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <header className="flex flex-col gap-1">
+          <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">{book.title}</h1>
+          <p className="text-lg text-muted-foreground">{book.author}</p>
+        </header>
+
+        {book.categories.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h2 className="text-sm font-medium">{t("categories")}</h2>
+            <CategoryList codes={book.categories} />
+          </section>
+        )}
+
+        {book.description && (
+          <section className="flex flex-col gap-2">
+            <h2 className="text-sm font-medium">{t("description")}</h2>
+            <p className="whitespace-pre-line">{book.description}</p>
+          </section>
+        )}
+
+        <p className="text-sm text-muted-foreground">
+          {t("addedOn", { date: new Date(book.createdAt) })}
+        </p>
+
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/library/${book.id}/edit`} className={buttonVariants({ variant: "outline", size: "touch" })}>
+            <Pencil aria-hidden />
+            {t("edit")}
+          </Link>
+          <DeleteBookButton book={book} />
+        </div>
+      </div>
+    </article>
+  );
+}

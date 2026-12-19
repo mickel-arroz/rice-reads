@@ -1,3 +1,4 @@
+import { QueryProvider } from "@/components/query/query-provider";
 import { requireUser } from "@/lib/current-user";
 
 // Reads the session before rendering (to redirect), so it blocks on the server
@@ -7,9 +8,10 @@ export const instant = false;
 /**
  * Every page in this group requires a session: without one, it redirects to
  * the login. Pages still call `requireUser()` themselves, because a layout
- * doesn't re-render on client-side navigation.
+ * doesn't re-render on client-side navigation. Private pages read their data
+ * from the BFF with TanStack Query (`QueryProvider`).
  */
 export default async function PrivateLayout({ children }: LayoutProps<"/">) {
   await requireUser();
-  return children;
+  return <QueryProvider>{children}</QueryProvider>;
 }

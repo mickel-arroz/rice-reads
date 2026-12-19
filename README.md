@@ -72,6 +72,42 @@ arquitectura en [`docs/adr/`](docs/adr).
   decide por `code`. Un código nuevo se añade a `ApiErrors` en `es.json` y
   `en.json` y a su estado HTTP en `errors.ts`.
 
+## Biblioteca: libros y categorías
+
+- **Contrato compartido** (`src/shared/`, sin Next.js ni React, lo importan el
+  backend, el BFF y los formularios): `books.ts` tiene los esquemas Zod de lo que
+  manda el cliente (`newBookSchema`, `bookChangesSchema`), los límites
+  (`bookLimits`), los enums de estado de lectura y posesión, y el tipo `Book` que
+  devuelve el BFF (fechas como cadenas ISO). `categories.ts` tiene los códigos
+  Thema (`categoryCodes`); sus etiquetas están en el grupo `Categories` de los
+  catálogos.
+- **Backend** (`src/server/library/library.ts`): `createLibrary(db)` da la interfaz
+  `Library` (`addBook`, `getBook`, `updateBook`, `removeBook`, `listBooks`), siempre
+  con el id del usuario de la sesión. Un libro ajeno se comporta como inexistente
+  (`null`/`false`). Vive en el runtime: `const { library } = await getRuntime()`.
+  La búsqueda usa la columna `search_text` (título y autor sin acentos ni
+  mayúsculas, ver `search-text.ts`), que el módulo reescribe en cada cambio.
+- **BFF**: `GET`/`POST /api/books` (`{ books: Book[] }` / `Book` con 201),
+  `GET`/`PATCH`/`DELETE /api/books/:id` (`Book` / `Book` / 204; 404 si no es
+  suyo) y `GET /api/categories` (`{ categories: { code, label }[] }`, pública, en
+  el idioma de la petición). El cuerpo se valida con `readJsonBody(request,
+  schema)` (`src/app/api/_lib/json-body.ts`): 400 `INVALID_INPUT` si no cuadra.
+- **Cliente** (TanStack Query): las páginas privadas tienen un único
+  `QueryClient` (`src/components/query/`). El navegador llama al BFF con
+  `apiFetch` (`src/lib/api-client.ts`), que lanza `ApiError` con `status` y `code`.
+  Las claves y mutaciones de libros están en `src/components/books/book-queries.ts`:
+  todo cuelga de `bookKeys.all` (`["books"]`), con `bookKeys.lists()` y
+  `bookKeys.detail(id)`. Cada mutación declara en `meta.invalidates` qué deja
+  viejo, y el `MutationCache` lo invalida en un solo sitio.
+- **Pantallas**: `/library` (lista y estado vacío), `/library/new`,
+  `/library/[id]` y `/library/[id]/edit`. Los componentes están en
+  `src/components/books/`: `BookForm` (react-hook-form con el mismo esquema que el
+  BFF), `CategoryPicker`, `BookCard`, `BookCover`, `BookDetail`, `LibraryView` y
+  `DeleteBookButton` (con confirmación).
+- **E2E**: Next.js mantiene montadas, ocultas, las páginas visitadas, así que las
+  pruebas buscan los controles por rol (`getByRole`), que ignora lo oculto, y no
+  por `getByLabel` o `getByText` sobre toda la página.
+
 ## Interfaz: idioma, tema y navegación
 
 - **Idioma** ([next-intl](https://next-intl.dev), sin el idioma en la URL): los textos

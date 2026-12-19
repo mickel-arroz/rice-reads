@@ -80,7 +80,49 @@
   },
   "Library": {
     "title": "My library",
-    "greeting": "Hi, {name}. Soon you'll catalog your books here."
+    "greeting": "Hi, {name}.",
+    "addBook": "Add book",
+    "emptyTitle": "Your library is empty",
+    "emptyBody": "Add your first book: a title and an author are enough to start.",
+    "addFirstBook": "Add my first book",
+    "loading": "Loading your books…",
+    "loadError": "Your books couldn't be loaded.",
+    "retry": "Try again",
+    "count": "{count, plural, one {# book} other {# books}}"
+  },
+  "Book": {
+    "backToLibrary": "Back to the library",
+    "edit": "Edit",
+    "delete": "Delete",
+    "categories": "Categories",
+    "description": "Description",
+    "addedOn": "Added on {date, date, long}",
+    "loading": "Loading the book…",
+    "loadError": "The book couldn't be loaded.",
+    "notFound": "This book doesn't exist or is no longer in your library.",
+    "deleteTitle": "Delete “{title}”?",
+    "deleteBody": "It will be removed from your library. This can't be undone.",
+    "deleteCancel": "Cancel",
+    "deleteConfirm": "Delete",
+    "deleteError": "The book couldn't be deleted. Please try again."
+  },
+  "BookForm": {
+    "newTitle": "Add book",
+    "editTitle": "Edit book",
+    "title": "Title",
+    "author": "Author",
+    "description": "Description",
+    "optional": "optional",
+    "categories": "Categories",
+    "categoriesHint": "Pick one or more.",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveError": "The book couldn't be saved. Please try again.",
+    "errors": {
+      "titleRequired": "Enter the title.",
+      "authorRequired": "Enter the author.",
+      "tooLong": "At most {max} characters."
+    }
   },
   "Categories": {
     "A": "The Arts",
