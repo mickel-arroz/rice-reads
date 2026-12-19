@@ -13,15 +13,17 @@ Este repo usa **exclusivamente pnpm** (versión fijada en `packageManager` de `p
 
 ## Flujo de trabajo con las skills de Matt Pocock
 
-Aplica al usar `to-spec`, `to-tickets`, `triage`, `implement` y afines.
+Aplica al usar `to-spec`, `to-tickets`, `implement-spec`, `implement`, `triage` y afines.
 
-1. **Nunca trabajar directamente en `main`.** Toda implementación va en una rama `feature/<nombre>` creada desde `main`.
-2. **Una rama por grupo de issues relacionados.** La rama abarca todos los issues relacionados; si son pocos, todos los issues del spec.
-3. **Issues primero.** Los tickets se crean como issues de GitHub antes de implementar.
-4. **El PR se abre después de subir el primer ticket implementado**, y su descripción lista todos los issues que cubre la rama.
-5. **Cerrar issues por ticket, no por PR.** Un issue se cierra solo cuando el usuario confirma que ese ticket, ya implementado y subido al PR, está listo. No se espera a que el PR se mergee, porque un PR puede cubrir varios issues.
-6. Nunca mergear el PR: eso lo decide el usuario.
-7. **Todo PR va contra `main`.** Cuando una rama depende de otra, la dependiente se crea desde `main` solo después de que se mergee el PR de la que la bloquea; nunca se ramifica desde otra rama `feature/*`. Cada issue indica su rama y qué ramas la bloquean.
+1. **Nunca trabajar directamente en `main`.** Todo el código va en una rama `feature/<nombre>` creada desde `main`.
+2. **Issues primero.** La spec y sus tickets existen como issues de GitHub (con sub-issues y bloqueos nativos) antes de implementar.
+3. **Una spec = una rama de integración = un PR.** Una spec se implementa entera con `/implement-spec` sobre una sola rama de integración `feature/<nombre>`, sin pausas entre tickets: los implementadores trabajan en worktrees propios a partir de esa rama y sus cambios se mergean en ella.
+4. **El PR va contra `main`.** Se abre como borrador tras el primer merge en la rama de integración, con `Closes #<n>` para la spec y cada ticket, y se marca listo para revisión al terminar el `/code-review` final.
+5. **Los issues se cierran con el merge del PR**, por sus referencias de cierre. No se cierran a mano antes.
+6. **Nunca mergear el PR:** eso lo decide el usuario.
+7. **Pasos que solo puede hacer el usuario** (credenciales, paneles externos, verificación manual de OAuth o deploy): no detienen el trabajo. Se implementa y se prueba contra los adaptadores falsos o mock, y lo pendiente se lista en la descripción del PR como checklist para el usuario.
+8. Un ticket suelto fuera de una spec se implementa con `/implement` en su propia rama `feature/<nombre>` y su propio PR contra `main`, con las mismas reglas 4 a 7.
+9. Los worktrees también usan solo pnpm.
 
 ## Agent skills
 
