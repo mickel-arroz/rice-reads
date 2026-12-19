@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { OfflineNotice } from "@/components/offline/offline-notice";
 import { Preferences } from "@/components/preferences/preferences";
 
 import { BottomNav, SideNav } from "./main-nav";
@@ -44,6 +45,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Brand />
           <Preferences />
         </header>
+
+        <OfflineNotice />
 
         <main id="content" className="flex flex-1 flex-col px-4 pt-4 pb-24 md:px-8 md:pb-8">
           {children}

@@ -1,3 +1,4 @@
+import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
@@ -25,7 +26,12 @@ export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Metadata");
-  return { title: "Rice Reads", description: t("description") };
+  return {
+    title: "Rice Reads",
+    description: t("description"),
+    // Opened from the home screen, iOS shows it without browser chrome.
+    appleWebApp: { capable: true, title: "Rice Reads", statusBarStyle: "default" },
+  };
 }
 
 export const viewport: Viewport = {
@@ -48,9 +54,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <ThemeProvider>
-          <NextIntlClientProvider>{children}</NextIntlClientProvider>
-        </ThemeProvider>
+        {/*
+          Registers the service worker (offline reading, ADR 0005) in production
+          builds only: in development it would serve stale code. It doesn't
+          reload on reconnect: TanStack Query refetches what is on screen.
+        */}
+        <SerwistProvider
+          swUrl="/serwist/sw.js"
+          disable={process.env.NODE_ENV !== "production"}
+          reloadOnOnline={false}
+        >
+          <ThemeProvider>
+            <NextIntlClientProvider>{children}</NextIntlClientProvider>
+          </ThemeProvider>
+        </SerwistProvider>
       </body>
     </html>
   );

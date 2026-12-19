@@ -53,6 +53,16 @@ describe("QueryProvider keeps the library on the device", () => {
     expect(await screen.findByText("shelf: Dune")).toBeInTheDocument();
   });
 
+  it("shows the saved library at once and refreshes it when it opens online, however recent", async () => {
+    await visitOnline("fer", "Dune");
+    render(
+      <QueryProvider userId="fer">
+        <Shelf title="Dune Messiah" />
+      </QueryProvider>,
+    );
+    expect(await screen.findByText("shelf: Dune Messiah")).toBeInTheDocument();
+  });
+
   it("never shows one user's library to another user of the device", async () => {
     await visitOnline("carla", "Rayuela");
     reopenOffline("dani");
