@@ -15,6 +15,13 @@
       "when": 1797719833558,
       "tag": "0001_books",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797721206994,
+      "tag": "0002_book-status-rules",
+      "breakpoints": true
     }
   ]
 }

@@ -12,9 +12,16 @@ export const ownerships = ["wanted", "owned", "lent", "sold"] as const;
 export type Ownership = (typeof ownerships)[number];
 
 /** Maximum lengths of a book's text fields, after trimming. */
-export const bookLimits = { title: 200, author: 150, description: 2000 } as const;
+export const bookLimits = { title: 200, author: 150, description: 2000, lentTo: 100 } as const;
 
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
+
+/** A loan as a client sends it: to whom, and since when (`YYYY-MM-DD`, today if missing). */
+export const loanInputSchema = z.object({
+  to: requiredText(bookLimits.lentTo),
+  since: z.iso.date().optional(),
+});
+export type LoanInput = z.output<typeof loanInputSchema>;
 
 /** The fields a client sends to add a book. Unknown keys are dropped. */
 export const newBookSchema = z.object({
@@ -33,6 +40,14 @@ export const newBookSchema = z.object({
     .max(categoryCodes.length)
     .optional()
     .transform((codes) => (codes ? [...new Set(codes)] : undefined)),
+  /**
+   * The status fields; a missing one keeps its value (on a new book: pending,
+   * in my library, no loan). The backend checks how they combine with
+   * `applyStatusChange` (see `book-status.ts`) and rejects what breaks a rule.
+   */
+  readingStatus: z.enum(readingStatuses).nullable().optional(),
+  ownership: z.enum(ownerships).optional(),
+  loan: loanInputSchema.nullable().optional(),
 });
 export type NewBook = z.output<typeof newBookSchema>;
 export type NewBookInput = z.input<typeof newBookSchema>;

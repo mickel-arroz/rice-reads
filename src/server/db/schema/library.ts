@@ -1,6 +1,7 @@
 import "server-only";
 
-import { date, index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { check, date, index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { ownerships, readingStatuses } from "@/shared/books";
 
@@ -40,7 +41,16 @@ export const books = pgTable(
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (t) => [index("books_user_id_created_at_idx").on(t.userId, t.createdAt)],
+  (t) => [
+    index("books_user_id_created_at_idx").on(t.userId, t.createdAt),
+    // The status rules of `applyStatusChange`, as a last line of defence.
+    check("books_wanted_has_no_reading_status", sql`(${t.ownership} = 'wanted') = (${t.readingStatus} is null)`),
+    check(
+      "books_loan_only_when_lent",
+      sql`case when ${t.ownership} = 'lent' then ${t.lentTo} is not null and ${t.lentSince} is not null
+        else ${t.lentTo} is null and ${t.lentSince} is null end`,
+    ),
+  ],
 );
 
 export const bookCategories = pgTable(

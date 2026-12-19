@@ -149,6 +149,7 @@
   "ApiErrors": {
     "INVALID_INPUT": "Revisa los datos: hay campos que faltan o no son válidos.",
     "UNAUTHORIZED": "Inicia sesión para continuar.",
-    "NOT_FOUND": "No encontramos lo que buscas."
+    "NOT_FOUND": "No encontramos lo que buscas.",
+    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién."
   }
 }

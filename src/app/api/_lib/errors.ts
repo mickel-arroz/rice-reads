@@ -9,6 +9,7 @@ const statusByCode = {
   INVALID_INPUT: 400,
   UNAUTHORIZED: 401,
   NOT_FOUND: 404,
+  INVALID_STATUS: 400,
 } as const satisfies Record<ApiErrorCode, number>;
 
 /** The body of every BFF error response. */
