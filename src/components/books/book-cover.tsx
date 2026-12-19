@@ -57,7 +57,9 @@ function clothFor(title: string): string {
 /**
  * A clothbound binding with its title blind-stamped inside a ruled frame.
  * Small covers (a list thumbnail) show only the initial; from 6rem wide the
- * title and author are set in full.
+ * title and author are set in full. The stamped text is drawn by CSS from
+ * `data-text`, not DOM text: the real title is always next to the cover, so
+ * the binding adds nothing to read aloud, find in the page or match in tests.
  */
 export function CoverPlaceholder({ title, author }: { title: string; author?: string }) {
   const initial = title.trim().charAt(0).toLocaleUpperCase() || "·";
@@ -71,14 +73,21 @@ export function CoverPlaceholder({ title, author }: { title: string; author?: st
       }}
     >
       <div className="absolute inset-y-[5%] right-[7%] left-[13%] rounded-[1px] border border-current/35 outline outline-offset-[-4px] outline-current/15 @[6rem]:outline-offset-[-6px]" />
-      <span className="absolute inset-0 left-[6%] flex items-center justify-center font-heading text-[46cqw] leading-none font-medium @[6rem]:hidden">
-        {initial}
-      </span>
+      <span
+        data-text={initial}
+        className="absolute inset-0 left-[6%] flex items-center justify-center font-heading text-[46cqw] leading-none font-medium before:content-[attr(data-text)] @[6rem]:hidden"
+      />
       <div className="absolute inset-y-[11%] right-[13%] left-[19%] hidden flex-col justify-between @[6rem]:flex">
-        <span className="line-clamp-5 font-heading text-[11cqw] leading-[1.1] font-semibold tracking-tight text-balance">
-          {title}
-        </span>
-        {author && <span className="line-clamp-2 text-[7.5cqw] leading-tight italic opacity-85">{author}</span>}
+        <span
+          data-text={title}
+          className="line-clamp-5 font-heading text-[11cqw] leading-[1.1] font-semibold tracking-tight text-balance before:content-[attr(data-text)]"
+        />
+        {author && (
+          <span
+            data-text={author}
+            className="line-clamp-2 text-[7.5cqw] leading-tight italic opacity-85 before:content-[attr(data-text)]"
+          />
+        )}
       </div>
     </div>
   );

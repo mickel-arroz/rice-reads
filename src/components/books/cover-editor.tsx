@@ -110,7 +110,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
                 {t("remove")}
               </Button>
             )}
-            <p className="text-center text-xs text-muted-foreground">{t("hint")}</p>
+            <p className="text-center text-xs text-balance text-muted-foreground">{t("hint")}</p>
           </div>
         )}
       </div>
