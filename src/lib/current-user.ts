@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { AFTER_SIGN_IN, LOGIN } from "@/components/auth/routes";
+import { AFTER_SIGN_IN, LOGIN } from "@/lib/auth-routes";
 import { getSessionUser, type SessionUser } from "@/server/auth/session";
 
 /** The session user of the current page request, or null. Read once per request. */

@@ -19,8 +19,6 @@ export type TestBff = Runtime & {
   close: () => Promise<void>;
 };
 
-let userCount = 0;
-
 /**
  * Points the BFF at a fresh in-memory Postgres with the real migrations and a
  * real Better Auth, so tests can call route handlers with real `Request`s.
@@ -34,7 +32,7 @@ export async function startTestBff(): Promise<TestBff> {
 
   async function signUp({
     name = "Test User",
-    email = `user-${++userCount}-${crypto.randomUUID()}@example.com`,
+    email = `user-${crypto.randomUUID()}@example.com`,
     password = "correct-horse-battery",
   } = {}): Promise<TestSession> {
     const response = await auth.api.signUpEmail({
@@ -43,11 +41,10 @@ export async function startTestBff(): Promise<TestBff> {
     });
     if (!response.ok) throw new Error(`Test sign-up failed: ${response.status}`);
     const { user } = await response.json();
-    const cookie = response.headers
-      .getSetCookie()
-      .map((setCookie) => setCookie.split(";")[0])
-      .join("; ");
-    return { user: { id: user.id, name, email }, headers: new Headers({ cookie }) };
+    return {
+      user: { id: user.id, name, email },
+      headers: new Headers({ cookie: sessionCookie(response) }),
+    };
   }
 
   async function signOut(headers: Headers) {
@@ -55,4 +52,12 @@ export async function startTestBff(): Promise<TestBff> {
   }
 
   return { db, auth, signUp, signOut, close };
+}
+
+/** The `Cookie` header a browser would send after receiving `response`'s cookies. */
+export function sessionCookie(response: Response): string {
+  return response.headers
+    .getSetCookie()
+    .map((setCookie) => setCookie.split(";")[0])
+    .join("; ");
 }

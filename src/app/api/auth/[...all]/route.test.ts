@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { GET as getMe } from "@/app/api/me/route";
-import { startTestBff, type TestBff } from "@test/bff";
+import { sessionCookie, startTestBff, type TestBff } from "@test/bff";
 
 import { POST } from "./route";
 
@@ -21,13 +21,6 @@ function postAuth(path: string, body: unknown, headers: HeadersInit = {}) {
       body: JSON.stringify(body),
     }),
   );
-}
-
-function sessionCookie(response: Response) {
-  return response.headers
-    .getSetCookie()
-    .map((setCookie) => setCookie.split(";")[0])
-    .join("; ");
 }
 
 function me(cookie: string) {

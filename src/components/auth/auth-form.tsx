@@ -9,62 +9,68 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
+import { AFTER_SIGN_IN } from "@/lib/auth-routes";
 
+import { authErrorKey, type AuthErrorKey } from "./auth-error";
 import { GoogleSignInButton } from "./google-sign-in-button";
-import { AFTER_SIGN_IN } from "./routes";
 
-const errorKeyByCode: Record<string, ErrorKey> = {
-  INVALID_EMAIL_OR_PASSWORD: "invalidCredentials",
-  USER_ALREADY_EXISTS: "emailTaken",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "emailTaken",
-  INVALID_EMAIL: "invalidEmail",
-  PASSWORD_TOO_SHORT: "passwordTooShort",
-  PASSWORD_TOO_LONG: "passwordTooLong",
-};
+type Credentials = { name: string; email: string; password: string };
 
-type ErrorKey =
-  | "invalidCredentials"
-  | "emailTaken"
-  | "invalidEmail"
-  | "passwordTooShort"
-  | "passwordTooLong"
-  | "tooManyAttempts"
-  | "generic";
+/** Everything that differs between the sign-up and the login form. */
+const modes = {
+  register: {
+    title: "registerTitle",
+    submit: "registerSubmit",
+    switchPrompt: "haveAccount",
+    switchLink: "goToLogin",
+    switchHref: "/login",
+    passwordAutoComplete: "new-password",
+    submitCredentials: ({ name, email, password }: Credentials) =>
+      authClient.signUp.email({ name, email, password }),
+  },
+  login: {
+    title: "loginTitle",
+    submit: "loginSubmit",
+    switchPrompt: "noAccount",
+    switchLink: "goToRegister",
+    switchHref: "/register",
+    passwordAutoComplete: "current-password",
+    submitCredentials: ({ email, password }: Credentials) =>
+      authClient.signIn.email({ email, password, rememberMe: true }),
+  },
+} as const;
 
 /**
- * The sign-up (`register`) and login form: email and password, plus Google when
- * the server has it configured. Better Auth's error codes become translated
- * messages; its raw English messages are never shown.
+ * The sign-up and login form: email and password, plus Google when the server
+ * has it configured. Errors are shown translated (see `authErrorKey`).
  */
 export function AuthForm({
   mode,
   googleEnabled,
 }: {
-  mode: "register" | "login";
+  mode: keyof typeof modes;
   googleEnabled: boolean;
 }) {
   const t = useTranslations("Auth");
   const router = useRouter();
-  const [error, setError] = useState<ErrorKey | null>(null);
+  const [error, setError] = useState<AuthErrorKey | null>(null);
   const [pending, setPending] = useState(false);
+  const config = modes[mode];
   const isRegister = mode === "register";
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const email = String(form.get("email"));
-    const password = String(form.get("password"));
-
     setPending(true);
     setError(null);
-    const { error } = isRegister
-      ? await authClient.signUp.email({ name: String(form.get("name")), email, password })
-      : await authClient.signIn.email({ email, password, rememberMe: true });
 
+    const { error } = await config.submitCredentials({
+      name: String(form.get("name")),
+      email: String(form.get("email")),
+      password: String(form.get("password")),
+    });
     if (error) {
-      setError(
-        error.status === 429 ? "tooManyAttempts" : (errorKeyByCode[error.code ?? ""] ?? "generic"),
-      );
+      setError(authErrorKey(error));
       setPending(false);
       return;
     }
@@ -74,9 +80,7 @@ export function AuthForm({
 
   return (
     <div className="mx-auto flex w-full max-w-sm flex-col gap-6 py-6 md:py-12">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">
-        {t(isRegister ? "registerTitle" : "loginTitle")}
-      </h1>
+      <h1 className="font-heading text-3xl font-semibold tracking-tight">{t(config.title)}</h1>
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {isRegister && (
@@ -87,7 +91,7 @@ export function AuthForm({
           label={t("password")}
           name="password"
           type="password"
-          autoComplete={isRegister ? "new-password" : "current-password"}
+          autoComplete={config.passwordAutoComplete}
           minLength={8}
           maxLength={128}
           hint={isRegister ? t("passwordHint") : undefined}
@@ -100,19 +104,19 @@ export function AuthForm({
         )}
 
         <Button type="submit" size="touch" disabled={pending}>
-          {t(isRegister ? "registerSubmit" : "loginSubmit")}
+          {t(config.submit)}
         </Button>
       </form>
 
       {googleEnabled && <GoogleSignInButton callbackURL={AFTER_SIGN_IN} />}
 
       <p className="text-sm text-muted-foreground">
-        {t(isRegister ? "haveAccount" : "noAccount")}{" "}
+        {t(config.switchPrompt)}{" "}
         <Link
-          href={isRegister ? "/login" : "/register"}
+          href={config.switchHref}
           className={buttonVariants({ variant: "link", className: "h-11 px-1" })}
         >
-          {t(isRegister ? "goToLogin" : "goToRegister")}
+          {t(config.switchLink)}
         </Link>
       </p>
     </div>
