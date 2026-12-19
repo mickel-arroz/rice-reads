@@ -26,5 +26,13 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: !isCI,
     timeout: 120_000,
+    // No external services: without DATABASE_URL the server uses an in-memory
+    // PGlite database with the migrations applied (fresh on every start), and
+    // Better Auth gets a throwaway secret and this server's URL.
+    env: {
+      PGLITE_DATA_DIR: "memory://",
+      BETTER_AUTH_SECRET: "e2e-only-secret-not-used-anywhere-else",
+      BETTER_AUTH_URL: baseURL,
+    },
   },
 });

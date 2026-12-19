@@ -9,6 +9,7 @@
   },
   "Nav": {
     "home": "Inicio",
+    "library": "Biblioteca",
     "about": "Acerca de"
   },
   "Theme": {
@@ -52,12 +53,36 @@
     "linkedin": "LinkedIn",
     "portfolio": "Portafolio"
   },
-  "Login": {
-    "title": "Entrar",
-    "comingSoon": "El inicio de sesión llegará muy pronto."
+  "Auth": {
+    "loginTitle": "Entrar",
+    "registerTitle": "Crear cuenta",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "passwordHint": "Al menos 8 caracteres.",
+    "loginSubmit": "Entrar",
+    "registerSubmit": "Crear cuenta",
+    "google": "Continuar con Google",
+    "noAccount": "¿No tienes cuenta?",
+    "goToRegister": "Crear cuenta",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "goToLogin": "Entrar",
+    "signOut": "Cerrar sesión",
+    "errors": {
+      "invalidCredentials": "El correo o la contraseña no son correctos.",
+      "emailTaken": "Ya existe una cuenta con ese correo.",
+      "invalidEmail": "Escribe un correo electrónico válido.",
+      "passwordTooShort": "La contraseña debe tener al menos 8 caracteres.",
+      "passwordTooLong": "La contraseña no puede tener más de 128 caracteres.",
+      "tooManyAttempts": "Demasiados intentos. Espera unos segundos y vuelve a probar.",
+      "generic": "No se pudo completar. Inténtalo de nuevo."
+    }
   },
-  "Register": {
-    "title": "Crear cuenta",
-    "comingSoon": "El registro llegará muy pronto."
+  "Library": {
+    "title": "Mi biblioteca",
+    "greeting": "Hola, {name}. Pronto podrás catalogar aquí tus libros."
+  },
+  "ApiErrors": {
+    "UNAUTHORIZED": "Inicia sesión para continuar."
   }
 }

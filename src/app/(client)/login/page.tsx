@@ -1,6 +1,12 @@
-import { ComingSoon } from "@/components/layout/coming-soon";
+import { AuthForm } from "@/components/auth/auth-form";
+import { redirectIfSignedIn } from "@/lib/current-user";
+import { isGoogleSignInEnabled } from "@/server/auth/auth";
 
-// Replaced by the real login form in the account ticket (#4).
-export default function LoginPage() {
-  return <ComingSoon namespace="Login" />;
+// Reads the session before rendering (to redirect), so it blocks on the server
+// instead of streaming from an instant shell.
+export const instant = false;
+
+export default async function LoginPage() {
+  await redirectIfSignedIn();
+  return <AuthForm mode="login" googleEnabled={isGoogleSignInEnabled()} />;
 }

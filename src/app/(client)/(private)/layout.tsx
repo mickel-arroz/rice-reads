@@ -1,0 +1,15 @@
+import { requireUser } from "@/lib/current-user";
+
+// Reads the session before rendering (to redirect), so it blocks on the server
+// instead of streaming from an instant shell.
+export const instant = false;
+
+/**
+ * Every page in this group requires a session: without one, it redirects to
+ * the login. Pages still call `requireUser()` themselves, because a layout
+ * doesn't re-render on client-side navigation.
+ */
+export default async function PrivateLayout({ children }: LayoutProps<"/">) {
+  await requireUser();
+  return children;
+}

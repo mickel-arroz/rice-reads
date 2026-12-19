@@ -1,0 +1,140 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useState, type ComponentProps, type FormEvent } from "react";
+
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
+
+import { GoogleSignInButton } from "./google-sign-in-button";
+import { AFTER_SIGN_IN } from "./routes";
+
+const errorKeyByCode: Record<string, ErrorKey> = {
+  INVALID_EMAIL_OR_PASSWORD: "invalidCredentials",
+  USER_ALREADY_EXISTS: "emailTaken",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "emailTaken",
+  INVALID_EMAIL: "invalidEmail",
+  PASSWORD_TOO_SHORT: "passwordTooShort",
+  PASSWORD_TOO_LONG: "passwordTooLong",
+};
+
+type ErrorKey =
+  | "invalidCredentials"
+  | "emailTaken"
+  | "invalidEmail"
+  | "passwordTooShort"
+  | "passwordTooLong"
+  | "tooManyAttempts"
+  | "generic";
+
+/**
+ * The sign-up (`register`) and login form: email and password, plus Google when
+ * the server has it configured. Better Auth's error codes become translated
+ * messages; its raw English messages are never shown.
+ */
+export function AuthForm({
+  mode,
+  googleEnabled,
+}: {
+  mode: "register" | "login";
+  googleEnabled: boolean;
+}) {
+  const t = useTranslations("Auth");
+  const router = useRouter();
+  const [error, setError] = useState<ErrorKey | null>(null);
+  const [pending, setPending] = useState(false);
+  const isRegister = mode === "register";
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email"));
+    const password = String(form.get("password"));
+
+    setPending(true);
+    setError(null);
+    const { error } = isRegister
+      ? await authClient.signUp.email({ name: String(form.get("name")), email, password })
+      : await authClient.signIn.email({ email, password, rememberMe: true });
+
+    if (error) {
+      setError(
+        error.status === 429 ? "tooManyAttempts" : (errorKeyByCode[error.code ?? ""] ?? "generic"),
+      );
+      setPending(false);
+      return;
+    }
+    router.replace(AFTER_SIGN_IN);
+    router.refresh();
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-6 py-6 md:py-12">
+      <h1 className="font-heading text-3xl font-semibold tracking-tight">
+        {t(isRegister ? "registerTitle" : "loginTitle")}
+      </h1>
+
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {isRegister && (
+          <Field label={t("name")} name="name" type="text" autoComplete="name" maxLength={100} />
+        )}
+        <Field label={t("email")} name="email" type="email" autoComplete="email" />
+        <Field
+          label={t("password")}
+          name="password"
+          type="password"
+          autoComplete={isRegister ? "new-password" : "current-password"}
+          minLength={8}
+          maxLength={128}
+          hint={isRegister ? t("passwordHint") : undefined}
+        />
+
+        {error && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {t(`errors.${error}`)}
+          </p>
+        )}
+
+        <Button type="submit" size="touch" disabled={pending}>
+          {t(isRegister ? "registerSubmit" : "loginSubmit")}
+        </Button>
+      </form>
+
+      {googleEnabled && <GoogleSignInButton callbackURL={AFTER_SIGN_IN} />}
+
+      <p className="text-sm text-muted-foreground">
+        {t(isRegister ? "haveAccount" : "noAccount")}{" "}
+        <Link
+          href={isRegister ? "/login" : "/register"}
+          className={buttonVariants({ variant: "link", className: "h-11 px-1" })}
+        >
+          {t(isRegister ? "goToLogin" : "goToRegister")}
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  name,
+  hint,
+  ...input
+}: { label: string; name: string; hint?: string } & ComponentProps<"input">) {
+  const hintId = hint ? `${name}-hint` : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={name}>{label}</Label>
+      <Input id={name} name={name} required className="h-11" aria-describedby={hintId} {...input} />
+      {hint && (
+        <p id={hintId} className="text-xs text-muted-foreground">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}

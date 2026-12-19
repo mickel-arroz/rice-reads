@@ -1,4 +1,4 @@
-import { House, Info, type LucideIcon } from "lucide-react";
+import { House, Info, Library, type LucideIcon } from "lucide-react";
 
 import type messages from "@/i18n/messages/es.json";
 
@@ -16,5 +16,6 @@ export type NavItem = {
  */
 export const navItems: readonly NavItem[] = [
   { href: "/", label: "home", icon: House },
+  { href: "/library", label: "library", icon: Library },
   { href: "/about", label: "about", icon: Info },
 ];
