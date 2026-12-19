@@ -10,7 +10,8 @@
   "Nav": {
     "home": "Inicio",
     "library": "Biblioteca",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "recommendations": "Descubrir"
   },
   "Theme": {
     "toggle": "Cambiar entre modo claro y oscuro"
@@ -162,6 +163,31 @@
     "count": "{count, plural, one {# libro prestado} other {# libros prestados}}",
     "emptyTitle": "No tienes libros prestados",
     "emptyBody": "Cuando prestes un libro desde tu biblioteca, aparecerá aquí con a quién y desde cuándo."
+  },
+  "Recommendations": {
+    "title": "Recomendaciones",
+    "lead": "Libros elegidos a partir de los que ya leíste, sin repetir los que tienes en tu biblioteca.",
+    "basedOn": "{count, plural, one {A partir del libro que marcaste como leído.} other {A partir de los # libros que marcaste como leídos.}}",
+    "introTitle": "¿Qué leer después?",
+    "introBody": "Pide recomendaciones y te sugerimos libros parecidos a los que ya leíste, con su sinopsis. Las que te gusten, añádelas a tus libros deseados con un toque.",
+    "ask": "Recomiéndame libros",
+    "askAgain": "Otras recomendaciones",
+    "asking": "Buscando libros para ti…",
+    "count": "{count, plural, one {# recomendación} other {# recomendaciones}}",
+    "noneNew": "Esta vez no salió ningún libro que no tengas ya. Pide otras recomendaciones.",
+    "noHistoryTitle": "Primero, marca lo que ya leíste",
+    "noHistoryBody": "Las recomendaciones salen de tu historial de lectura. Marca como leídos los libros que terminaste y vuelve aquí.",
+    "goToLibrary": "Ir a mi biblioteca",
+    "error": "No se pudieron traer recomendaciones. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "by": "de {author}",
+    "add": "Añadir a deseados",
+    "addLabel": "Añadir «{title}» a mis libros deseados",
+    "adding": "Añadiendo…",
+    "added": "En tus deseados",
+    "addedLabel": "«{title}» está en tus libros deseados: abrirlo",
+    "addError": "No se pudo añadir. Inténtalo de nuevo.",
+    "aiNote": "Generadas por IA: revisa título y autor antes de buscar el libro."
   },
   "Cover": {
     "add": "Añadir portada",

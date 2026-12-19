@@ -188,6 +188,45 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
    `R2_ACCOUNT_ID` es el ID de la cuenta.
 5. En Vercel: `COVER_STORAGE=r2` y las cinco variables `R2_*`.
 
+## Recomendaciones
+
+- **Puerto** `RecommendationProvider` (`src/server/recommendations/provider.ts`):
+  recibe el historial de lectura (título, autor y categorías de los libros
+  leídos), los títulos ya presentes en la biblioteca y el idioma, y devuelve
+  `{ title, author, categories, synopsis }[]` (`Recommendation`, en
+  `src/shared/recommendations.ts`). Falla siempre con
+  `RecommendationProviderError`: `unavailable` (caída, sobrecarga, timeout o
+  cuota agotada) o `failed` (respuesta fuera del contrato o petición rechazada).
+- **Adaptadores**, elegidos con `RECOMMENDATION_PROVIDER`
+  (`provider-from-env.ts`): `mock` (por defecto, determinista, sin red: lo usan
+  `pnpm dev`, las pruebas y las E2E) y `gemini` (`gemini.ts`, Google AI Studio
+  con `@google/genai`): pide salida estructurada con un JSON Schema
+  (`responseJsonSchema`, categorías como `enum` de códigos Thema) y la valida
+  con Zod; 20 s de timeout y sin reintentos, para no gastar cuota.
+- **Backend** (`recommendations.ts`): `recommendations.recommend(userId, locale)`
+  arma la petición desde la biblioteca, lanza `NoReadingHistoryError` sin
+  libros leídos y vuelve a quitar, sin mayúsculas ni acentos, lo que ya está en
+  la biblioteca aunque la IA lo sugiera. No guarda nada.
+- **BFF**: `POST /api/recommendations` (`{ recommendations }`, en el idioma de
+  la petición); 409 `NO_READING_HISTORY`, 503 `RECOMMENDATIONS_UNAVAILABLE`,
+  502 `RECOMMENDATIONS_FAILED`.
+- **Pantalla** `/recommendations` (`src/components/recommendations/`): la
+  consulta `recommendationsQuery(locale)` sólo corre cuando el usuario la pide
+  (`enabled: false`, sin refresco en segundo plano ni reintentos) y la última
+  respuesta queda en caché durante la sesión. Aceptar una recomendación es
+  `useAddBook` con `ownership: "wanted"` y la sinopsis como descripción.
+- **Pruebas**: el adaptador de Gemini se prueba con respuestas grabadas en
+  `test/fixtures/gemini/` (con el formato de la API); el BFF, con
+  `startTestBff({ recommendationProvider })` para inyectar otro proveedor.
+
+### Configurar Gemini (producción)
+
+1. [Google AI Studio](https://aistudio.google.com/apikey) → **Create API key**.
+2. En Vercel: `RECOMMENDATION_PROVIDER=gemini` y `GEMINI_API_KEY=<la clave>`.
+   `GEMINI_MODEL` es opcional (por defecto `gemini-3.5-flash-lite`, del plan
+   gratuito). En el plan gratuito Google puede usar las peticiones para mejorar
+   sus productos: sólo viajan títulos, autores y categorías.
+
 ## Interfaz: idioma, tema y navegación
 
 - **Idioma** ([next-intl](https://next-intl.dev), sin el idioma en la URL): los textos
@@ -273,7 +312,8 @@ Todas están documentadas en [`.env.example`](.env.example):
   });
   ```
 
-  `startTestBff()` apunta el backend a esa base (también expone `db` y `auth`),
+  `startTestBff()` apunta el backend a esa base (también expone `db` y `auth`;
+  los adaptadores externos son los falsos salvo que se le pasen otros),
   `signUp()` crea cada vez un usuario distinto (o el que se le pase) y
   `signOut(headers)` cierra su sesión. Para probar un módulo del backend sin auth,
   `createTestDb()` de `@test/db` da solo la base migrada.
