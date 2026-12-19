@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, like, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "@/server/db/client";
 import { bookCategories, books } from "@/server/db/schema";
@@ -11,10 +11,11 @@ import {
   type StatusChange,
   type StatusViolation,
 } from "@/shared/book-status";
+import type { BookFilters, BookSort } from "@/shared/book-filters";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
 import type { CategoryCode } from "@/shared/categories";
 
-import { searchText } from "./search-text";
+import { normalizeForSearch, searchText } from "./search-text";
 
 /**
  * Thrown by `addBook` and `updateBook` when the reading status, ownership and
@@ -43,8 +44,11 @@ export type Library = {
   updateBook(userId: string, bookId: string, changes: BookChanges): Promise<Book | null>;
   /** Whether the book existed (and is now gone). */
   removeBook(userId: string, bookId: string): Promise<boolean>;
-  /** The user's books, newest first. */
-  listBooks(userId: string): Promise<Book[]>;
+  /**
+   * The user's books that match every filter, in the asked order (newest
+   * first by default). See `book-filters.ts` for what each filter means.
+   */
+  listBooks(userId: string, filters?: BookFilters): Promise<Book[]>;
   /** The user's lent books, the longest out first. */
   listLoans(userId: string): Promise<Book[]>;
 };
@@ -141,13 +145,13 @@ export function createLibrary(db: Db): Library {
       return deleted.length > 0;
     },
 
-    async listBooks(userId) {
+    async listBooks(userId, filters = {}) {
       const rows = await db
         .select()
         .from(books)
-        .where(eq(books.userId, userId))
+        .where(and(eq(books.userId, userId), ...filterConditions(filters)))
         .orderBy(desc(books.createdAt), desc(books.id));
-      return withCategories(rows);
+      return withCategories(sortRows(rows, filters.sort));
     },
 
     async listLoans(userId) {
@@ -159,6 +163,41 @@ export function createLibrary(db: Db): Library {
       return withCategories(rows);
     },
   };
+}
+
+/** The SQL conditions of `filters` (all must hold). */
+function filterConditions({ q, readingStatuses, ownerships, categories, author }: BookFilters): SQL[] {
+  const conditions: SQL[] = [];
+  if (author) conditions.push(eq(books.author, author));
+  if (readingStatuses) conditions.push(inArray(books.readingStatus, readingStatuses));
+  if (ownerships) conditions.push(inArray(books.ownership, ownerships));
+  if (categories) {
+    conditions.push(
+      sql`exists (select 1 from ${bookCategories} where ${bookCategories.bookId} = ${books.id} and ${inArray(bookCategories.code, categories)})`,
+    );
+  }
+  for (const word of normalizeForSearch(q ?? "").split(/\s+/).filter(Boolean)) {
+    conditions.push(like(books.searchText, `%${escapeLike(word)}%`));
+  }
+  return conditions;
+}
+
+// Compares text the way a reader expects: ignoring case and accents, with
+// numbers in numeric order. Done here rather than in SQL because Postgres'
+// collation depends on how the database was created.
+const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
+
+/** Rows (newest first) in the asked order; ties keep the newest first. */
+function sortRows(rows: BookRow[], sort: BookSort = "newest"): BookRow[] {
+  if (sort === "newest") return rows;
+  const byTitle = (a: BookRow, b: BookRow) => collator.compare(a.title, b.title);
+  const byAuthor = (a: BookRow, b: BookRow) => collator.compare(a.author, b.author) || byTitle(a, b);
+  return rows.toSorted(sort === "title" ? byTitle : byAuthor);
+}
+
+/** `text` with LIKE's wildcards escaped, so it matches literally. */
+function escapeLike(text: string): string {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 /** The status after `change`, or a `BookStatusError` naming the rule it breaks. */
