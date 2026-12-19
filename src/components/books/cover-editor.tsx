@@ -1,0 +1,123 @@
+"use client";
+
+import { Camera, ImageUp, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+
+import { Button } from "@/components/ui/button";
+import { ApiError } from "@/lib/api-client";
+import type { Book } from "@/shared/books";
+
+import { BookCover } from "./book-cover";
+import { useRemoveCover, useReplaceCover } from "./book-queries";
+import { prepareCoverFile, type CoverFileProblem } from "./cover-file";
+
+type Preview = { file: File; url: string };
+
+type Problem = CoverFileProblem | "save" | "remove";
+
+/**
+ * A book's Portada with its controls: pick an image (gallery or camera), see
+ * it before saving, save or cancel, and remove the current one. Files are
+ * checked (and HEIC converted) in the browser before anything is sent.
+ */
+export function CoverEditor({ book, className }: { book: Book; className?: string }) {
+  const t = useTranslations("Cover");
+  const replaceCover = useReplaceCover(book.id);
+  const removeCover = useRemoveCover(book.id);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+
+  // Frees each preview's object URL once it is replaced or the editor unmounts.
+  useEffect(() => (preview ? () => URL.revokeObjectURL(preview.url) : undefined), [preview]);
+
+  async function pick(event: ChangeEvent<HTMLInputElement>) {
+    const picked = event.target.files?.[0];
+    event.target.value = ""; // Picking the same file again must fire `change` again.
+    if (!picked) return;
+    setProblem(null);
+    setPreparing(true);
+    const prepared = await prepareCoverFile(picked);
+    setPreparing(false);
+    if (!prepared.ok) return setProblem(prepared.problem);
+    setPreview({ file: prepared.file, url: URL.createObjectURL(prepared.file) });
+  }
+
+  function save(file: File) {
+    replaceCover.mutate(file, {
+      onSuccess: () => setPreview(null),
+      onError: (error) => setProblem(serverProblem(error)),
+    });
+  }
+
+  function remove() {
+    setProblem(null);
+    removeCover.mutate(undefined, { onError: () => setProblem("remove") });
+  }
+
+  const busy = preparing || replaceCover.isPending || removeCover.isPending;
+
+  return (
+    <section aria-label={book.coverUrl ? t("change") : t("add")} className={className}>
+      <div className="flex flex-col items-stretch gap-3">
+        {preview ? (
+          <BookCover book={{ title: book.title, coverUrl: preview.url }} alt={t("preview")} />
+        ) : (
+          <BookCover book={book} />
+        )}
+
+        {problem && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {t(`errors.${problem}`)}
+          </p>
+        )}
+        {preparing && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("preparing")}
+          </p>
+        )}
+
+        {preview ? (
+          <div className="flex flex-col gap-2">
+            <Button size="touch" disabled={busy} onClick={() => save(preview.file)}>
+              {replaceCover.isPending ? t("saving") : t("save")}
+            </Button>
+            <Button variant="outline" size="touch" disabled={replaceCover.isPending} onClick={() => setPreview(null)}>
+              {t("cancel")}
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <Button variant="outline" size="touch" disabled={busy} onClick={() => galleryInput.current?.click()}>
+              <ImageUp aria-hidden />
+              {t("pick")}
+            </Button>
+            <Button variant="outline" size="touch" disabled={busy} onClick={() => cameraInput.current?.click()}>
+              <Camera aria-hidden />
+              {t("takePhoto")}
+            </Button>
+            {book.coverUrl && (
+              <Button variant="ghost" size="touch" disabled={busy} onClick={remove}>
+                <Trash2 aria-hidden />
+                {t("remove")}
+              </Button>
+            )}
+            <p className="text-center text-xs text-muted-foreground">{t("hint")}</p>
+          </div>
+        )}
+      </div>
+
+      <input ref={galleryInput} type="file" accept="image/*,.heic,.heif" hidden onChange={pick} />
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+    </section>
+  );
+}
+
+function serverProblem(error: unknown): Problem {
+  if (error instanceof ApiError && error.code === "FILE_TOO_LARGE") return "too-large";
+  if (error instanceof ApiError && error.code === "UNSUPPORTED_IMAGE") return "not-an-image";
+  return "save";
+}

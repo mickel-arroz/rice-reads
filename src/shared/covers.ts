@@ -20,12 +20,16 @@ export function sniffImageFormat(bytes: Uint8Array): CoverSourceFormat | "heic" 
   if (at(0, 4) === "RIFF" && at(8, 12) === "WEBP") return "webp";
   if (at(0, 4) === "II*\0" || at(0, 4) === "MM\0*") return "tiff";
   if (at(4, 8) === "ftyp") {
-    const brand = at(8, 12);
-    if (brand === "avif" || brand === "avis") return "avif";
-    if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(brand)) return "heic";
+    // An ISO box: the major brand, then compatible brands, until the box ends.
+    // AVIF and HEIC share the generic `mif1` brand, so any AVIF brand wins.
+    const boxEnd = Math.min(new DataView(bytes.buffer, bytes.byteOffset).getUint32(0), bytes.length);
+    const brands = [at(8, 12)];
+    for (let offset = 16; offset + 4 <= boxEnd; offset += 4) brands.push(at(offset, offset + 4));
+    if (brands.some((brand) => brand === "avif" || brand === "avis")) return "avif";
+    if (brands.some((brand) => /^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)$/.test(brand))) return "heic";
   }
   return null;
 }
 
 /** How many leading bytes `sniffImageFormat` needs. */
-export const sniffLength = 12;
+export const sniffLength = 64;
