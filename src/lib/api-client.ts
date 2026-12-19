@@ -20,9 +20,11 @@ export async function apiFetch<T>(
   path: string,
   { json, ...init }: RequestInit & { json?: unknown } = {},
 ): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (json !== undefined) headers.set("content-type", "application/json");
   const response = await fetch(path, {
     ...init,
-    headers: json === undefined ? init.headers : { "content-type": "application/json", ...init.headers },
+    headers,
     body: json === undefined ? init.body : JSON.stringify(json),
   });
   if (!response.ok) {
