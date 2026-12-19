@@ -19,6 +19,10 @@ function FetchCounter() {
 
 let fetches = 0;
 
+/** A different user per render, so no test restores the cache another one saved. */
+let users = 0;
+const newUser = () => `user-${++users}`;
+
 function setVisibility(state: DocumentVisibilityState) {
   Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
@@ -40,7 +44,7 @@ afterEach(() => {
 
 describe("QueryProvider keeps the data fresh", () => {
   it("refetches every 30 s while the tab is visible", async () => {
-    render(<QueryProvider><FetchCounter /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><FetchCounter /></QueryProvider>);
     expect(await screen.findByText("fetches: 1")).toBeInTheDocument();
 
     await advance(29_000);
@@ -50,7 +54,7 @@ describe("QueryProvider keeps the data fresh", () => {
   });
 
   it("doesn't poll while the tab is hidden", async () => {
-    render(<QueryProvider><FetchCounter /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><FetchCounter /></QueryProvider>);
     expect(await screen.findByText("fetches: 1")).toBeInTheDocument();
 
     setVisibility("hidden");
@@ -59,7 +63,7 @@ describe("QueryProvider keeps the data fresh", () => {
   });
 
   it("refetches as soon as the tab is visible again, however recent the data", async () => {
-    render(<QueryProvider><FetchCounter /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><FetchCounter /></QueryProvider>);
     expect(await screen.findByText("fetches: 1")).toBeInTheDocument();
 
     setVisibility("hidden");
@@ -69,7 +73,7 @@ describe("QueryProvider keeps the data fresh", () => {
   });
 
   it("refetches when the connection comes back", async () => {
-    render(<QueryProvider><FetchCounter /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><FetchCounter /></QueryProvider>);
     expect(await screen.findByText("fetches: 1")).toBeInTheDocument();
 
     act(() => window.dispatchEvent(new Event("offline")));
@@ -99,7 +103,7 @@ describe("QueryProvider keeps the tabs of a device in step", () => {
     const received = new Promise<unknown>((resolve) => {
       otherTab.onmessage = (event) => resolve(event.data);
     });
-    render(<QueryProvider><SaveButton /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><SaveButton /></QueryProvider>);
 
     fireEvent.click(screen.getByRole("button", { name: "save" }));
 
@@ -107,7 +111,7 @@ describe("QueryProvider keeps the tabs of a device in step", () => {
   });
 
   it("refetches at once when another tab changed its data", async () => {
-    render(<QueryProvider><FetchCounter /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><FetchCounter /></QueryProvider>);
     expect(await screen.findByText("fetches: 1")).toBeInTheDocument();
 
     otherTab.postMessage({ type: "invalidate", keys: [["books"]] });
@@ -116,7 +120,7 @@ describe("QueryProvider keeps the tabs of a device in step", () => {
   });
 
   it("ignores changes to other data", async () => {
-    render(<QueryProvider><FetchCounter /></QueryProvider>);
+    render(<QueryProvider userId={newUser()}><FetchCounter /></QueryProvider>);
     expect(await screen.findByText("fetches: 1")).toBeInTheDocument();
 
     otherTab.postMessage({ type: "invalidate", keys: [["collections"]] });

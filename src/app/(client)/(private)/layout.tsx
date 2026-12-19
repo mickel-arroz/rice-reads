@@ -9,9 +9,9 @@ export const instant = false;
  * Every page in this group requires a session: without one, it redirects to
  * the login. Pages still call `requireUser()` themselves, because a layout
  * doesn't re-render on client-side navigation. Private pages read their data
- * from the BFF with TanStack Query (`QueryProvider`).
+ * from the BFF with TanStack Query (`QueryProvider`), saved on the device for this user.
  */
 export default async function PrivateLayout({ children }: LayoutProps<"/">) {
-  await requireUser();
-  return <QueryProvider>{children}</QueryProvider>;
+  const user = await requireUser();
+  return <QueryProvider userId={user.id}>{children}</QueryProvider>;
 }

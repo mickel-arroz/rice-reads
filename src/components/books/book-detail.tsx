@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { buttonVariants } from "@/components/ui/button";
 import { isNotFound } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
@@ -96,10 +97,13 @@ function BookFacts({ book }: { book: Book }) {
         </p>
 
         <div className="flex flex-wrap gap-3">
-          <Link href={`/library/${book.id}/edit`} className={buttonVariants({ variant: "outline", size: "touch" })}>
+          <RequiresConnectionLink
+            href={`/library/${book.id}/edit`}
+            className={buttonVariants({ variant: "outline", size: "touch" })}
+          >
             <Pencil aria-hidden />
             {t("edit")}
-          </Link>
+          </RequiresConnectionLink>
           <DeleteBookButton book={book} />
         </div>
       </div>

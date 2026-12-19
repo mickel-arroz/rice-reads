@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LibraryView } from "@/components/books/library-view";
+import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { buttonVariants } from "@/components/ui/button";
 import { requireUser } from "@/lib/current-user";
 
@@ -29,10 +30,10 @@ export default async function LibraryPage() {
             <HandHeart aria-hidden />
             {tLoans("link")}
           </Link>
-          <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
+          <RequiresConnectionLink href="/library/new" className={buttonVariants({ size: "touch" })}>
             <BookPlus aria-hidden />
             {t("addBook")}
-          </Link>
+          </RequiresConnectionLink>
         </div>
       </header>
       <LibraryView />

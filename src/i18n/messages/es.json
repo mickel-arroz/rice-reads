@@ -212,5 +212,15 @@
     "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién.",
     "FILE_TOO_LARGE": "El archivo pesa demasiado: el máximo son 4 MB.",
     "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP."
+  },
+  "Offline": {
+    "title": "Sin conexión",
+    "notice": "Puedes consultar tu biblioteca; los cambios quedan en pausa hasta que vuelva la conexión.",
+    "backOnline": "Conexión recuperada. Actualizando tu biblioteca.",
+    "unavailable": "No disponible sin conexión",
+    "pageTitle": "Esta página no está guardada en este dispositivo",
+    "pageBody": "Sólo se pueden abrir sin conexión las páginas que ya visitaste. Vuelve a tu biblioteca o inténtalo de nuevo cuando tengas conexión.",
+    "goToLibrary": "Ir a mi biblioteca",
+    "retry": "Reintentar"
   }
 }

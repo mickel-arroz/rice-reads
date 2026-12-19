@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Controller, useForm, type FieldError } from "react-hook-form";
 
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +40,7 @@ export function BookForm({
   onSubmit: (book: NewBook) => Promise<void>;
 }) {
   const t = useTranslations("BookForm");
+  const { offline, offlineProps } = useOfflineGuard();
   const {
     register,
     control,
@@ -92,7 +94,7 @@ export function BookForm({
         <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "touch" })}>
           {t("cancel")}
         </Link>
-        <Button type="submit" size="touch" disabled={isSubmitting}>
+        <Button type="submit" size="touch" disabled={isSubmitting || offline} {...offlineProps}>
           {t("save")}
         </Button>
       </div>

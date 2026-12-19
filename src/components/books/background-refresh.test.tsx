@@ -13,6 +13,10 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: 
 // The refetches that keep tabs and devices in step (ADR 0004) happen while the
 // user is looking at the page: they must not wipe what is on screen.
 
+/** A different user per render, so no test restores the cache another one saved. */
+let users = 0;
+const newUser = () => `user-${++users}`;
+
 const book: Book = {
   id: "0f8e6c1a-3d2b-4c5e-9f7a-1b2c3d4e5f60",
   title: "Pedro Páramo",
@@ -61,7 +65,7 @@ afterEach(() => {
 describe("a background refresh", () => {
   it("keeps the library on screen when it fails", async () => {
     const fetch = serveBff(() => Response.json({ books: [book] }), () => bffError(500));
-    renderWithIntl(<QueryProvider><LibraryView /></QueryProvider>);
+    renderWithIntl(<QueryProvider userId={newUser()}><LibraryView /></QueryProvider>);
     expect(await screen.findByRole("link", { name: "Pedro Páramo" })).toBeInTheDocument();
 
     await returnToTab();
@@ -73,7 +77,7 @@ describe("a background refresh", () => {
 
   it("keeps a book and its open dialog on screen when it fails", async () => {
     const fetch = serveBff(() => Response.json(book), () => bffError(500));
-    renderWithIntl(<QueryProvider><BookDetail id={book.id} /></QueryProvider>);
+    renderWithIntl(<QueryProvider userId={newUser()}><BookDetail id={book.id} /></QueryProvider>);
     (await screen.findByRole("button", { name: "Borrar" })).click();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
 
@@ -85,7 +89,7 @@ describe("a background refresh", () => {
 
   it("shows the changes made elsewhere and keeps the open dialog", async () => {
     serveBff(() => Response.json(book), () => Response.json({ ...book, title: "El llano en llamas" }));
-    renderWithIntl(<QueryProvider><BookDetail id={book.id} /></QueryProvider>);
+    renderWithIntl(<QueryProvider userId={newUser()}><BookDetail id={book.id} /></QueryProvider>);
     (await screen.findByRole("button", { name: "Borrar" })).click();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
 
@@ -96,7 +100,7 @@ describe("a background refresh", () => {
 
   it("says so when the book was deleted elsewhere", async () => {
     serveBff(() => Response.json(book), () => bffError(404));
-    renderWithIntl(<QueryProvider><BookDetail id={book.id} /></QueryProvider>);
+    renderWithIntl(<QueryProvider userId={newUser()}><BookDetail id={book.id} /></QueryProvider>);
     expect(await screen.findByRole("heading", { level: 1, name: "Pedro Páramo" })).toBeInTheDocument();
 
     await returnToTab();
