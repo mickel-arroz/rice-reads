@@ -1,7 +1,9 @@
 import "server-only";
 
 import { authConfigFromEnv, createAuth, type Auth, type AuthConfig } from "@/server/auth/auth";
+import { coverStorageFromEnv, createMemoryCoverStorage, type CoverStorage } from "@/server/covers/cover-storage";
 import { connectNeon, openPglite, type Db } from "@/server/db/client";
+import { createBookCovers, type BookCovers } from "@/server/library/book-covers";
 import { createLibrary, type Library } from "@/server/library/library";
 import { createMockRecommendationProvider } from "@/server/recommendations/mock";
 import type { RecommendationProvider } from "@/server/recommendations/provider";
@@ -9,10 +11,17 @@ import { recommendationProviderFromEnv } from "@/server/recommendations/provider
 import { createRecommendations, type Recommendations } from "@/server/recommendations/recommendations";
 
 /** The backend's shared services, built once per process from the environment. */
-export type Runtime = { db: Db; auth: Auth; library: Library; recommendations: Recommendations };
+export type Runtime = {
+  db: Db;
+  auth: Auth;
+  library: Library;
+  covers: BookCovers;
+  coverStorage: CoverStorage;
+  recommendations: Recommendations;
+};
 
-/** The external adapters a runtime can swap (tests use fakes; the default is the mock). */
-export type RuntimeAdapters = { recommendationProvider?: RecommendationProvider };
+/** The external adapters a runtime can swap; each defaults to its in-memory or mock fake. */
+export type RuntimeAdapters = { coverStorage?: CoverStorage; recommendationProvider?: RecommendationProvider };
 
 // Kept on globalThis so every Next.js bundle (pages, route handlers) and every
 // hot reload in development share one database connection.
@@ -32,21 +41,27 @@ export function setRuntime(runtime: Runtime): void {
 async function createRuntime(env: NodeJS.ProcessEnv): Promise<Runtime> {
   const { db } = await openDatabase(env);
   return buildRuntime(db, authConfigFromEnv(env), {
+    coverStorage: coverStorageFromEnv(env),
     recommendationProvider: recommendationProviderFromEnv(env),
   });
 }
 
-/** Every backend service on top of one database. */
+/** Every backend service on top of one database, with fake adapters unless told otherwise. */
 export function buildRuntime(
   db: Db,
   authConfig: AuthConfig,
-  { recommendationProvider = createMockRecommendationProvider() }: RuntimeAdapters = {},
+  {
+    coverStorage = createMemoryCoverStorage(),
+    recommendationProvider = createMockRecommendationProvider(),
+  }: RuntimeAdapters = {},
 ): Runtime {
-  const library = createLibrary(db);
+  const library = createLibrary(db, coverStorage);
   return {
     db,
     auth: createAuth(db, authConfig),
     library,
+    covers: createBookCovers(db, coverStorage),
+    coverStorage,
     recommendations: createRecommendations({ library, provider: recommendationProvider }),
   };
 }

@@ -16,6 +16,7 @@
     "db:migrate": "node --conditions=react-server node_modules/drizzle-kit/bin.cjs migrate"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1194.0",
     "@base-ui/react": "^1.10.0",
     "@electric-sql/pglite": "^0.6.3",
     "@google/genai": "^3.12.0",
@@ -26,6 +27,7 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
+    "heic-to": "^1.6.7",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "next-intl": "^4.17.4",
@@ -35,6 +37,7 @@
     "react-hook-form": "^7.93.0",
     "server-only": "^0.0.1",
     "shadcn": "^4.24.1",
+    "sharp": "^0.35.6",
     "tw-animate-css": "^1.5.0",
     "zod": "^4.6.7"
   },

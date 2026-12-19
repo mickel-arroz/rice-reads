@@ -13,6 +13,8 @@ const statusByCode = {
   NO_READING_HISTORY: 409,
   RECOMMENDATIONS_UNAVAILABLE: 503,
   RECOMMENDATIONS_FAILED: 502,
+  FILE_TOO_LARGE: 413,
+  UNSUPPORTED_IMAGE: 415,
 } as const satisfies Record<ApiErrorCode, number>;
 
 /** The body of every BFF error response. */
