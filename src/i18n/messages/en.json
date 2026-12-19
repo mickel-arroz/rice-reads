@@ -82,7 +82,31 @@
     "title": "My library",
     "greeting": "Hi, {name}. Soon you'll catalog your books here."
   },
+  "Categories": {
+    "A": "The Arts",
+    "C": "Language and Linguistics",
+    "D": "Biography, Literature and Literary studies",
+    "F": "Fiction",
+    "G": "Reference, Information and Interdisciplinary subjects",
+    "J": "Society and Social Sciences",
+    "K": "Economics, Finance, Business and Management",
+    "L": "Law",
+    "M": "Medicine and Nursing",
+    "N": "History and Archaeology",
+    "P": "Mathematics and Science",
+    "Q": "Philosophy and Religion",
+    "R": "Earth Sciences, Geography, Environment, Planning",
+    "S": "Sports and Active outdoor recreation",
+    "T": "Technology, Engineering, Agriculture, Industrial processes",
+    "U": "Computing and Information Technology",
+    "V": "Health, Relationships and Personal development",
+    "W": "Lifestyle, Hobbies and Leisure",
+    "X": "Graphic novels, Comic books, Manga, Cartoons",
+    "Y": "Children's, Teenage and Educational"
+  },
   "ApiErrors": {
-    "UNAUTHORIZED": "Log in to continue."
+    "INVALID_INPUT": "Check the data: some fields are missing or invalid.",
+    "UNAUTHORIZED": "Log in to continue.",
+    "NOT_FOUND": "We couldn't find what you're looking for."
   }
 }

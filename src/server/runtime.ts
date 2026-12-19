@@ -1,10 +1,11 @@
 import "server-only";
 
-import { authConfigFromEnv, createAuth, type Auth } from "@/server/auth/auth";
+import { authConfigFromEnv, createAuth, type Auth, type AuthConfig } from "@/server/auth/auth";
 import { connectNeon, openPglite, type Db } from "@/server/db/client";
+import { createLibrary, type Library } from "@/server/library/library";
 
 /** The backend's shared services, built once per process from the environment. */
-export type Runtime = { db: Db; auth: Auth };
+export type Runtime = { db: Db; auth: Auth; library: Library };
 
 // Kept on globalThis so every Next.js bundle (pages, route handlers) and every
 // hot reload in development share one database connection.
@@ -23,7 +24,12 @@ export function setRuntime(runtime: Runtime): void {
 
 async function createRuntime(env: NodeJS.ProcessEnv): Promise<Runtime> {
   const { db } = await openDatabase(env);
-  return { db, auth: createAuth(db, authConfigFromEnv(env)) };
+  return buildRuntime(db, authConfigFromEnv(env));
+}
+
+/** Every backend service on top of one database. */
+export function buildRuntime(db: Db, authConfig: AuthConfig): Runtime {
+  return { db, auth: createAuth(db, authConfig), library: createLibrary(db) };
 }
 
 /**

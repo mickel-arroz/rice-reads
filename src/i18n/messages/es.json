@@ -82,7 +82,31 @@
     "title": "Mi biblioteca",
     "greeting": "Hola, {name}. Pronto podrás catalogar aquí tus libros."
   },
+  "Categories": {
+    "A": "Artes",
+    "C": "Lengua y lingüística",
+    "D": "Biografías, literatura y estudios literarios",
+    "F": "Ficción",
+    "G": "Consulta, información y materias interdisciplinares",
+    "J": "Sociedad y ciencias sociales",
+    "K": "Economía, finanzas, empresa y gestión",
+    "L": "Derecho",
+    "M": "Medicina, enfermería, veterinaria",
+    "N": "Historia y arqueología",
+    "P": "Matemáticas y ciencias",
+    "Q": "Filosofía y religión",
+    "R": "Ciencias de la Tierra, geografía, medioambiente, planificación",
+    "S": "Deportes y actividades de ocio al aire libre",
+    "T": "Tecnología, ingeniería, agricultura, procesos industriales",
+    "U": "Computación y tecnología de la información",
+    "V": "Salud, relaciones y desarrollo personal",
+    "W": "Estilos de vida, aficiones y ocio",
+    "X": "Novela gráfica, cómics, manga, dibujos animados",
+    "Y": "Infantil, juvenil y educativo"
+  },
   "ApiErrors": {
-    "UNAUTHORIZED": "Inicia sesión para continuar."
+    "INVALID_INPUT": "Revisa los datos: hay campos que faltan o no son válidos.",
+    "UNAUTHORIZED": "Inicia sesión para continuar.",
+    "NOT_FOUND": "No encontramos lo que buscas."
   }
 }

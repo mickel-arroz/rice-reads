@@ -1,6 +1,5 @@
-import { createAuth } from "@/server/auth/auth";
 import type { SessionUser } from "@/server/auth/session";
-import { setRuntime, type Runtime } from "@/server/runtime";
+import { buildRuntime, setRuntime, type Runtime } from "@/server/runtime";
 
 import { createTestDb } from "./db";
 
@@ -27,8 +26,9 @@ export type TestBff = Runtime & {
  */
 export async function startTestBff(): Promise<TestBff> {
   const { db, close } = await createTestDb();
-  const auth = createAuth(db, { secret: "test-secret-with-at-least-32-characters!", baseURL });
-  setRuntime({ db, auth });
+  const runtime = buildRuntime(db, { secret: "test-secret-with-at-least-32-characters!", baseURL });
+  setRuntime(runtime);
+  const { auth } = runtime;
 
   async function signUp({
     name = "Test User",
@@ -51,7 +51,7 @@ export async function startTestBff(): Promise<TestBff> {
     await auth.api.signOut({ headers });
   }
 
-  return { db, auth, signUp, signOut, close };
+  return { ...runtime, signUp, signOut, close };
 }
 
 /** The `Cookie` header a browser would send after receiving `response`'s cookies. */

@@ -1,0 +1,56 @@
+import "server-only";
+
+import { date, index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+
+import { ownerships, readingStatuses } from "@/shared/books";
+
+import { users } from "./auth";
+
+// A user's library: their books and each book's categories (Thema codes).
+
+export const readingStatusEnum = pgEnum("reading_status", readingStatuses);
+export const ownershipEnum = pgEnum("ownership", ownerships);
+
+export const books = pgTable(
+  "books",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    author: text("author").notNull(),
+    description: text("description"),
+    /**
+     * Title and author lowercased and without accents, written by the app on
+     * every change, so search ignores case and accents on any Postgres.
+     */
+    searchText: text("search_text").notNull(),
+    /** Storage key of the cover image, if any. */
+    coverKey: text("cover_key"),
+    /** Null for a wanted book. */
+    readingStatus: readingStatusEnum("reading_status").default("pending"),
+    ownership: ownershipEnum("ownership").notNull().default("owned"),
+    /** Set only while the book is lent. */
+    lentTo: text("lent_to"),
+    lentSince: date("lent_since"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [index("books_user_id_created_at_idx").on(t.userId, t.createdAt)],
+);
+
+export const bookCategories = pgTable(
+  "book_categories",
+  {
+    bookId: uuid("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    /** A Thema code from `categoryCodes`. */
+    code: text("code").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.bookId, t.code] }), index("book_categories_code_idx").on(t.code)],
+);
