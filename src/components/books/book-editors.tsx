@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
+import { PageHeader } from "@/components/layout/page-header";
 import type { Book } from "@/shared/books";
 
 import { BookPageFrame, WithBook } from "./book-detail";
@@ -17,7 +18,7 @@ export function NewBook() {
 
   return (
     <BookPageFrame>
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">{t("newTitle")}</h1>
+      <PageHeader title={t("newTitle")} />
       <BookForm
         cancelHref="/library"
         onSubmit={async (book) => {
@@ -35,7 +36,7 @@ export function EditBook({ id }: { id: string }) {
 
   return (
     <BookPageFrame>
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">{t("editTitle")}</h1>
+      <PageHeader title={t("editTitle")} />
       <WithBook id={id}>{(book) => <EditBookForm book={book} />}</WithBook>
     </BookPageFrame>
   );

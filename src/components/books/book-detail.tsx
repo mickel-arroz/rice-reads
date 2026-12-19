@@ -50,10 +50,10 @@ export function WithBook({ id, children }: { id: string; children: (book: Book) 
 export function BookPageFrame({ children }: { children: ReactNode }) {
   const t = useTranslations("Book");
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-2 md:py-8">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <Link
         href="/library"
-        className={buttonVariants({ variant: "ghost", className: "h-11 self-start px-2" })}
+        className={buttonVariants({ variant: "ghost", className: "-ml-2 h-11 self-start px-2 text-muted-foreground" })}
       >
         <ArrowLeft aria-hidden />
         {t("backToLibrary")}
@@ -67,27 +67,29 @@ function BookFacts({ book }: { book: Book }) {
   const t = useTranslations("Book");
 
   return (
-    <article className="flex flex-col gap-6 sm:flex-row sm:items-start">
-      <CoverEditor book={book} className="w-44 shrink-0 self-center sm:self-start" />
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <header className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">{book.title}</h1>
-          <p className="text-lg text-muted-foreground">{book.author}</p>
+    <article className="flex flex-col gap-8 sm:flex-row sm:items-start sm:gap-10">
+      <CoverEditor book={book} className="w-48 shrink-0 self-center sm:w-56 sm:self-start" />
+      <div className="flex min-w-0 flex-1 flex-col gap-6">
+        <header className="flex flex-col gap-2">
+          <h1 className="font-heading text-[2.25rem] leading-[1.05] font-semibold tracking-[-0.025em] md:text-[3rem]">
+            {book.title}
+          </h1>
+          <p className="text-xl text-muted-foreground italic">{book.author}</p>
         </header>
 
         <BookStatusControls book={book} />
 
         {book.categories.length > 0 && (
           <section className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium">{t("categories")}</h2>
+            <h2 className="font-heading text-lg font-semibold">{t("categories")}</h2>
             <CategoryList codes={book.categories} />
           </section>
         )}
 
         {book.description && (
           <section className="flex flex-col gap-2">
-            <h2 className="text-sm font-medium">{t("description")}</h2>
-            <p className="whitespace-pre-line">{book.description}</p>
+            <h2 className="font-heading text-lg font-semibold">{t("description")}</h2>
+            <p className="max-w-prose font-heading text-lg leading-relaxed whitespace-pre-line">{book.description}</p>
           </section>
         )}
 
@@ -95,7 +97,7 @@ function BookFacts({ book }: { book: Book }) {
           {t("addedOn", { date: new Date(book.createdAt) })}
         </p>
 
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 border-t pt-6">
           <Link href={`/library/${book.id}/edit`} className={buttonVariants({ variant: "outline", size: "touch" })}>
             <Pencil aria-hidden />
             {t("edit")}

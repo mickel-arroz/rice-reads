@@ -85,7 +85,6 @@ function LendForm({ onLend }: { onLend: (loan: LoanInput) => Promise<void> }) {
           id={`${id}-to`}
           value={to}
           onChange={(event) => setTo(event.target.value)}
-          className="h-11"
           autoComplete="off"
           autoFocus
           aria-invalid={nameError || undefined}
@@ -105,7 +104,6 @@ function LendForm({ onLend }: { onLend: (loan: LoanInput) => Promise<void> }) {
           value={since}
           max={localToday()}
           onChange={(event) => setSince(event.target.value)}
-          className="h-11"
         />
       </div>
       {error === "saveFailed" && (

@@ -5,6 +5,7 @@ import { BookPlus, Library } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "@/components/layout/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 import { BookCard } from "./book-card";
@@ -38,7 +39,7 @@ export function LibraryView() {
   return (
     <section className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">{t("count", { count: books.length })}</p>
-      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {books.map((book) => (
           <li key={book.id}>
             <BookCard book={book} />
@@ -52,16 +53,16 @@ export function LibraryView() {
 function EmptyLibrary() {
   const t = useTranslations("Library");
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-6 py-12 text-center">
-      <div className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
-        <Library aria-hidden className="size-7" />
-      </div>
-      <h2 className="font-heading text-xl font-semibold">{t("emptyTitle")}</h2>
-      <p className="max-w-sm text-muted-foreground">{t("emptyBody")}</p>
-      <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
-        <BookPlus aria-hidden />
-        {t("addFirstBook")}
-      </Link>
-    </div>
+    <EmptyState
+      icon={Library}
+      title={t("emptyTitle")}
+      body={t("emptyBody")}
+      action={
+        <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
+          <BookPlus aria-hidden />
+          {t("addFirstBook")}
+        </Link>
+      }
+    />
   );
 }

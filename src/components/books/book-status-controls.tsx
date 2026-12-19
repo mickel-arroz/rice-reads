@@ -105,8 +105,8 @@ export function LoanLine({
   const t = useTranslations("BookStatus");
   const formatLoanDay = useFormatLoanDay();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-accent/60 px-3 py-1.5 text-sm text-accent-foreground">
-      <p>{t("loan", { name: loan.to, since: formatLoanDay(loan.since) })}</p>
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-accent-foreground/35 bg-accent/60 py-1.5 pr-1.5 pl-3 text-sm text-accent-foreground">
+      <p className="font-medium">{t("loan", { name: loan.to, since: formatLoanDay(loan.since) })}</p>
       <Button
         variant="outline"
         size="touch"
