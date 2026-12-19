@@ -47,6 +47,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
   }
 
   function save(file: File) {
+    setProblem(null);
     replaceCover.mutate(file, {
       onSuccess: () => setPreview(null),
       onError: (error) => setProblem(serverProblem(error)),
