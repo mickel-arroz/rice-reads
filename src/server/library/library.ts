@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
+import { deleteCoverQuietly, type CoverStorage } from "@/server/covers/cover-storage";
 import type { Db } from "@/server/db/client";
 import { bookCategories, books } from "@/server/db/schema";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
@@ -19,7 +20,7 @@ export type Library = {
   getBook(userId: string, bookId: string): Promise<Book | null>;
   /** Applies `changes` and returns the updated book, or null if the user has no such book. */
   updateBook(userId: string, bookId: string, changes: BookChanges): Promise<Book | null>;
-  /** Whether the book existed (and is now gone). */
+  /** Whether the book existed (and is now gone, with its Portada). */
   removeBook(userId: string, bookId: string): Promise<boolean>;
   /** The user's books, newest first. */
   listBooks(userId: string): Promise<Book[]>;
@@ -27,7 +28,7 @@ export type Library = {
 
 type BookRow = typeof books.$inferSelect;
 
-export function createLibrary(db: Db): Library {
+export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
   async function categoriesOf(bookIds: string[]): Promise<Map<string, CategoryCode[]>> {
     const byBook = new Map<string, CategoryCode[]>(bookIds.map((id) => [id, []]));
     if (bookIds.length === 0) return byBook;
@@ -42,7 +43,9 @@ export function createLibrary(db: Db): Library {
 
   async function withCategories(rows: BookRow[]): Promise<Book[]> {
     const categories = await categoriesOf(rows.map((row) => row.id));
-    return rows.map((row) => toBook(row, categories.get(row.id) ?? []));
+    return rows.map((row) =>
+      toBook(row, categories.get(row.id) ?? [], row.coverKey ? coverStorage.urlOf(row.coverKey) : null),
+    );
   }
 
   async function findRow(userId: string, bookId: string): Promise<BookRow | undefined> {
@@ -110,7 +113,9 @@ export function createLibrary(db: Db): Library {
       const deleted = await db
         .delete(books)
         .where(and(eq(books.id, bookId), eq(books.userId, userId)))
-        .returning({ id: books.id });
+        .returning({ coverKey: books.coverKey });
+      const coverKey = deleted[0]?.coverKey;
+      if (coverKey) await deleteCoverQuietly(coverStorage, coverKey);
       return deleted.length > 0;
     },
 
@@ -125,7 +130,7 @@ export function createLibrary(db: Db): Library {
   };
 }
 
-function toBook(row: BookRow, categories: CategoryCode[]): Book {
+function toBook(row: BookRow, categories: CategoryCode[], coverUrl: string | null): Book {
   return {
     id: row.id,
     title: row.title,
@@ -135,8 +140,7 @@ function toBook(row: BookRow, categories: CategoryCode[]): Book {
     readingStatus: row.readingStatus,
     ownership: row.ownership,
     loan: row.lentTo && row.lentSince ? { to: row.lentTo, since: row.lentSince } : null,
-    // Covers arrive with their own storage; until then no book has one.
-    coverUrl: null,
+    coverUrl,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -145,6 +149,6 @@ function toBook(row: BookRow, categories: CategoryCode[]): Book {
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Ids that aren't UUIDs can't match any book (and would make Postgres throw). */
-function isUuid(value: string): boolean {
+export function isUuid(value: string): boolean {
   return uuidPattern.test(value);
 }

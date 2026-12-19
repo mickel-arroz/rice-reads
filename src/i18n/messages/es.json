@@ -149,6 +149,8 @@
   "ApiErrors": {
     "INVALID_INPUT": "Revisa los datos: hay campos que faltan o no son válidos.",
     "UNAUTHORIZED": "Inicia sesión para continuar.",
-    "NOT_FOUND": "No encontramos lo que buscas."
+    "NOT_FOUND": "No encontramos lo que buscas.",
+    "FILE_TOO_LARGE": "El archivo pesa demasiado: el máximo son 4 MB.",
+    "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP."
   }
 }

@@ -149,6 +149,8 @@
   "ApiErrors": {
     "INVALID_INPUT": "Check the data: some fields are missing or invalid.",
     "UNAUTHORIZED": "Log in to continue.",
-    "NOT_FOUND": "We couldn't find what you're looking for."
+    "NOT_FOUND": "We couldn't find what you're looking for.",
+    "FILE_TOO_LARGE": "The file is too big: the limit is 4 MB.",
+    "UNSUPPORTED_IMAGE": "That file isn't an image we can use. Try a JPEG, PNG or WebP."
   }
 }
