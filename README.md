@@ -40,6 +40,25 @@ src/
 El vocabulario del dominio está en [`GLOSSARY.md`](GLOSSARY.md) y las decisiones de
 arquitectura en [`docs/adr/`](docs/adr).
 
+## Interfaz: idioma, tema y navegación
+
+- **Idioma** ([next-intl](https://next-intl.dev), sin el idioma en la URL): los textos
+  viven en `src/i18n/messages/{es,en}.json`, agrupados por pantalla o componente
+  (`Landing`, `About`, `Nav`…). Para añadir uno, se pone la misma clave en los dos
+  archivos y se usa con `useTranslations("Grupo")` (o `await getTranslations()` en
+  código asíncrono del servidor). Las claves están tipadas contra `es.json` y una
+  prueba falla si los dos catálogos no tienen las mismas claves. El idioma activo es
+  el elegido con el selector (cookie `NEXT_LOCALE`) o, si no hay, el del navegador.
+- **Tema** ([next-themes](https://github.com/pacocoursey/next-themes)): clase `dark` en
+  `<html>`, inicial según el sistema y guardado en `localStorage`. Los colores son
+  las variables de shadcn en `src/app/globals.css` (cían como `primary`, verde azulado
+  como `accent`): se usan con las clases de Tailwind (`bg-primary`,
+  `text-muted-foreground`…), nunca con colores sueltos.
+- **Navegación**: `src/components/layout/app-shell.tsx` enmarca todas las páginas de
+  `src/app/(client)`, con barra inferior en móvil y barra lateral desde `md`. Los
+  destinos están en `src/components/layout/nav-items.ts`. Los objetivos táctiles miden
+  al menos 44 px (`size="touch"` e `size="icon-touch"` en `Button`).
+
 ## Cómo correrlo
 
 Requisitos: Node.js 24 y pnpm (la versión exacta está en `packageManager` de
