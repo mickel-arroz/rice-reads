@@ -26,9 +26,11 @@ export function BookDetail({ id }: { id: string }) {
         <p role="status" className="text-muted-foreground">
           {t("loading")}
         </p>
-      ) : error ? (
+      ) : isNotFound(error) || !book ? (
         <p role="alert">{isNotFound(error) ? t("notFound") : t("loadError")}</p>
       ) : (
+        // A failed background refresh keeps showing the book it already has,
+        // unless the book is gone (deleted elsewhere).
         <BookFacts book={book} />
       )}
     </BookPageFrame>

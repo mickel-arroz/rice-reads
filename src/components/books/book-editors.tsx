@@ -44,9 +44,10 @@ export function EditBook({ id }: { id: string }) {
         <p role="status" className="text-muted-foreground">
           {tBook("loading")}
         </p>
-      ) : error ? (
+      ) : isNotFound(error) || !book ? (
         <p role="alert">{isNotFound(error) ? tBook("notFound") : tBook("loadError")}</p>
       ) : (
+        // A failed background refresh keeps the form and what the user typed.
         <EditBookForm book={book} />
       )}
     </BookPageFrame>
