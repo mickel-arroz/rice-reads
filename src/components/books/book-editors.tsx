@@ -1,15 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
-import { isNotFound } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
 
-import { BookPageFrame } from "./book-detail";
+import { BookPageFrame, WithBook } from "./book-detail";
 import { BookForm, type BookFormValues } from "./book-form";
-import { bookQuery, useAddBook, useUpdateBook } from "./book-queries";
+import { useAddBook, useUpdateBook } from "./book-queries";
 
 /** Adds a book, then opens its page. */
 export function NewBook() {
@@ -34,22 +32,11 @@ export function NewBook() {
 /** Edits a book, then returns to its page. */
 export function EditBook({ id }: { id: string }) {
   const t = useTranslations("BookForm");
-  const tBook = useTranslations("Book");
-  const { data: book, error, isPending } = useQuery(bookQuery(id));
 
   return (
     <BookPageFrame>
       <h1 className="font-heading text-3xl font-semibold tracking-tight">{t("editTitle")}</h1>
-      {isPending ? (
-        <p role="status" className="text-muted-foreground">
-          {tBook("loading")}
-        </p>
-      ) : isNotFound(error) || !book ? (
-        <p role="alert">{isNotFound(error) ? tBook("notFound") : tBook("loadError")}</p>
-      ) : (
-        // A failed background refresh keeps the form and what the user typed.
-        <EditBookForm book={book} />
-      )}
+      <WithBook id={id}>{(book) => <EditBookForm book={book} />}</WithBook>
     </BookPageFrame>
   );
 }
