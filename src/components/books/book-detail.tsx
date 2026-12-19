@@ -11,6 +11,7 @@ import { isNotFound } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
 
 import { BookCover } from "./book-cover";
+import { BookStatusControls } from "./book-status-controls";
 import { bookQuery } from "./book-queries";
 import { CategoryList } from "./category-list";
 import { DeleteBookButton } from "./delete-book-button";
@@ -63,6 +64,8 @@ function BookFacts({ book }: { book: Book }) {
           <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">{book.title}</h1>
           <p className="text-lg text-muted-foreground">{book.author}</p>
         </header>
+
+        <BookStatusControls book={book} />
 
         {book.categories.length > 0 && (
           <section className="flex flex-col gap-2">

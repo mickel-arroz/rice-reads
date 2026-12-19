@@ -124,6 +124,45 @@
       "tooLong": "At most {max} characters."
     }
   },
+  "BookStatus": {
+    "readingStatusOf": "Reading status of “{title}”",
+    "ownershipOf": "Ownership of “{title}”",
+    "readingStatuses": {
+      "pending": "To read",
+      "reading": "Reading",
+      "read": "Read",
+      "abandoned": "Abandoned"
+    },
+    "ownerships": {
+      "wanted": "Wanted",
+      "owned": "In my library",
+      "lent": "Lent",
+      "sold": "Sold"
+    },
+    "loan": "{name} has it since {since}",
+    "return": "Returned",
+    "returnLabel": "Mark “{title}” as returned",
+    "saveError": "Couldn't save the change. Please try again.",
+    "lendTitle": "Lend “{title}”",
+    "lendBody": "Write down who you're lending it to, so you know who has it.",
+    "lendTo": "To whom?",
+    "lendSince": "Since",
+    "lendToRequired": "Write who you're lending it to.",
+    "lendToTooLong": "At most {max} characters.",
+    "lendConfirm": "Lend",
+    "lendCancel": "Cancel"
+  },
+  "Loans": {
+    "link": "Lent",
+    "title": "Lent books",
+    "lead": "Who has each book you lent and since when, starting with the one that has been out the longest.",
+    "loading": "Loading your loans…",
+    "loadError": "Couldn't load your loans.",
+    "retry": "Retry",
+    "count": "{count, plural, one {# lent book} other {# lent books}}",
+    "emptyTitle": "You have no lent books",
+    "emptyBody": "When you lend a book from your library, it shows up here with who has it and since when."
+  },
   "Categories": {
     "A": "The Arts",
     "C": "Language and Linguistics",

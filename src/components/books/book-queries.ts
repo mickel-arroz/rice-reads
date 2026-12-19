@@ -11,6 +11,8 @@ export const bookKeys = {
   all: ["books"] as const,
   lists: () => [...bookKeys.all, "list"] as const,
   detail: (id: string) => [...bookKeys.all, "detail", id] as const,
+  /** A list too, so whatever invalidates the lists refreshes it. */
+  loans: () => [...bookKeys.lists(), "loans"] as const,
 };
 
 /** The user's books, newest first. */
@@ -18,6 +20,14 @@ export function booksQuery() {
   return queryOptions({
     queryKey: bookKeys.lists(),
     queryFn: async () => (await apiFetch<{ books: Book[] }>("/api/books")).books,
+  });
+}
+
+/** The user's lent books, the longest out first. */
+export function loansQuery() {
+  return queryOptions({
+    queryKey: bookKeys.loans(),
+    queryFn: async () => (await apiFetch<{ books: Book[] }>("/api/loans")).books,
   });
 }
 

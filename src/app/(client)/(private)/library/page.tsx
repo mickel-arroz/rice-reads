@@ -1,4 +1,4 @@
-import { BookPlus } from "lucide-react";
+import { BookPlus, HandHeart } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -11,7 +11,11 @@ import { requireUser } from "@/lib/current-user";
 export const instant = false;
 
 export default async function LibraryPage() {
-  const [user, t] = await Promise.all([requireUser(), getTranslations("Library")]);
+  const [user, t, tLoans] = await Promise.all([
+    requireUser(),
+    getTranslations("Library"),
+    getTranslations("Loans"),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-2 md:py-8">
@@ -20,10 +24,16 @@ export default async function LibraryPage() {
           <h1 className="font-heading text-3xl font-semibold tracking-tight">{t("title")}</h1>
           <p className="text-muted-foreground">{t("greeting", { name: user.name })}</p>
         </div>
-        <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
-          <BookPlus aria-hidden />
-          {t("addBook")}
-        </Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/library/loans" className={buttonVariants({ variant: "outline", size: "touch" })}>
+            <HandHeart aria-hidden />
+            {tLoans("link")}
+          </Link>
+          <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
+            <BookPlus aria-hidden />
+            {t("addBook")}
+          </Link>
+        </div>
       </header>
       <LibraryView />
       <div className="border-t pt-6">

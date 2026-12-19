@@ -104,6 +104,23 @@ arquitectura en [`docs/adr/`](docs/adr).
   `src/components/books/`: `BookForm` (react-hook-form con el mismo esquema que el
   BFF), `CategoryPicker`, `BookCard`, `BookCover`, `BookDetail`, `LibraryView` y
   `DeleteBookButton` (con confirmación).
+- **Estado de lectura, posesión y préstamo**: las reglas que los atan viven en
+  una sola función pura, `applyStatusChange` (`src/shared/book-status.ts`): un
+  libro deseado no tiene estado de lectura, salir de deseado lo deja pendiente,
+  prestado exige a quién (desde cuándo es hoy por defecto) y salir de prestado
+  borra el préstamo. El cliente manda `readingStatus`, `ownership` y `loan`
+  (`{ to, since? }`) en `POST /api/books` o `PATCH /api/books/:id`; lo que no
+  manda se conserva. `Library` aplica la función en `addBook`/`updateBook` y
+  lanza `BookStatusError` si se rompe una regla; el BFF responde 400
+  `INVALID_STATUS`. La migración `0002` repite las reglas como `CHECK`. Para
+  añadir un libro deseado (p. ej. desde una recomendación) basta
+  `POST /api/books` con `ownership: "wanted"`.
+- **Préstamos**: `GET /api/loans` (`{ books: Book[] }`, el que lleva más tiempo
+  fuera primero) y la pantalla `/library/loans`. Su clave, `bookKeys.loans()`,
+  cuelga de `bookKeys.lists()`, así que toda mutación que invalida las listas
+  la refresca. En la lista y el detalle, `BookStatusControls` cambia estado y
+  posesión con selects nativos (`NativeSelect`); elegir "prestado" abre
+  `LendBookDialog`, y "Devuelto" vuelve el libro a en mi biblioteca.
 - **E2E**: Next.js mantiene montadas, ocultas, las páginas visitadas, así que las
   pruebas buscan los controles por rol (`getByRole`), que ignora lo oculto, y no
   por `getByLabel` o `getByText` sobre toda la página.

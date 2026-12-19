@@ -124,6 +124,45 @@
       "tooLong": "Como máximo {max} caracteres."
     }
   },
+  "BookStatus": {
+    "readingStatusOf": "Estado de lectura de «{title}»",
+    "ownershipOf": "Posesión de «{title}»",
+    "readingStatuses": {
+      "pending": "Pendiente",
+      "reading": "Leyendo",
+      "read": "Leído",
+      "abandoned": "Abandonado"
+    },
+    "ownerships": {
+      "wanted": "Deseado",
+      "owned": "En mi biblioteca",
+      "lent": "Prestado",
+      "sold": "Vendido"
+    },
+    "loan": "Lo tiene {name} desde el {since}",
+    "return": "Devuelto",
+    "returnLabel": "Marcar «{title}» como devuelto",
+    "saveError": "No se pudo guardar el cambio. Inténtalo de nuevo.",
+    "lendTitle": "Prestar «{title}»",
+    "lendBody": "Anota a quién se lo prestas para saber quién lo tiene.",
+    "lendTo": "¿A quién?",
+    "lendSince": "Desde",
+    "lendToRequired": "Escribe a quién se lo prestas.",
+    "lendToTooLong": "Como máximo {max} caracteres.",
+    "lendConfirm": "Prestar",
+    "lendCancel": "Cancelar"
+  },
+  "Loans": {
+    "link": "Prestados",
+    "title": "Libros prestados",
+    "lead": "Quién tiene cada libro que prestaste y desde cuándo, empezando por el que lleva más tiempo fuera.",
+    "loading": "Cargando tus préstamos…",
+    "loadError": "No se pudieron cargar tus préstamos.",
+    "retry": "Reintentar",
+    "count": "{count, plural, one {# libro prestado} other {# libros prestados}}",
+    "emptyTitle": "No tienes libros prestados",
+    "emptyBody": "Cuando prestes un libro desde tu biblioteca, aparecerá aquí con a quién y desde cuándo."
+  },
   "Categories": {
     "A": "Artes",
     "C": "Lengua y lingüística",
