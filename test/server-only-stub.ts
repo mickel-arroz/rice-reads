@@ -1,2 +1,2 @@
-// Empty stand-in for `server-only` under Vitest (see vitest.config.ts).
+// Empty stand-in for `server-only` under Vitest (see vitest.config.mts).
 export {};
