@@ -2,7 +2,7 @@
 
 Se acepta cualquier formato de imagen de hasta 4 MB; el servidor la redimensiona y
 la convierte siempre a WebP con Sharp antes de subirla a Cloudflare R2, y en la
-base sólo se guarda su URL. El límite de 4 MB queda por debajo del máximo de
+base sólo se guarda su clave en el bucket (la URL se deriva de ella). El límite de 4 MB queda por debajo del máximo de
 ~4.5 MB por petición de las funciones de Vercel. Las fotos HEIC de iPhone se
 convierten a JPEG en el navegador antes de subirlas, porque Sharp en Vercel no
 lee HEIC.
