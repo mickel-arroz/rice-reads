@@ -18,22 +18,32 @@ import { DeleteBookButton } from "./delete-book-button";
 
 /** A book's page: every field, plus edit and delete. */
 export function BookDetail({ id }: { id: string }) {
+  return (
+    <BookPageFrame>
+      <WithBook id={id}>{(book) => <BookFacts book={book} />}</WithBook>
+    </BookPageFrame>
+  );
+}
+
+/**
+ * Loads book `id` and renders `children` with it, or says why it can't. Once
+ * loaded, the book stays on screen even if a background refresh fails (so
+ * open dialogs and typed text survive), unless it is gone: deleted elsewhere.
+ */
+export function WithBook({ id, children }: { id: string; children: (book: Book) => ReactNode }) {
   const t = useTranslations("Book");
   const { data: book, error, isPending } = useQuery(bookQuery(id));
 
-  return (
-    <BookPageFrame>
-      {isPending ? (
-        <p role="status" className="text-muted-foreground">
-          {t("loading")}
-        </p>
-      ) : error ? (
-        <p role="alert">{isNotFound(error) ? t("notFound") : t("loadError")}</p>
-      ) : (
-        <BookFacts book={book} />
-      )}
-    </BookPageFrame>
-  );
+  if (isPending) {
+    return (
+      <p role="status" className="text-muted-foreground">
+        {t("loading")}
+      </p>
+    );
+  }
+  if (isNotFound(error)) return <p role="alert">{t("notFound")}</p>;
+  if (!book) return <p role="alert">{t("loadError")}</p>;
+  return children(book);
 }
 
 /** The width and the way back shared by a book's pages. */

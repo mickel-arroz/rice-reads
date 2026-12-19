@@ -99,6 +99,19 @@ arquitectura en [`docs/adr/`](docs/adr).
   todo cuelga de `bookKeys.all` (`["books"]`), con `bookKeys.lists()` y
   `bookKeys.detail(id)`. Cada mutación declara en `meta.invalidates` qué deja
   viejo, y el `MutationCache` lo invalida en un solo sitio.
+- **Sincronización** ([ADR 0004](docs/adr/0004-sincronizacion-por-refresco-sin-tiempo-real.md)):
+  sin proveedor de tiempo real. `makeQueryClient()` vuelve a pedir lo que se ve
+  al recuperar la visibilidad o la conexión (aunque sea reciente) y cada
+  `SYNC_INTERVAL_MS` (30 s) mientras la pestaña está visible; oculta no pide
+  nada. Tras una mutación con éxito, `syncAcrossTabs` (`tab-sync.ts`, conectado
+  en `QueryProvider`) avisa por `BroadcastChannel` a las demás pestañas del
+  navegador, que invalidan al momento el **dominio** de cada clave de
+  `meta.invalidates` (su primer segmento: `["books"]`). Por eso toda clave de
+  consulta empieza por su dominio y toda mutación declara `meta.invalidates`
+  (aunque actualice su caché con `setQueryData`): sin él, las otras pestañas no
+  se enteran hasta el siguiente refresco. Las pantallas sólo muestran «cargando»
+  sin datos (`isPending`) y un error de un refresco en segundo plano no tapa los
+  datos que ya hay (salvo un 404: el libro se borró en otro sitio).
 - **Pantallas**: `/library` (lista y estado vacío), `/library/new`,
   `/library/[id]` y `/library/[id]/edit`. Los componentes están en
   `src/components/books/`: `BookForm` (react-hook-form con el mismo esquema que el

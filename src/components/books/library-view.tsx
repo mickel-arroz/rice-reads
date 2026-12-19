@@ -22,7 +22,8 @@ export function LibraryView() {
       </p>
     );
   }
-  if (isError) {
+  // A failed background refresh keeps showing the books it already has.
+  if (isError && !books) {
     return (
       <div role="alert" className="flex flex-col items-start gap-3">
         <p>{t("loadError")}</p>
