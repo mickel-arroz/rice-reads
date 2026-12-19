@@ -1,0 +1,63 @@
+{
+  "Metadata": {
+    "description": "Your personal library: catalog your books, track your reading and discover what to read next."
+  },
+  "Shell": {
+    "skipToContent": "Skip to content",
+    "navigation": "Main navigation",
+    "preferences": "Preferences"
+  },
+  "Nav": {
+    "home": "Home",
+    "about": "About"
+  },
+  "Theme": {
+    "toggle": "Toggle light and dark mode"
+  },
+  "Language": {
+    "switchTo": "Change the language to {language}"
+  },
+  "Landing": {
+    "title": "Your library, always with you",
+    "lead": "Rice Reads is your personal library: catalog your books, track your reading and loans, group them into collections and discover what to read next with AI recommendations.",
+    "register": "Sign up",
+    "login": "Log in",
+    "featuresTitle": "What you can do",
+    "features": {
+      "catalog": {
+        "title": "Catalog your books",
+        "body": "Title, author, categories, description and cover, right from your phone."
+      },
+      "track": {
+        "title": "Track your reading",
+        "body": "To read, reading, read or abandoned, and who you lent each book to."
+      },
+      "collections": {
+        "title": "Build collections",
+        "body": "Group your books your own way and find them with search and filters."
+      },
+      "recommendations": {
+        "title": "Discover what to read",
+        "body": "AI recommendations based on your reading history."
+      }
+    }
+  },
+  "About": {
+    "title": "About Rice Reads",
+    "project": "Rice Reads is an open-source personal project: a library you can install on your phone, in Spanish and English, with light and dark mode.",
+    "authorTitle": "Who made it",
+    "bio": "I'm Mickel Arroz, a Computer Engineering student at Universidad Católica Andrés Bello (UCAB) in Caracas, Venezuela. I'm passionate about programming and user experience, and I mostly work with TypeScript, React, Next.js and Node.js. I strive to improve every day and take on new challenges.",
+    "linksTitle": "Links",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "portfolio": "Portfolio"
+  },
+  "Login": {
+    "title": "Log in",
+    "comingSoon": "Logging in is coming very soon."
+  },
+  "Register": {
+    "title": "Sign up",
+    "comingSoon": "Signing up is coming very soon."
+  }
+}

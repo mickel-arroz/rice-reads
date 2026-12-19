@@ -1,3 +1,7 @@
 allowBuilds:
   sharp: true
   unrs-resolver: true
+  # Pulled in by next-intl's optional message extractor, which Rice Reads does not
+  # use: their install scripts only fetch or check native binaries.
+  "@parcel/watcher": false
+  "@swc/core": false

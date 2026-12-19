@@ -1,0 +1,63 @@
+{
+  "Metadata": {
+    "description": "Tu biblioteca personal: cataloga tus libros, sigue tus lecturas y descubre qué leer después."
+  },
+  "Shell": {
+    "skipToContent": "Saltar al contenido",
+    "navigation": "Navegación principal",
+    "preferences": "Preferencias"
+  },
+  "Nav": {
+    "home": "Inicio",
+    "about": "Acerca de"
+  },
+  "Theme": {
+    "toggle": "Cambiar entre modo claro y oscuro"
+  },
+  "Language": {
+    "switchTo": "Cambiar el idioma a {language}"
+  },
+  "Landing": {
+    "title": "Tu biblioteca, siempre contigo",
+    "lead": "Rice Reads es tu biblioteca personal: cataloga tus libros, sigue tus lecturas y préstamos, agrúpalos en colecciones y descubre qué leer después con recomendaciones de IA.",
+    "register": "Crear cuenta",
+    "login": "Entrar",
+    "featuresTitle": "Qué puedes hacer",
+    "features": {
+      "catalog": {
+        "title": "Cataloga tus libros",
+        "body": "Título, autor, categorías, descripción y portada, desde el móvil."
+      },
+      "track": {
+        "title": "Sigue tus lecturas",
+        "body": "Pendientes, leyendo, leídos o abandonados, y a quién le prestaste cada libro."
+      },
+      "collections": {
+        "title": "Crea colecciones",
+        "body": "Agrupa tus libros a tu manera y encuéntralos con búsqueda y filtros."
+      },
+      "recommendations": {
+        "title": "Descubre qué leer",
+        "body": "Recomendaciones de IA basadas en tu historial de lectura."
+      }
+    }
+  },
+  "About": {
+    "title": "Acerca de Rice Reads",
+    "project": "Rice Reads es un proyecto personal de código abierto: una biblioteca instalable en el móvil, en español e inglés, con modo claro y oscuro.",
+    "authorTitle": "Quién la hizo",
+    "bio": "Soy Mickel Arroz, estudiante de Ingeniería Informática en la Universidad Católica Andrés Bello (UCAB), en Caracas, Venezuela. Me apasionan la programación y la experiencia de usuario, y trabajo sobre todo con TypeScript, React, Next.js y Node.js. Me esfuerzo por mejorar cada día y superar nuevos retos.",
+    "linksTitle": "Enlaces",
+    "github": "GitHub",
+    "linkedin": "LinkedIn",
+    "portfolio": "Portafolio"
+  },
+  "Login": {
+    "title": "Entrar",
+    "comingSoon": "El inicio de sesión llegará muy pronto."
+  },
+  "Register": {
+    "title": "Crear cuenta",
+    "comingSoon": "El registro llegará muy pronto."
+  }
+}
