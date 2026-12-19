@@ -21,6 +21,7 @@ Aplica al usar `to-spec`, `to-tickets`, `triage`, `implement` y afines.
 4. **El PR se abre después de subir el primer ticket implementado**, y su descripción lista todos los issues que cubre la rama.
 5. **Cerrar issues por ticket, no por PR.** Un issue se cierra solo cuando el usuario confirma que ese ticket, ya implementado y subido al PR, está listo. No se espera a que el PR se mergee, porque un PR puede cubrir varios issues.
 6. Nunca mergear el PR: eso lo decide el usuario.
+7. **Todo PR va contra `main`.** Cuando una rama depende de otra, la dependiente se crea desde `main` solo después de que se mergee el PR de la que la bloquea; nunca se ramifica desde otra rama `feature/*`. Cada issue indica su rama y qué ramas la bloquean.
 
 ## Agent skills
 
@@ -34,4 +35,4 @@ The five default labels are used as-is: `needs-triage`, `needs-info`, `ready-for
 
 ### Domain docs
 
-Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
