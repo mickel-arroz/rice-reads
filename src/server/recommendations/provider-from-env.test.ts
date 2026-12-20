@@ -9,7 +9,7 @@ const request = {
 };
 
 describe("recommendationProviderFromEnv", () => {
-  it("uses the deterministic mock by default and with RECOMMENDATION_PROVIDER=mock", async () => {
+  it("uses the deterministic mock by default outside Vercel and with RECOMMENDATION_PROVIDER=mock", async () => {
     const byDefault = await recommendationProviderFromEnv({}).recommend(request);
     const explicit = await recommendationProviderFromEnv({ RECOMMENDATION_PROVIDER: "mock" }).recommend(request);
 
@@ -22,6 +22,15 @@ describe("recommendationProviderFromEnv", () => {
     expect(
       recommendationProviderFromEnv({ RECOMMENDATION_PROVIDER: "gemini", GEMINI_API_KEY: "test-key" }),
     ).toHaveProperty("recommend");
+  });
+
+  it("defaults to Gemini on Vercel, so a deploy without GEMINI_API_KEY fails instead of serving the mock", () => {
+    expect(() => recommendationProviderFromEnv({ VERCEL: "1" })).toThrow(/GEMINI_API_KEY/);
+    expect(recommendationProviderFromEnv({ VERCEL: "1", GEMINI_API_KEY: "test-key" })).toHaveProperty("recommend");
+  });
+
+  it("still allows the mock on Vercel when asked for explicitly (e.g. a preview)", () => {
+    expect(recommendationProviderFromEnv({ VERCEL: "1", RECOMMENDATION_PROVIDER: "mock" })).toHaveProperty("recommend");
   });
 
   it("rejects an unknown provider", () => {
