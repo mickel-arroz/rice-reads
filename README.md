@@ -7,6 +7,19 @@ instalable (PWA), pensada primero para el móvil, en español e inglés.
 > Proyecto en construcción: la especificación completa está en el issue
 > [#1](https://github.com/mickel-arroz/rice-reads/issues/1).
 
+## Capturas
+
+| Biblioteca (escritorio) | Biblioteca de noche |
+| --- | --- |
+| ![La biblioteca en el escritorio: libros sin portada encuadernados en tela cianotipo, con su estado, posesión y un préstamo](docs/screenshots/library-desktop-light.webp) | ![La misma biblioteca en el tema oscuro, sobre azul de Prusia](docs/screenshots/library-desktop-dark.webp) |
+
+| Biblioteca (móvil) | Un libro | Recomendaciones | Portada |
+| --- | --- | --- | --- |
+| ![La biblioteca en el móvil, con la barra inferior](docs/screenshots/library-mobile-light.webp) | ![La página de un libro en el tema oscuro, con su portada y su estado](docs/screenshots/book-mobile-dark.webp) | ![Recomendaciones de IA con sinopsis y el botón para añadir a deseados](docs/screenshots/recommendations-mobile-dark.webp) | ![La portada de la app con el estante de libros](docs/screenshots/landing-desktop-light.webp) |
+
+Capturas reales de la app (`pnpm build && pnpm screenshots`, ver
+`scripts/screenshots/`), con los mismos servicios falsos que las E2E.
+
 ## Stack
 
 - [Next.js](https://nextjs.org) (App Router) y TypeScript
@@ -116,7 +129,9 @@ arquitectura en [`docs/adr/`](docs/adr).
   Las claves y mutaciones de libros están en `src/components/books/book-queries.ts`:
   todo cuelga de `bookKeys.all` (`["books"]`), con `bookKeys.lists()` y
   `bookKeys.detail(id)`. Cada mutación declara en `meta.invalidates` qué deja
-  viejo, y el `MutationCache` lo invalida en un solo sitio.
+  viejo, y el `MutationCache` lo invalida en un solo sitio; las que responden
+  con el libro guardado (`useBookWrite`) además lo ponen en su caché de detalle.
+  Una pantalla que lee una consulta la pinta con `QueryView`.
 - **Sincronización** ([ADR 0004](docs/adr/0004-sincronizacion-por-refresco-sin-tiempo-real.md)):
   sin proveedor de tiempo real. `makeQueryClient()` vuelve a pedir lo que se ve
   al recuperar la visibilidad o la conexión (aunque sea reciente) y cada
@@ -132,9 +147,14 @@ arquitectura en [`docs/adr/`](docs/adr).
   datos que ya hay (salvo un 404: el libro se borró en otro sitio).
 - **Pantallas**: `/library` (lista y estado vacío), `/library/new`,
   `/library/[id]` y `/library/[id]/edit`. Los componentes están en
-  `src/components/books/`: `BookForm` (react-hook-form con el mismo esquema que el
-  BFF), `CategoryPicker`, `BookCard`, `BookCover`, `BookDetail`, `LibraryView` y
-  `DeleteBookButton` (con confirmación).
+  `src/components/books/`: `BookForm` (react-hook-form; su esquema es el del BFF
+  más el estado tal como se elige: posesión, estado de lectura salvo en un libro
+  deseado, y a quién y desde cuándo si está prestado; sale con las reglas de
+  `applyStatusChange` ya aplicadas), `BookStatusFields`, `CategoryPicker`,
+  `BookCard`, `BookCover`, `BookDetail`, `LibraryView` y `DeleteBookButton` (con
+  confirmación). Al añadir un libro se puede elegir su Portada (`CoverChooser`,
+  que estampa en la encuadernación el título y el autor según se escriben); se
+  sube justo después de crear el libro.
 - **Estado de lectura, posesión y préstamo**: las reglas que los atan viven en
   una sola función pura, `applyStatusChange` (`src/shared/book-status.ts`): un
   libro deseado no tiene estado de lectura, salir de deseado lo deja pendiente,
@@ -148,9 +168,13 @@ arquitectura en [`docs/adr/`](docs/adr).
 - **Préstamos**: no tienen endpoint propio: son
   `GET /api/books?ownership=lent&sort=lent` (el que lleva más tiempo fuera
   primero), en la pantalla `/library/loans`. `sort=lent` sólo lo acepta el BFF
-  (`allBookSorts`); el selector de orden muestra `bookSorts`. En la lista y el detalle, `BookStatusControls` cambia estado y
-  posesión con selects nativos (`NativeSelect`); elegir "prestado" abre
-  `LendBookDialog`, y "Devuelto" vuelve el libro a en mi biblioteca.
+  (`allBookSorts`); el selector de orden muestra `bookSorts`. En la lista y el
+  detalle, `BookStatusControls` cambia estado y posesión con selects nativos
+  (`NativeSelect`); elegir "prestado" abre `LendBookDialog`. Un libro prestado
+  muestra su `LoanLine`, con "Editar" (corrige a quién y desde cuándo, con el
+  mismo diálogo) y "Devuelto" (lo vuelve a en mi biblioteca). Las fechas de
+  préstamo se leen y se escriben con [date-fns](https://date-fns.org)
+  (`loan-dates.ts`) como días locales.
 - **Búsqueda, filtros y orden**: el modelo está en `src/shared/book-filters.ts`
   (`bookFiltersSchema`, `BookFilters`) y es el mismo en la URL de `/library`, en
   `GET /api/books` y en `Library.listBooks(userId, filters)`. Parámetros: `q`
@@ -161,15 +185,17 @@ arquitectura en [`docs/adr/`](docs/adr).
   autor se ordenan con `compareText`, sin importar acentos; y `lent`, el de los
   préstamos). Los filtros se combinan con Y; un valor inválido da 400
   `INVALID_INPUT` en el BFF y se descarta en la URL (`readBookFilters`). La
-  clave de una lista filtrada es `bookKeys.list(filters)`, bajo
-  `bookKeys.lists()`. En el cliente, `useBookFilters` guarda los filtros en la
+  clave de una lista filtrada es `bookKeys.list(query)`, bajo `bookKeys.lists()`,
+  con `query` la cadena canónica de `bookFiltersToSearchParams`. En el cliente, `useBookFilters` guarda los filtros en la
   URL con `history.replaceState` y `LibraryFilters` los muestra (búsqueda,
   panel de filtros, orden y etiquetas de filtros activos con "Limpiar todo").
   Un filtro nuevo es una clave más en el esquema, en `searchParam`, en
   `listKeys` si es una lista, y una condición en `filterConditions`
   (`library.ts`); `readBookFilters` (la URL) usa una versión tolerante del
-  esquema que descarta los valores inválidos; en el cliente, un `ChipGroup` en `FilterPanel` y su etiqueta
-  en `ActiveFilters`.
+  esquema que descarta los valores inválidos; en el cliente, si es una lista, una
+  entrada más en `useListFacets` (`filter-facets.ts`), de la que salen sus chips
+  en `FilterPanel` y sus etiquetas en `ActiveFilters`. La lista de autores del
+  panel junta los que sólo difieren en mayúsculas o acentos, como el filtro.
 - **Colecciones**: tablas `collections` (nombre único por usuario sin importar
   mayúsculas, índice sobre `lower(name)`) y `collection_books` (muchos a
   muchos; borrar una colección o un libro sólo borra el enlace). Backend:
@@ -226,8 +252,9 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   portada, o borrar su libro, borra la imagen anterior (si falla, se registra y
   queda huérfana, sin romper la petición).
 - **Navegador** (`src/components/books/`): `CoverEditor`, en la página del libro,
-  ofrece galería o cámara, muestra la vista previa antes de guardar y avisa antes
-  de enviar (`prepareCoverFile`: formato por sus bytes y tamaño). Las fotos HEIC
+  y `CoverChooser`, en el formulario de un libro nuevo, ofrecen galería o cámara,
+  muestran la vista previa antes de guardar y avisan antes de enviar
+  (`useCoverPicker` y `prepareCoverFile`: formato por sus bytes y tamaño). Las fotos HEIC
   del iPhone se convierten a JPEG en el navegador con `heic-to`, que se carga
   sólo cuando hace falta. `BookCover` muestra la imagen (un `<img>` normal: ya
   está optimizada) o un marcador de posición.
@@ -327,11 +354,13 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   subir, cerrar sesión) usa la guarda de `src/components/offline/offline-guard.tsx`:
 
   ```tsx
-  const { offline, offlineProps } = useOfflineGuard();
-  <Button disabled={offline || mutation.isPending} {...offlineProps}>Guardar</Button>
+  const guard = useOfflineGuard();
+  <Button {...guard(mutation.isPending)}>Guardar</Button>
   ```
 
-  `offlineProps` enlaza el control deshabilitado con el aviso (`aria-describedby`). Un
+  `guard(ocupado)` da `disabled` (sin conexión u ocupado) y, sin conexión, enlaza el
+  control con el aviso (`aria-describedby`): un solo spread por control, así que no se
+  puede olvidar la mitad. `guard.offline` dice si no hay conexión. Un
   enlace a un formulario usa `<RequiresConnectionLink href=…>` en vez de `<Link>`. El
   estado sale de `useIsOnline()` (el `onlineManager` de TanStack Query, empezando por
   `navigator.onLine`).
@@ -355,6 +384,15 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   las variables de shadcn en `src/app/globals.css` (cían como `primary`, verde azulado
   como `accent`): se usan con las clases de Tailwind (`bg-primary`,
   `text-muted-foreground`…), nunca con colores sueltos.
+- **Avisos** ([sonner](https://sonner.emilkowal.ski)): cada mutación que guarda algo
+  nombra en `meta.toast` su mensaje del grupo `Toasts` (puede usar `{title}` y
+  `{name}`), y `MutationToasts` (`src/components/query/`) lo muestra al terminar bien.
+  Los errores no van en un aviso: se muestran junto al control que falló. El
+  `Toaster` (`src/components/layout/toaster.tsx`) vive en `AppShell`, sobre la barra
+  inferior en el móvil.
+- **Movimiento** ([motion](https://motion.dev)): `MotionProvider`, en el layout raíz,
+  hace que toda animación de `motion` respete `prefers-reduced-motion`
+  (`reducedMotion="user"`); las transiciones CSS lo respetan en `globals.css`.
 - **Navegación**: `src/components/layout/app-shell.tsx` enmarca todas las páginas de
   `src/app/(client)`, con barra inferior en móvil y barra lateral desde `md`. Los
   destinos están en `src/components/layout/nav-items.ts`. Los objetivos táctiles miden
@@ -378,8 +416,13 @@ día, el fondo azul de Prusia de la copia de noche.
   `#5ed0e5` en oscuro (`primary`), Agua `#d3ece7` y Verdín `#145e52`
   (`accent` / `accent-foreground`), Prusia `#0a2230` (fondo oscuro). Además:
   `bg-shelf` (el estante), `shadow-book` (la sombra de un libro) y `bg-scrim`
-  (detrás de los diálogos). Texto ≥ 4.5:1 y bordes de controles (`input`) ≥ 3:1
-  en los dos temas.
+  (detrás de los diálogos), `shadow-shelf` (la del estante) y `shadow-press` (la
+  del botón principal), teñidas de Tinta o Prusia, nunca grises. Las telas de
+  encuadernación son `--cloth-1`…`--cloth-5` con su tinta `--cloth-ink` (iguales en
+  los dos temas: un libro es un objeto). Los colores que viven fuera del CSS (el
+  `themeColor` del navegador, el manifest, los íconos) salen de
+  `src/lib/brand-colors.ts`, que una prueba compara con `globals.css`. Texto ≥ 4.5:1
+  y bordes de controles (`input`) ≥ 3:1 en los dos temas.
 - **Lo memorable es el libro**: `BookCover` sin portada dibuja una
   encuadernación de tela cianotipo (color según el título, título y autor
   estampados en un marco; sólo la inicial si mide menos de 6 rem) y los libros
@@ -390,12 +433,17 @@ día, el fondo azul de Prusia de la copia de noche.
   bloques, `gap-4` dentro de una tarjeta. Táctil: 44 px mínimo
   (`size="touch"`, `Input` ya mide 44 px).
 - **Componentes compartidos**: `PageHeader` (título, entradilla y acciones),
-  `EmptyState` (un vacío como invitación a actuar), `BookCover`/`CoverPlaceholder`,
-  `CategoryList`, y los de `src/components/ui`. El destino actual de la
-  navegación se marca con una cinta de marcapáginas.
+  `EmptyState` (un vacío como invitación a actuar), `QueryView` (cargando, error
+  con reintento o los datos: un error de un refresco nunca tapa lo que ya se ve),
+  `ConfirmDestructive` (una acción que borra, con su confirmación),
+  `BookCover`/`CoverPlaceholder`, `CategoryList`, y los de `src/components/ui`
+  (`FormField`: etiqueta, marca de opcional, pista y error enlazados al control;
+  `Chip`/`ChipGroup`). El destino actual de la navegación se marca con una cinta de
+  marcapáginas, y la misma cinta cuelga de cada aviso.
 - **Movimiento**: un solo momento orquestado (los libros asentándose en el
-  estante de la portada, `animate-shelve`) y transiciones que responden a una
-  acción (diálogos, chips). Con `prefers-reduced-motion` no hay animación.
+  estante de la portada, `LandingShelf`) y movimientos que responden a una acción
+  (el panel de filtros que se despliega, las recomendaciones que llegan, diálogos y
+  chips). Con `prefers-reduced-motion` nada se desplaza.
 - **Sí**: alinear a la izquierda, separar con filetes (`border-t`) en vez de
   apilar tarjetas iguales (la biblioteca, los préstamos y las recomendaciones
   son filas de un estante, no tarjetas), frases cortas y verbos claros. **No**: rótulos en
@@ -431,6 +479,7 @@ corromper el lockfile. Lo impiden los `engines` estrictos de `package.json` y el
 | `pnpm test`       | Pruebas unitarias, de componentes y de integración |
 | `pnpm test:watch` | Vitest en modo watch                              |
 | `pnpm test:e2e`   | Pruebas E2E con Playwright                        |
+| `pnpm screenshots` | Vuelve a capturar las imágenes de este README    |
 | `pnpm db:generate` | Genera una migración a partir del esquema        |
 | `pnpm db:migrate` | Aplica las migraciones pendientes en Neon         |
 
@@ -480,7 +529,10 @@ Todas están documentadas en [`.env.example`](.env.example):
   `createTestDb()` de `@test/db` da solo la base migrada.
 - **Playwright** (`pnpm test:e2e`): pruebas en `e2e/` con tres perfiles, móvil
   Android (Pixel 7), móvil iOS (iPhone 15) y escritorio (Chrome). En local levanta
-  `pnpm dev`; en CI, el build de producción. La primera vez instala los navegadores
+  `pnpm dev` y, antes de las pruebas, pide una vez cada página y ruta del BFF
+  (`e2e/warm-up.ts`) para que el compilador de desarrollo no gaste el tiempo de
+  una prueba; corre con dos workers y plazos más largos. En CI, el build de
+  producción, con un worker. La primera vez instala los navegadores
   con `pnpm exec playwright install chromium webkit`. El puerto se cambia con `PORT`.
   El servidor de las E2E arranca con una base PGlite en memoria (nueva en cada
   arranque) y un secreto de Better Auth de prueba, así que no necesita Neon ni
