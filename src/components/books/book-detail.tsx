@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { BookCollections } from "@/components/collections/book-collections";
 import { buttonVariants } from "@/components/ui/button";
 import { isNotFound } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
@@ -83,6 +84,8 @@ function BookFacts({ book }: { book: Book }) {
             <CategoryList codes={book.categories} />
           </section>
         )}
+
+        <BookCollections bookId={book.id} />
 
         {book.description && (
           <section className="flex flex-col gap-2">

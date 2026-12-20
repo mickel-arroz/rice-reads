@@ -11,9 +11,14 @@ import { activeFilterCount, bookFilterLimits, bookSorts, type BookFilters, type 
 import { ownerships, readingStatuses } from "@/shared/books";
 import { categoryCodes } from "@/shared/categories";
 
+import { collectionsQuery } from "@/components/collections/collection-queries";
+
 import { booksQuery } from "./book-queries";
 
 type SetFilters = (update: (current: BookFilters) => BookFilters) => void;
+
+/** The filters that take a list of values. */
+type ListFilter = "readingStatuses" | "ownerships" | "categories" | "collections";
 
 /** How many categories the panel shows before "all categories". */
 const collapsedCategories = 6;
@@ -141,7 +146,7 @@ function FilterPanel({
     ? categoryCodes
     : categoryCodes.filter((code, index) => index < collapsedCategories || filters.categories?.includes(code));
 
-  function toggle<K extends "readingStatuses" | "ownerships" | "categories">(
+  function toggle<K extends ListFilter>(
     key: K,
     value: NonNullable<BookFilters[K]>[number],
     checked: boolean,
@@ -195,6 +200,8 @@ function FilterPanel({
         )}
       </ChipGroup>
 
+      <CollectionChips filters={filters} onToggle={(id, checked) => toggle("collections", id, checked)} />
+
       <label className="flex flex-col gap-2">
         <span className="text-sm font-semibold">{t("author")}</span>
         <NativeSelect
@@ -220,6 +227,26 @@ function FilterPanel({
   );
 }
 
+/** The user's collections as filter chips; nothing until they have one. */
+function CollectionChips({ filters, onToggle }: { filters: BookFilters; onToggle: (id: string, checked: boolean) => void }) {
+  const t = useTranslations("LibraryFilters");
+  const { data: collections } = useQuery(collectionsQuery());
+  if (!collections || collections.length === 0) return null;
+  return (
+    <ChipGroup legend={t("collections")}>
+      {collections.map((collection) => (
+        <Chip
+          key={collection.id}
+          checked={filters.collections?.includes(collection.id) ?? false}
+          onChange={(checked) => onToggle(collection.id, checked)}
+        >
+          {collection.name}
+        </Chip>
+      ))}
+    </ChipGroup>
+  );
+}
+
 /** The distinct authors of the whole library, alphabetically. */
 function useAuthors(): string[] {
   const { data: books } = useQuery(booksQuery());
@@ -229,7 +256,7 @@ function useAuthors(): string[] {
   }, [books]);
 }
 
-function ChipGroup({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+export function ChipGroup({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-semibold">
@@ -241,8 +268,8 @@ function ChipGroup({ legend, hint, children }: { legend: string; hint?: string; 
   );
 }
 
-/** A toggleable filter value: a real checkbox drawn as a pill. */
-function Chip({
+/** A toggleable value: a real checkbox drawn as a pill. */
+export function Chip({
   checked,
   onChange,
   children,
@@ -280,7 +307,10 @@ function ActiveFilters({
   const status = useTranslations("BookStatus");
   const categories = useTranslations("Categories");
 
-  const without = <K extends "readingStatuses" | "ownerships" | "categories">(key: K, value: string) => () =>
+  const { data: collections } = useQuery(collectionsQuery());
+  const collectionName = (id: string) => collections?.find((collection) => collection.id === id)?.name;
+
+  const without = <K extends ListFilter>(key: K, value: string) => () =>
     setFilters((current) => ({ ...current, [key]: current[key]?.filter((v) => v !== value) }));
 
   const tags = [
@@ -298,6 +328,12 @@ function ActiveFilters({
       key: `category-${code}`,
       label: categories(code),
       remove: without("categories", code),
+    })),
+    ...(filters.collections ?? []).map((id) => ({
+      key: `collection-${id}`,
+      // A collection deleted elsewhere (or not loaded yet) still shows, so it can be removed.
+      label: collectionName(id) ?? t("someCollection"),
+      remove: without("collections", id),
     })),
     ...(filters.author
       ? [{ key: "author", label: filters.author, remove: () => setFilters((current) => ({ ...current, author: undefined })) }]

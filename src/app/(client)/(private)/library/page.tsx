@@ -1,4 +1,4 @@
-import { BookPlus, HandHeart } from "lucide-react";
+import { BookPlus, HandHeart, Library } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -11,10 +11,11 @@ import { requireUser } from "@/lib/current-user";
 export const instant = false;
 
 export default async function LibraryPage() {
-  const [user, t, tLoans] = await Promise.all([
+  const [user, t, tLoans, tCollections] = await Promise.all([
     requireUser(),
     getTranslations("Library"),
     getTranslations("Loans"),
+    getTranslations("Collections"),
   ]);
 
   return (
@@ -25,6 +26,10 @@ export default async function LibraryPage() {
           <p className="text-muted-foreground">{t("greeting", { name: user.name })}</p>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link href="/library/collections" className={buttonVariants({ variant: "outline", size: "touch" })}>
+            <Library aria-hidden />
+            {tCollections("link")}
+          </Link>
           <Link href="/library/loans" className={buttonVariants({ variant: "outline", size: "touch" })}>
             <HandHeart aria-hidden />
             {tLoans("link")}

@@ -8,13 +8,14 @@ import type { Collection, CollectionInput } from "@/shared/collections";
 
 import { isUuid } from "./library";
 
-/** Thrown when the user already has a collection with that name (ignoring case). */
-export class CollectionNameTakenError extends Error {
-  constructor() {
-    super("Collection name already taken");
-    this.name = "CollectionNameTakenError";
-  }
-}
+/**
+ * What `createCollection` and `renameCollection` answer when the user already
+ * has a collection with that name (ignoring case). A value rather than an
+ * exception: each Next.js route bundle has its own copy of an error class, so
+ * `instanceof` fails across bundles.
+ */
+export const nameTaken = "name-taken" as const;
+export type NameTaken = typeof nameTaken;
 
 /**
  * A user's Colecciones. Every operation is scoped to the session user's id: a
@@ -24,10 +25,10 @@ export class CollectionNameTakenError extends Error {
 export type Collections = {
   /** The user's collections, by name (ignoring case and accents). */
   listCollections(userId: string): Promise<Collection[]>;
-  /** Throws `CollectionNameTakenError` if the name is in use. */
-  createCollection(userId: string, input: CollectionInput): Promise<Collection>;
-  /** The renamed collection, or null if the user has none with that id. Throws `CollectionNameTakenError`. */
-  renameCollection(userId: string, collectionId: string, input: CollectionInput): Promise<Collection | null>;
+  /** The new, empty collection, or `nameTaken`. */
+  createCollection(userId: string, input: CollectionInput): Promise<Collection | NameTaken>;
+  /** The renamed collection, `nameTaken`, or null if the user has none with that id. */
+  renameCollection(userId: string, collectionId: string, input: CollectionInput): Promise<Collection | NameTaken | null>;
   /** Whether the collection existed. Its books stay in the library. */
   removeCollection(userId: string, collectionId: string): Promise<boolean>;
   /**
@@ -97,21 +98,22 @@ export function createCollections(db: Db): Collections {
     },
 
     async createCollection(userId, { name }) {
-      const [row] = await uniqueName(() => db.insert(collections).values({ userId, name }).returning());
-      return toCollection(row, []);
+      const rows = await uniqueName(() => db.insert(collections).values({ userId, name }).returning());
+      return rows === nameTaken ? nameTaken : toCollection(rows[0], []);
     },
 
     async renameCollection(userId, collectionId, { name }) {
       if (!isUuid(collectionId)) return null;
-      const [row] = await uniqueName(() =>
+      const rows = await uniqueName(() =>
         db
           .update(collections)
           .set({ name, updatedAt: new Date() })
           .where(and(eq(collections.id, collectionId), eq(collections.userId, userId)))
           .returning(),
       );
-      if (!row) return null;
-      const [collection] = await withBooks([row]);
+      if (rows === nameTaken) return nameTaken;
+      if (rows.length === 0) return null;
+      const [collection] = await withBooks(rows);
       return collection;
     },
 
@@ -142,12 +144,12 @@ export function createCollections(db: Db): Collections {
   };
 }
 
-/** Runs `write`, turning a unique-name violation into `CollectionNameTakenError`. */
-async function uniqueName<T>(write: () => Promise<T>): Promise<T> {
+/** Runs `write`, turning a unique-name violation into `nameTaken`. */
+async function uniqueName<T>(write: () => Promise<T>): Promise<T | NameTaken> {
   try {
     return await write();
   } catch (error) {
-    if (isUniqueViolation(error)) throw new CollectionNameTakenError();
+    if (isUniqueViolation(error)) return nameTaken;
     throw error;
   }
 }
