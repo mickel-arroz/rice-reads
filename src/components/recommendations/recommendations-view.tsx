@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { BookCheck, BookHeart, CircleAlert, Library, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { BookCover } from "@/components/books/book-cover";
@@ -28,7 +29,7 @@ export function RecommendationsView() {
   const locale = useLocale();
   const recommendations = useQuery(recommendationsQuery(locale));
   const books = useQuery(booksQuery());
-  const { offline, offlineProps } = useOfflineGuard();
+  const guard = useOfflineGuard();
 
   const readCount = books.data?.filter((book) => book.readingStatus === "read").length;
   const { data, error, isFetching } = recommendations;
@@ -45,7 +46,7 @@ export function RecommendationsView() {
           {readCount !== undefined && t("basedOn", { count: readCount })}
         </p>
         {data && (
-          <Button variant="outline" size="touch" onClick={ask} disabled={offline || isFetching} {...offlineProps}>
+          <Button variant="outline" size="touch" onClick={ask} {...guard(isFetching)}>
             <RefreshCw aria-hidden className={cn(isFetching && "animate-spin motion-reduce:animate-none")} />
             {isFetching ? t("asking") : t("askAgain")}
           </Button>
@@ -61,7 +62,7 @@ export function RecommendationsView() {
             <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-destructive" />
             {errorMessage(error) ?? t("error")}
           </p>
-          <Button variant="outline" size="touch" onClick={ask} disabled={offline} {...offlineProps}>
+          <Button variant="outline" size="touch" onClick={ask} {...guard()}>
             <RefreshCw aria-hidden />
             {t("retry")}
           </Button>
@@ -104,14 +105,14 @@ function errorMessage(error: Error): string | undefined {
  */
 function Intro({ onAsk }: { onAsk: () => void }) {
   const t = useTranslations("Recommendations");
-  const { offline, offlineProps } = useOfflineGuard();
+  const guard = useOfflineGuard();
   return (
     <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-10">
       <UnchosenShelf className="w-44 shrink-0" />
       <div className="flex flex-col items-start gap-3">
         <h2 className="font-heading text-2xl font-semibold tracking-tight">{t("introTitle")}</h2>
         <p className="max-w-prose leading-relaxed text-pretty text-muted-foreground">{t("introBody")}</p>
-        <Button size="touch" className="mt-2" onClick={onAsk} disabled={offline} {...offlineProps}>
+        <Button size="touch" className="mt-2" onClick={onAsk} {...guard()}>
           <Sparkles aria-hidden />
           {t("ask")}
         </Button>
@@ -200,7 +201,7 @@ function RecommendationItem({
 }) {
   const t = useTranslations("Recommendations");
   const addBook = useAddBook();
-  const { offline, offlineProps } = useOfflineGuard();
+  const guard = useOfflineGuard();
   const { title, author, categories, synopsis } = recommendation;
   const added = addBook.data ?? books?.find((book) => normalizeText(book.title) === normalizeText(title));
 
@@ -208,9 +209,12 @@ function RecommendationItem({
     addBook.mutate({ title, author, categories, description: synopsis, ownership: "wanted" });
 
   return (
-    <article
-      className="flex animate-in gap-4 fill-mode-both fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none sm:gap-6"
-      style={{ animationDelay: `${index * 80}ms` }}
+    // The answer arrives as books set down one after another (no movement with reduced motion).
+    <motion.article
+      className="flex gap-4 sm:gap-6"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: index * 0.08 }}
     >
       {/* No Portada yet: the binding Rice Reads gives any book without one. */}
       <BookCover book={{ title, author, coverUrl: null }} className="w-18 shrink-0 self-start sm:w-24" />
@@ -236,9 +240,8 @@ function RecommendationItem({
               variant="outline"
               size="touch"
               onClick={accept}
-              disabled={offline || addBook.isPending}
+              {...guard(addBook.isPending)}
               aria-label={t("addLabel", { title })}
-              {...offlineProps}
             >
               <BookHeart aria-hidden />
               {addBook.isPending ? t("adding") : t("add")}
@@ -251,6 +254,6 @@ function RecommendationItem({
           )}
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }

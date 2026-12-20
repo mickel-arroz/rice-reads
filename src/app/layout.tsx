@@ -4,7 +4,9 @@ import { Hanken_Grotesk, Literata } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { MotionProvider } from "@/components/layout/motion-provider";
 import { ThemeProvider } from "@/components/preferences/theme-provider";
+import { brandColors } from "@/lib/brand-colors";
 
 import "./globals.css";
 
@@ -40,10 +42,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  // Matches --background in globals.css.
+  // The page's ground (--background) in each theme.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f8f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a2230" },
+    { media: "(prefers-color-scheme: light)", color: brandColors.paper },
+    { media: "(prefers-color-scheme: dark)", color: brandColors.prussian },
   ],
 };
 
@@ -69,7 +71,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           reloadOnOnline={false}
         >
           <ThemeProvider>
-            <NextIntlClientProvider>{children}</NextIntlClientProvider>
+            <NextIntlClientProvider>
+              <MotionProvider>{children}</MotionProvider>
+            </NextIntlClientProvider>
           </ThemeProvider>
         </SerwistProvider>
       </body>

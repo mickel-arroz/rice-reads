@@ -1,9 +1,8 @@
 import { BookMarked, Library, Sparkles, SquareLibrary } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import type { CSSProperties } from "react";
 
-import { BookCover } from "@/components/books/book-cover";
+import { LandingShelf } from "@/components/layout/landing-shelf";
 import { buttonVariants } from "@/components/ui/button";
 
 const features = [
@@ -11,18 +10,6 @@ const features = [
   { key: "track", icon: BookMarked },
   { key: "collections", icon: SquareLibrary },
   { key: "recommendations", icon: Sparkles },
-] as const;
-
-/**
- * The hero's shelf: real books, bound the way Rice Reads binds a book without
- * a cover. Heights and the one leaning book make it read as a shelf, not a grid.
- */
-const shelf = [
-  { title: "Doña Bárbara", author: "Rómulo Gallegos", size: "92%", lean: "0deg" },
-  { title: "Cien años de soledad", author: "Gabriel García Márquez", size: "100%", lean: "0deg" },
-  { title: "Rayuela", author: "Julio Cortázar", size: "86%", lean: "0deg" },
-  { title: "Pedro Páramo", author: "Juan Rulfo", size: "80%", lean: "0deg" },
-  { title: "Ficciones", author: "Jorge Luis Borges", size: "90%", lean: "7deg" },
 ] as const;
 
 export default function Home() {
@@ -49,7 +36,7 @@ export default function Home() {
           </div>
         </div>
 
-        <Shelf />
+        <LandingShelf />
       </section>
 
       <section aria-labelledby="features-title" className="flex flex-col gap-6">
@@ -68,27 +55,6 @@ export default function Home() {
           ))}
         </ul>
       </section>
-    </div>
-  );
-}
-
-function Shelf() {
-  return (
-    <div aria-hidden className="relative">
-      <div className="flex items-end justify-center gap-3 px-3 sm:gap-5 sm:px-6">
-        {shelf.map((book, i) => (
-          <div
-            key={book.title}
-            // On a phone three books stand overlapped, wide enough to show their
-            // titles; from `sm` all five stand apart.
-            className="flex min-w-0 origin-bottom-right items-end justify-center animate-shelve max-sm:w-30 max-sm:flex-none max-sm:not-first:-ml-5 max-sm:nth-[n+4]:hidden sm:max-w-44 sm:flex-1"
-            style={{ "--i": i, "--lean": book.lean } as CSSProperties}
-          >
-            <BookCover book={{ ...book, coverUrl: null }} className="shrink-0" style={{ width: book.size }} />
-          </div>
-        ))}
-      </div>
-      <div className="h-3 rounded-sm bg-shelf shadow-[0_10px_18px_-10px] shadow-foreground/40" />
     </div>
   );
 }
