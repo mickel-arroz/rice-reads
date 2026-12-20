@@ -2,9 +2,10 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BookPlus, Library, SearchX } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "@/components/layout/empty-state";
+import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { isNarrowed } from "@/shared/book-filters";
 
@@ -56,7 +57,7 @@ export function LibraryView() {
       {books.length === 0 ? (
         <NoResults onClear={() => setFilters((current) => ({ sort: current.sort }))} />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isPlaceholderData}>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isPlaceholderData}>
           {books.map((book) => (
             <li key={book.id}>
               <BookCard book={book} />
@@ -71,17 +72,17 @@ export function LibraryView() {
 function EmptyLibrary() {
   const t = useTranslations("Library");
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-6 py-12 text-center">
-      <div className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
-        <Library aria-hidden className="size-7" />
-      </div>
-      <h2 className="font-heading text-xl font-semibold">{t("emptyTitle")}</h2>
-      <p className="max-w-sm text-muted-foreground">{t("emptyBody")}</p>
-      <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
-        <BookPlus aria-hidden />
-        {t("addFirstBook")}
-      </Link>
-    </div>
+    <EmptyState
+      icon={Library}
+      title={t("emptyTitle")}
+      body={t("emptyBody")}
+      action={
+        <RequiresConnectionLink href="/library/new" className={buttonVariants({ size: "touch" })}>
+          <BookPlus aria-hidden />
+          {t("addFirstBook")}
+        </RequiresConnectionLink>
+      }
+    />
   );
 }
 
@@ -89,13 +90,15 @@ function EmptyLibrary() {
 function NoResults({ onClear }: { onClear: () => void }) {
   const t = useTranslations("Library");
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl bg-muted/50 px-6 py-12 text-center">
-      <SearchX aria-hidden className="size-10 text-muted-foreground" />
-      <h2 className="font-heading text-xl font-semibold">{t("noResultsTitle")}</h2>
-      <p className="max-w-sm text-muted-foreground">{t("noResultsBody")}</p>
-      <Button variant="outline" size="touch" onClick={onClear}>
-        {t("clearFilters")}
-      </Button>
-    </div>
+    <EmptyState
+      icon={SearchX}
+      title={t("noResultsTitle")}
+      body={t("noResultsBody")}
+      action={
+        <Button variant="outline" size="touch" onClick={onClear}>
+          {t("clearFilters")}
+        </Button>
+      }
+    />
   );
 }

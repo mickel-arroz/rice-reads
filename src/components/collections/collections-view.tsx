@@ -1,10 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Library, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
+
+import { EmptyState } from "@/components/layout/empty-state";
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 
 import {
   AlertDialog,
@@ -62,7 +65,8 @@ export function CollectionsView() {
           <h2 id="collections-heading" className="text-sm text-muted-foreground">
             {t("count", { count: collections.length })}
           </h2>
-          <ul className="divide-y rounded-2xl border bg-card text-card-foreground">
+          {/* Hairline rules between collections, not a stack of cards. */}
+          <ul className="divide-y border-y">
             {collections.map((collection) => (
               <li key={collection.id}>
                 <CollectionRow collection={collection} />
@@ -93,6 +97,7 @@ function CreateCollectionForm() {
   const [name, setName] = useState("");
   const [error, setError] = useState<NameError | null>(null);
   const create = useCreateCollection();
+  const { offline, offlineProps } = useOfflineGuard();
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -123,11 +128,11 @@ function CreateCollectionForm() {
           }}
           placeholder={t("newNamePlaceholder")}
           autoComplete="off"
-          className="h-11 flex-1"
+          className="flex-1"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
         />
-        <Button type="submit" size="touch" disabled={create.isPending}>
+        <Button type="submit" size="touch" disabled={offline || create.isPending} {...offlineProps}>
           <Plus aria-hidden />
           {t("create")}
         </Button>
@@ -146,7 +151,7 @@ function CollectionRow({ collection }: { collection: Collection }) {
   const href = `/library?${bookFiltersToSearchParams({ collections: [collection.id] })}`;
 
   return (
-    <div className="flex items-center gap-3 py-2 pr-2 pl-4">
+    <div className="flex items-center gap-4 py-3">
       <SpineStack seed={collection.id} count={collection.bookCount} />
       <Link href={href} className="group flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         <span className="line-clamp-2 font-heading text-lg leading-snug font-semibold break-words underline-offset-4 group-hover:underline">
@@ -163,10 +168,19 @@ function CollectionRow({ collection }: { collection: Collection }) {
 function RenameCollectionButton({ collection }: { collection: Collection }) {
   const t = useTranslations("Collections");
   const [open, setOpen] = useState(false);
+  const { offline, offlineProps } = useOfflineGuard();
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button variant="ghost" size="icon-touch" aria-label={t("renameLabel", { name: collection.name })} />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon-touch"
+            disabled={offline}
+            {...offlineProps}
+            aria-label={t("renameLabel", { name: collection.name })}
+          />
+        }
       >
         <Pencil aria-hidden />
       </DialogTrigger>
@@ -187,6 +201,7 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
   const [name, setName] = useState(collection.name);
   const [error, setError] = useState<NameError | null>(null);
   const rename = useRenameCollection(collection.id);
+  const { offline, offlineProps } = useOfflineGuard();
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -208,7 +223,6 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
           }}
           autoComplete="off"
           autoFocus
-          className="h-11"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
         />
@@ -220,7 +234,7 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
       </div>
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" size="touch" />}>{t("cancel")}</DialogClose>
-        <Button type="submit" size="touch" disabled={rename.isPending}>
+        <Button type="submit" size="touch" disabled={offline || rename.isPending} {...offlineProps}>
           {t("save")}
         </Button>
       </DialogFooter>
@@ -231,6 +245,7 @@ function RenameForm({ collection, onDone }: { collection: Collection; onDone: ()
 function DeleteCollectionButton({ collection }: { collection: Collection }) {
   const t = useTranslations("Collections");
   const remove = useDeleteCollection(collection.id);
+  const { offline, offlineProps } = useOfflineGuard();
   return (
     <AlertDialog onOpenChange={(open) => open && remove.reset()}>
       <AlertDialogTrigger
@@ -239,6 +254,8 @@ function DeleteCollectionButton({ collection }: { collection: Collection }) {
             variant="ghost"
             size="icon-touch"
             className="text-muted-foreground hover:text-destructive"
+            disabled={offline}
+            {...offlineProps}
             aria-label={t("deleteLabel", { name: collection.name })}
           />
         }
@@ -260,7 +277,8 @@ function DeleteCollectionButton({ collection }: { collection: Collection }) {
           <AlertDialogAction
             variant="destructive"
             size="touch"
-            disabled={remove.isPending}
+            disabled={offline || remove.isPending}
+            {...offlineProps}
             onClick={() => remove.mutate()}
           >
             {t("deleteConfirm")}
@@ -273,11 +291,5 @@ function DeleteCollectionButton({ collection }: { collection: Collection }) {
 
 function NoCollections() {
   const t = useTranslations("Collections");
-  return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-6 py-12 text-center">
-      <SpineStack seed="" count={0} className="w-20" />
-      <h2 className="font-heading text-xl font-semibold">{t("emptyTitle")}</h2>
-      <p className="max-w-sm text-muted-foreground">{t("emptyBody")}</p>
-    </div>
-  );
+  return <EmptyState icon={Library} title={t("emptyTitle")} body={t("emptyBody")} />;
 }

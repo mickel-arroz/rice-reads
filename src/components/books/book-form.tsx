@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Controller, useForm, type FieldError } from "react-hook-form";
 
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +40,7 @@ export function BookForm({
   onSubmit: (book: NewBook) => Promise<void>;
 }) {
   const t = useTranslations("BookForm");
+  const { offline, offlineProps } = useOfflineGuard();
   const {
     register,
     control,
@@ -59,13 +61,13 @@ export function BookForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
       <Field label={t("title")} error={textError(errors.title, "titleRequired", bookLimits.title)}>
-        {(field) => <Input {...field} {...register("title")} className="h-11" autoComplete="off" />}
+        {(field) => <Input {...field} {...register("title")} autoComplete="off" />}
       </Field>
 
       <Field label={t("author")} error={textError(errors.author, "authorRequired", bookLimits.author)}>
-        {(field) => <Input {...field} {...register("author")} className="h-11" autoComplete="off" />}
+        {(field) => <Input {...field} {...register("author")} autoComplete="off" />}
       </Field>
 
       <Field
@@ -88,11 +90,11 @@ export function BookForm({
         </p>
       )}
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
         <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "touch" })}>
           {t("cancel")}
         </Link>
-        <Button type="submit" size="touch" disabled={isSubmitting}>
+        <Button type="submit" size="touch" disabled={isSubmitting || offline} {...offlineProps}>
           {t("save")}
         </Button>
       </div>

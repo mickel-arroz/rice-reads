@@ -23,13 +23,13 @@ export function CategoryPicker({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">{t("categories")}</legend>
+      <legend className="font-heading text-lg font-semibold">{t("categories")}</legend>
       <p className="text-xs text-muted-foreground">{t("categoriesHint")}</p>
       <div className="mt-1 flex flex-wrap gap-2">
         {categoryCodes.map((code) => (
           <label
             key={code}
-            className="relative inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-2 text-sm transition-colors has-checked:border-primary has-checked:bg-primary/10 has-checked:text-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="relative inline-flex min-h-11 items-center gap-1.5 rounded-full border border-input bg-card px-4 py-2 text-sm font-medium transition-colors hover:border-primary/50 has-checked:border-accent-foreground/40 has-checked:bg-accent has-checked:pl-3 has-checked:text-accent-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input
               type="checkbox"
@@ -38,7 +38,7 @@ export function CategoryPicker({
               checked={value.includes(code)}
               onChange={(event) => toggle(code, event.target.checked)}
             />
-            {value.includes(code) && <Check aria-hidden className="size-4 text-primary" />}
+            {value.includes(code) && <Check aria-hidden className="size-4" />}
             {labels(code)}
           </label>
         ))}

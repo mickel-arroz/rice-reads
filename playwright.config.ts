@@ -35,6 +35,8 @@ export default defineConfig({
       BETTER_AUTH_URL: baseURL,
       // Covers stay in memory and the app serves them at /api/covers/*: no R2.
       COVER_STORAGE: "memory",
+      // Recommendations come from the deterministic mock: no Gemini, no quota.
+      RECOMMENDATION_PROVIDER: "mock",
     },
   },
 });

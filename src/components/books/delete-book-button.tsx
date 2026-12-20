@@ -15,6 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
 import type { Book } from "@/shared/books";
 
@@ -25,10 +26,11 @@ export function DeleteBookButton({ book }: { book: Pick<Book, "id" | "title"> })
   const t = useTranslations("Book");
   const router = useRouter();
   const deleteBook = useDeleteBook(book.id);
+  const { offline, offlineProps } = useOfflineGuard();
 
   return (
     <AlertDialog onOpenChange={(open) => open && deleteBook.reset()}>
-      <AlertDialogTrigger render={<Button variant="destructive" size="touch" />}>
+      <AlertDialogTrigger render={<Button variant="destructive" size="touch" disabled={offline} {...offlineProps} />}>
         <Trash2 aria-hidden />
         {t("delete")}
       </AlertDialogTrigger>
@@ -47,7 +49,8 @@ export function DeleteBookButton({ book }: { book: Pick<Book, "id" | "title"> })
           <AlertDialogAction
             variant="destructive"
             size="touch"
-            disabled={deleteBook.isPending}
+            disabled={deleteBook.isPending || offline}
+            {...offlineProps}
             onClick={() => deleteBook.mutate(undefined, { onSuccess: () => router.replace("/library") })}
           >
             {t("deleteConfirm")}

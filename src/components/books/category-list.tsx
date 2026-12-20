@@ -9,7 +9,7 @@ export function CategoryList({ codes }: { codes: readonly CategoryCode[] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
       {codes.map((code) => (
-        <li key={code} className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-accent-foreground">
+        <li key={code} className="rounded-full bg-accent px-2.5 py-1 text-xs leading-none font-medium text-accent-foreground">
           {labels(code)}
         </li>
       ))}

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Chip, ChipGroup } from "@/components/books/library-filters";
+import { RequiresConnectionLink, useOfflineGuard } from "@/components/offline/offline-guard";
 import { buttonVariants } from "@/components/ui/button";
 
 import { collectionsQuery, useSetBookInCollection } from "./collection-queries";
@@ -15,6 +16,7 @@ export function BookCollections({ bookId }: { bookId: string }) {
   const t = useTranslations("Collections");
   const { data: collections } = useQuery(collectionsQuery());
   const setInCollection = useSetBookInCollection(bookId);
+  const { offline, offlineProps } = useOfflineGuard();
   // What the user just tapped, shown until the server answers (then the list is the truth again).
   const [tapped, setTapped] = useState<Record<string, boolean>>({});
 
@@ -42,9 +44,12 @@ export function BookCollections({ bookId }: { bookId: string }) {
         <h2 className="text-sm font-medium">{t("title")}</h2>
         <p className="text-sm text-muted-foreground">
           {t("bookNone")}{" "}
-          <Link href="/library/collections" className="font-medium text-primary underline-offset-4 hover:underline">
+          <RequiresConnectionLink
+            href="/library/collections"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
             {t("bookCreateFirst")}
-          </Link>
+          </RequiresConnectionLink>
         </p>
       </section>
     );
@@ -58,6 +63,8 @@ export function BookCollections({ bookId }: { bookId: string }) {
             key={collection.id}
             checked={tapped[collection.id] ?? collection.bookIds.includes(bookId)}
             onChange={(inCollection) => toggle(collection.id, inCollection)}
+            disabled={offline}
+            {...offlineProps}
           >
             {collection.name}
           </Chip>

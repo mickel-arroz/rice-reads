@@ -1,5 +1,5 @@
 import type { SessionUser } from "@/server/auth/session";
-import { buildRuntime, setRuntime, type Runtime } from "@/server/runtime";
+import { buildRuntime, setRuntime, type Runtime, type RuntimeAdapters } from "@/server/runtime";
 
 import { createTestDb } from "./db";
 
@@ -22,11 +22,12 @@ export type TestBff = Runtime & {
  * Points the BFF at a fresh in-memory Postgres with the real migrations and a
  * real Better Auth, so tests can call route handlers with real `Request`s.
  * Start one per test file (`beforeAll`) and close it in `afterAll`; tests stay
- * independent by each signing up its own users.
+ * independent by each signing up its own users. External adapters default to
+ * their fakes (the mock recommendation provider); pass others in `adapters`.
  */
-export async function startTestBff(): Promise<TestBff> {
+export async function startTestBff(adapters: RuntimeAdapters = {}): Promise<TestBff> {
   const { db, close } = await createTestDb();
-  const runtime = buildRuntime(db, { secret: "test-secret-with-at-least-32-characters!", baseURL });
+  const runtime = buildRuntime(db, { secret: "test-secret-with-at-least-32-characters!", baseURL }, adapters);
   setRuntime(runtime);
   const { auth } = runtime;
 

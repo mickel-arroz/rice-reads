@@ -2,6 +2,8 @@ import { MutationCache, QueryClient, type QueryKey } from "@tanstack/react-query
 
 import { ApiError } from "@/lib/api-client";
 
+import { QUERY_CACHE_MAX_AGE_MS } from "./query-persistence";
+
 declare module "@tanstack/react-query" {
   interface Register {
     mutationMeta: {
@@ -25,6 +27,8 @@ export function makeQueryClient(): QueryClient {
     defaultOptions: {
       queries: {
         staleTime: 5_000,
+        // Kept as long as the saved cache, so a book seen days ago still opens offline.
+        gcTime: QUERY_CACHE_MAX_AGE_MS,
         // Other devices' changes arrive by polling (ADR 0004), only while the
         // tab is visible.
         refetchInterval: SYNC_INTERVAL_MS,

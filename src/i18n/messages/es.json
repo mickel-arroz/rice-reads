@@ -10,7 +10,8 @@
   "Nav": {
     "home": "Inicio",
     "library": "Biblioteca",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "recommendations": "Descubrir"
   },
   "Theme": {
     "toggle": "Cambiar entre modo claro y oscuro"
@@ -228,6 +229,31 @@
     "manage": "Gestionar",
     "bookSaveError": "No se pudo cambiar la colección. Inténtalo de nuevo."
   },
+  "Recommendations": {
+    "title": "Recomendaciones",
+    "lead": "Libros elegidos a partir de los que ya leíste, sin repetir los que tienes en tu biblioteca.",
+    "basedOn": "{count, plural, one {A partir del libro que marcaste como leído.} other {A partir de los # libros que marcaste como leídos.}}",
+    "introTitle": "¿Qué leer después?",
+    "introBody": "Pide recomendaciones y te sugerimos libros parecidos a los que ya leíste, con su sinopsis. Las que te gusten, añádelas a tus libros deseados con un toque.",
+    "ask": "Recomiéndame libros",
+    "askAgain": "Otras recomendaciones",
+    "asking": "Buscando libros para ti…",
+    "count": "{count, plural, one {# recomendación} other {# recomendaciones}}",
+    "noneNew": "Esta vez no salió ningún libro que no tengas ya. Pide otras recomendaciones.",
+    "noHistoryTitle": "Primero, marca lo que ya leíste",
+    "noHistoryBody": "Las recomendaciones salen de tu historial de lectura. Marca como leídos los libros que terminaste y vuelve aquí.",
+    "goToLibrary": "Ir a mi biblioteca",
+    "error": "No se pudieron traer recomendaciones. Inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "by": "de {author}",
+    "add": "Añadir a deseados",
+    "addLabel": "Añadir «{title}» a mis libros deseados",
+    "adding": "Añadiendo…",
+    "added": "En tus deseados",
+    "addedLabel": "«{title}» está en tus libros deseados: abrirlo",
+    "addError": "No se pudo añadir. Inténtalo de nuevo.",
+    "aiNote": "Generadas por IA: revisa título y autor antes de buscar el libro."
+  },
   "Cover": {
     "add": "Añadir portada",
     "change": "Cambiar portada",
@@ -275,8 +301,21 @@
     "UNAUTHORIZED": "Inicia sesión para continuar.",
     "NOT_FOUND": "No encontramos lo que buscas.",
     "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién.",
+    "NO_READING_HISTORY": "Para recomendarte libros necesitamos tu historial de lectura: marca como leídos los libros que ya leíste.",
+    "RECOMMENDATIONS_UNAVAILABLE": "La IA no está disponible ahora mismo o se agotó la cuota. Inténtalo de nuevo más tarde.",
+    "RECOMMENDATIONS_FAILED": "La IA respondió algo que no pudimos usar. Inténtalo de nuevo en un momento.",
     "FILE_TOO_LARGE": "El archivo pesa demasiado: el máximo son 4 MB.",
     "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP.",
     "COLLECTION_NAME_TAKEN": "Ya tienes una colección con ese nombre."
+  },
+  "Offline": {
+    "title": "Sin conexión",
+    "notice": "Puedes consultar tu biblioteca; los cambios quedan en pausa hasta que vuelva la conexión.",
+    "backOnline": "Conexión recuperada. Actualizando tu biblioteca.",
+    "unavailable": "No disponible sin conexión",
+    "pageTitle": "Esta página no está guardada en este dispositivo",
+    "pageBody": "Sólo se pueden abrir sin conexión las páginas que ya visitaste. Vuelve a tu biblioteca o inténtalo de nuevo cuando tengas conexión.",
+    "goToLibrary": "Ir a mi biblioteca",
+    "retry": "Reintentar"
   }
 }

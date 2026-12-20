@@ -138,8 +138,8 @@ arquitectura en [`docs/adr/`](docs/adr).
   (`bookFiltersSchema`, `BookFilters`) y es el mismo en la URL de `/library`, en
   `GET /api/books` y en `Library.listBooks(userId, filters)`. Parámetros: `q`
   (palabras que deben estar todas en título o autor, sin acentos ni mayúsculas,
-  vía `search_text`), `status`, `ownership` y `category` (repetibles: basta con
-  uno de los valores), `author` (texto exacto) y `sort` (`newest` por defecto,
+  vía `search_text`), `status`, `ownership`, `category` y `collection` (ids de
+  Colecciones; repetibles: basta con uno de los valores), `author` (texto exacto) y `sort` (`newest` por defecto,
   `title`, `author`; título y autor se ordenan con `Intl.Collator`, sin
   importar acentos). Los filtros se combinan con Y; un valor inválido da 400
   `INVALID_INPUT` en el BFF y se descarta en la URL (`readBookFilters`). La
@@ -147,9 +147,33 @@ arquitectura en [`docs/adr/`](docs/adr).
   `bookKeys.lists()`. En el cliente, `useBookFilters` guarda los filtros en la
   URL con `history.replaceState` y `LibraryFilters` los muestra (búsqueda,
   panel de filtros, orden y etiquetas de filtros activos con "Limpiar todo").
-  Un filtro nuevo (p. ej. colecciones) es una clave más en el esquema, en
-  `searchParam`, en `listKeys` si es una lista, y una condición en
-  `filterConditions` (`library.ts`).
+  Un filtro nuevo es una clave más en el esquema, en `searchParam`, en
+  `listKeys` si es una lista, y una condición en `filterConditions`
+  (`library.ts`); en el cliente, un `ChipGroup` en `FilterPanel` y su etiqueta
+  en `ActiveFilters`.
+- **Colecciones**: tablas `collections` (nombre único por usuario sin importar
+  mayúsculas, índice sobre `lower(name)`) y `collection_books` (muchos a
+  muchos; borrar una colección o un libro sólo borra el enlace). Backend:
+  `createCollections(db)` (`src/server/library/collections.ts`,
+  `const { collections } = await getRuntime()`). Un nombre repetido no lanza
+  una excepción sino que devuelve `nameTaken`: cada bundle de route handler
+  tiene su propia copia de una clase de error y `instanceof` falla entre
+  bundles. BFF: `GET`/`POST /api/collections` (`{ collections: Collection[] }`
+  por nombre / `Collection` con 201), `PATCH`/`DELETE /api/collections/:id`
+  (`Collection` / 204) y `PUT`/`DELETE /api/collections/:id/books/:bookId`
+  (idempotentes, devuelven la `Collection`). Una `Collection` (`src/shared/collections.ts`)
+  trae `bookCount` y `bookIds` (el último añadido primero), así que la página
+  de un libro sabe en cuáles está sin cambiar el tipo `Book`. 404 si la
+  colección o el libro no son del usuario; 409 `COLLECTION_NAME_TAKEN` si el
+  nombre ya existe; un `collection` ajeno en `GET /api/books` no encuentra
+  nada. Cliente (`src/components/collections/`): claves bajo
+  `collectionKeys.all` (`["collections"]`); añadir o quitar un libro y borrar
+  una colección invalidan también `bookKeys.lists()`. Pantalla
+  `/library/collections` (`CollectionsView`, cada colección dibujada como lomos
+  en un estante con `SpineStack`) y, en la página del libro,
+  `BookCollections` (chips que guardan al tocarlos; el estado tocado vive en
+  React mientras responde el servidor, porque TanStack notifica los cambios de
+  caché en otro tick y un checkbox controlado se desmarcaría un instante).
 - **E2E**: Next.js mantiene montadas, ocultas, las páginas visitadas, así que las
   pruebas buscan los controles por rol (`getByRole`), que ignora lo oculto, y no
   por `getByLabel` o `getByText` sobre toda la página.
@@ -204,6 +228,93 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
    `R2_ACCOUNT_ID` es el ID de la cuenta.
 5. En Vercel: `COVER_STORAGE=r2` y las cinco variables `R2_*`.
 
+## Recomendaciones
+
+- **Puerto** `RecommendationProvider` (`src/server/recommendations/provider.ts`):
+  recibe el historial de lectura (título, autor y categorías de los libros
+  leídos), los títulos ya presentes en la biblioteca y el idioma, y devuelve
+  `{ title, author, categories, synopsis }[]` (`Recommendation`, en
+  `src/shared/recommendations.ts`). Falla siempre con
+  `RecommendationProviderError`: `unavailable` (caída, sobrecarga, timeout o
+  cuota agotada) o `failed` (respuesta fuera del contrato o petición rechazada).
+- **Adaptadores**, elegidos con `RECOMMENDATION_PROVIDER`
+  (`provider-from-env.ts`): `mock` (por defecto, determinista, sin red: lo usan
+  `pnpm dev`, las pruebas y las E2E) y `gemini` (`gemini.ts`, Google AI Studio
+  con `@google/genai`): pide salida estructurada con un JSON Schema
+  (`responseJsonSchema`, categorías como `enum` de códigos Thema) y la valida
+  con Zod; 20 s de timeout y sin reintentos, para no gastar cuota.
+- **Backend** (`recommendations.ts`): `recommendations.recommend(userId, locale)`
+  arma la petición desde la biblioteca, lanza `NoReadingHistoryError` sin
+  libros leídos y vuelve a quitar, sin mayúsculas ni acentos, lo que ya está en
+  la biblioteca aunque la IA lo sugiera. No guarda nada.
+- **BFF**: `POST /api/recommendations` (`{ recommendations }`, en el idioma de
+  la petición); 409 `NO_READING_HISTORY`, 503 `RECOMMENDATIONS_UNAVAILABLE`,
+  502 `RECOMMENDATIONS_FAILED`.
+- **Pantalla** `/recommendations` (`src/components/recommendations/`): la
+  consulta `recommendationsQuery(locale)` sólo corre cuando el usuario la pide
+  (`enabled: false`, sin refresco en segundo plano ni reintentos) y la última
+  respuesta queda en caché durante la sesión. Aceptar una recomendación es
+  `useAddBook` con `ownership: "wanted"` y la sinopsis como descripción.
+- **Pruebas**: el adaptador de Gemini se prueba con respuestas grabadas en
+  `test/fixtures/gemini/` (con el formato de la API); el BFF, con
+  `startTestBff({ recommendationProvider })` para inyectar otro proveedor.
+
+### Configurar Gemini (producción)
+
+1. [Google AI Studio](https://aistudio.google.com/apikey) → **Create API key**.
+2. En Vercel: `RECOMMENDATION_PROVIDER=gemini` y `GEMINI_API_KEY=<la clave>`.
+   `GEMINI_MODEL` es opcional (por defecto `gemini-3.5-flash-lite`, del plan
+   gratuito). En el plan gratuito Google puede usar las peticiones para mejorar
+   sus productos: sólo viajan títulos, autores y categorías.
+## PWA y modo sin conexión
+
+La app se instala en la pantalla de inicio y, sin conexión, se puede consultar
+pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
+
+- **Manifest**: `src/app/manifest.ts` (`/manifest.webmanifest`: nombre, `standalone`,
+  `start_url` `/library`, color cían). Los íconos (`public/icons/`, `src/app/icon.svg`,
+  `src/app/apple-icon.png`) salen de `scripts/generate-icons.mjs`
+  (`node scripts/generate-icons.mjs`) y se commitean.
+- **Service worker** ([Serwist](https://serwist.pages.dev), `@serwist/turbopack`): el
+  código está en `src/sw/sw.ts` (con su propio `tsconfig`, por los tipos de worker) y
+  lo empaqueta con esbuild la ruta `src/app/serwist/[path]/route.ts`, que `next build`
+  prerenderiza como `/serwist/sw.js` (con `"use cache"`: Cache Components ignora el
+  `dynamic` de Serwist). `SerwistProvider`, en el layout raíz, lo registra **sólo en
+  producción**. Qué guarda:
+  - **Precaché**: los estáticos de Next, `public/` y la página `/~offline`, que se
+    muestra al abrir sin conexión una página nunca visitada.
+  - **Portadas**: `CacheFirst` (500, un año) para toda URL `<bookId>/<uuid>.webp`, en R2 o
+    en `/api/covers/*` (`isCoverImage` en `src/sw/requests.ts`). Nunca
+    `/api/books/:id/cover`.
+  - **BFF**: nunca (`NetworkOnly`, `isPrivateApi`): sus datos son del usuario.
+  - **Páginas visitadas** (HTML y RSC) con `NetworkFirst` (`defaultCache` de Serwist).
+- **Datos** (TanStack Query): `QueryProvider` guarda la caché en IndexedDB
+  (`query-persistence.ts`, `idb-keyval`, una semana; `gcTime` igual). El id del
+  usuario es el `buster`: la caché de otro usuario se descarta, no se muestra. Lo
+  restaurado cuenta como viejo: se ve al momento y se vuelve a pedir en cuanto hay
+  conexión. Sin conexión las consultas se pausan y se refrescan solas al volver
+  (`refetchOnReconnect`).
+- **Cerrar sesión** borra la caché de consultas y las cachés del service worker salvo
+  la precaché (`clearOfflineData`, `src/components/offline/offline-data.ts`).
+- **Sólo lectura sin conexión**: `OfflineNotice` (en `AppShell`) avisa y, al volver la
+  conexión, lo dice un momento. **Toda acción que cambia datos** (crear, editar, borrar,
+  subir, cerrar sesión) usa la guarda de `src/components/offline/offline-guard.tsx`:
+
+  ```tsx
+  const { offline, offlineProps } = useOfflineGuard();
+  <Button disabled={offline || mutation.isPending} {...offlineProps}>Guardar</Button>
+  ```
+
+  `offlineProps` enlaza el control deshabilitado con el aviso (`aria-describedby`). Un
+  enlace a un formulario usa `<RequiresConnectionLink href=…>` en vez de `<Link>`. El
+  estado sale de `useIsOnline()` (el `onlineManager` de TanStack Query, empezando por
+  `navigator.onLine`).
+- **Pruebas**: las E2E del service worker (`e2e/offline.spec.ts`) sólo corren contra el
+  build de producción (`pnpm build && CI=1 pnpm test:e2e`) y en Chromium.
+- **Dependencias**: `pnpm-workspace.yaml` fuerza una sola versión de `browserslist`
+  para `@serwist/turbopack`; con dos, `serwist` se instala dos veces y la página de
+  respaldo deja de funcionar en silencio.
+
 ## Interfaz: idioma, tema y navegación
 
 - **Idioma** ([next-intl](https://next-intl.dev), sin el idioma en la URL): los textos
@@ -222,6 +333,47 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   `src/app/(client)`, con barra inferior en móvil y barra lateral desde `md`. Los
   destinos están en `src/components/layout/nav-items.ts`. Los objetivos táctiles miden
   al menos 44 px (`size="touch"` e `size="icon-touch"` en `Button`).
+
+## Dirección visual: «Cianotipo»
+
+Toda pantalla nueva sigue esta dirección (y se diseña con la skill
+`frontend-design:frontend-design`). El cianotipo es la copia fotográfica cian con
+la que se ilustró el primer libro con fotografías: papel frío y tinta cian de
+día, el fondo azul de Prusia de la copia de noche.
+
+- **Tipografía** (`next/font`, autoalojadas: funcionan sin conexión): **Literata**
+  (`font-heading`), diseñada para leer libros en pantalla, en títulos de página,
+  títulos de libro y cabeceras de sección; **Hanken Grotesk** (`font-sans`) en
+  todo lo demás. Autor de un libro en cursiva. Escala: `text-display` (portada),
+  título de página 2–2.5 rem (`PageHeader`), sección `text-lg`–`text-2xl`, cuerpo
+  `text-base`/`text-lg` con `leading-relaxed`, líneas de menos de ~75 caracteres.
+- **Paleta** (tokens de `src/app/globals.css`; nunca colores sueltos): Papel
+  `#f3f8f8` (`background`), Tinta `#0f2c36` (`foreground`), Cianotipo `#0a6a86` /
+  `#5ed0e5` en oscuro (`primary`), Agua `#d3ece7` y Verdín `#145e52`
+  (`accent` / `accent-foreground`), Prusia `#0a2230` (fondo oscuro). Además:
+  `bg-shelf` (el estante), `shadow-book` (la sombra de un libro) y `bg-scrim`
+  (detrás de los diálogos). Texto ≥ 4.5:1 y bordes de controles (`input`) ≥ 3:1
+  en los dos temas.
+- **Lo memorable es el libro**: `BookCover` sin portada dibuja una
+  encuadernación de tela cianotipo (color según el título, título y autor
+  estampados en un marco; sólo la inicial si mide menos de 6 rem) y los libros
+  se apoyan en un estante (`bg-shelf`). El resto de la interfaz es sobrio.
+- **Radios por jerarquía**: portadas `rounded-cover` (3 px, objeto físico),
+  controles `rounded-lg`, tarjetas y paneles `rounded-2xl`, chips `rounded-full`.
+- **Espaciado**: márgenes de página `px-4` / `md:px-10`, `gap-6`–`gap-8` entre
+  bloques, `gap-4` dentro de una tarjeta. Táctil: 44 px mínimo
+  (`size="touch"`, `Input` ya mide 44 px).
+- **Componentes compartidos**: `PageHeader` (título, entradilla y acciones),
+  `EmptyState` (un vacío como invitación a actuar), `BookCover`/`CoverPlaceholder`,
+  `CategoryList`, y los de `src/components/ui`. El destino actual de la
+  navegación se marca con una cinta de marcapáginas.
+- **Movimiento**: un solo momento orquestado (los libros asentándose en el
+  estante de la portada, `animate-shelve`) y transiciones que responden a una
+  acción (diálogos, chips). Con `prefers-reduced-motion` no hay animación.
+- **Sí**: alinear a la izquierda, separar con filetes (`border-t`) en vez de
+  apilar tarjetas iguales, frases cortas y verbos claros. **No**: rótulos en
+  mayúsculas sobre los títulos, degradados decorativos, sombras grises
+  genéricas, fondos crema o casi negros, numerar lo que no es una secuencia.
 
 ## Cómo correrlo
 
@@ -289,7 +441,8 @@ Todas están documentadas en [`.env.example`](.env.example):
   });
   ```
 
-  `startTestBff()` apunta el backend a esa base (también expone `db` y `auth`),
+  `startTestBff()` apunta el backend a esa base (también expone `db` y `auth`;
+  los adaptadores externos son los falsos salvo que se le pasen otros),
   `signUp()` crea cada vez un usuario distinto (o el que se le pase) y
   `signOut(headers)` cierra su sesión. Para probar un módulo del backend sin auth,
   `createTestDb()` de `@test/db` da solo la base migrada.

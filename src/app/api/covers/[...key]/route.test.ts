@@ -40,7 +40,7 @@ describe("GET /api/covers/:key (in-memory covers)", () => {
       { accountId: "a", accessKeyId: "b", secretAccessKey: "c", bucket: "d", publicBaseUrl: "https://e" },
       { send: async () => undefined },
     );
-    setRuntime(buildRuntime(bff.db, {}, r2));
+    setRuntime(buildRuntime(bff.db, {}, { coverStorage: r2 }));
 
     expect((await getCover("book-1/abc.webp")).status).toBe(404);
   });

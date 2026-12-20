@@ -16,7 +16,8 @@ export function SpineStack({ seed, count, className }: { seed: string; count: nu
   const offset = hash(seed);
   const spines = Math.min(count, maxSpines);
   return (
-    <div aria-hidden className={cn("flex h-11 w-14 shrink-0 items-end gap-0.5 border-b-2 border-border px-1", className)}>
+    <div aria-hidden className={cn("flex w-14 shrink-0 flex-col", className)}>
+      <div className="flex h-11 items-end gap-0.5 px-1">
       {spines === 0 ? (
         <span className="h-7 w-4 rounded-t-sm border border-dashed border-muted-foreground/40" />
       ) : (
@@ -24,13 +25,16 @@ export function SpineStack({ seed, count, className }: { seed: string; count: nu
           <span
             key={index}
             className={cn(
-              "w-1.5 rounded-t-[2px]",
+              "w-1.5 rounded-t-cover",
               spineHeights[(index + offset) % spineHeights.length],
               spineColors[(index * 2 + offset) % spineColors.length],
             )}
           />
         ))
       )}
+      </div>
+      {/* The shelf the spines stand on. */}
+      <div className="h-1 rounded-full bg-shelf" />
     </div>
   );
 }
