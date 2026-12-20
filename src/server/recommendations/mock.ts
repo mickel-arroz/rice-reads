@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Locale } from "@/i18n/locale";
-import { normalizeForSearch } from "@/server/library/search-text";
+import { normalizeText } from "@/shared/text";
 import type { CategoryCode } from "@/shared/categories";
 import type { Recommendation } from "@/shared/recommendations";
 
@@ -101,10 +101,10 @@ export function createMockRecommendationProvider(): RecommendationProvider {
   return {
     async recommend({ history, excludeTitles, locale }) {
       const readCategories = new Set(history.flatMap((book) => book.categories));
-      const excluded = new Set(excludeTitles.map(normalizeForSearch));
+      const excluded = new Set(excludeTitles.map(normalizeText));
       const affinity = (book: CatalogBook) => book.categories.filter((code) => readCategories.has(code)).length;
       return catalog
-        .filter((book) => !excluded.has(normalizeForSearch(book.title[locale])))
+        .filter((book) => !excluded.has(normalizeText(book.title[locale])))
         .map((book, index) => ({ book, index, affinity: affinity(book) }))
         .sort((a, b) => b.affinity - a.affinity || a.index - b.index)
         .slice(0, recommendationCount)

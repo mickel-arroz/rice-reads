@@ -3,8 +3,7 @@ import "server-only";
 import { ApiError, GoogleGenAI, type GenerateContentParameters, type GenerateContentResponse } from "@google/genai";
 import { z } from "zod";
 
-import { bookLimits } from "@/shared/books";
-import { categoryCodes } from "@/shared/categories";
+import { recommendationSchema } from "@/shared/recommendations";
 
 import type { Locale } from "@/i18n/locale";
 
@@ -17,48 +16,28 @@ export type GeminiModels = {
 
 const maxRecommendations = 6;
 
-/** The answer's contract. Gemini enforces the JSON schema's shape, not its lengths: Zod checks both. */
+/** The answer's contract: Gemini enforces the JSON Schema's shape and enums, Zod also checks lengths. */
 const answerSchema = z.object({
-  recommendations: z
-    .array(
-      z.object({
-        title: z.string().trim().min(1).max(bookLimits.title),
-        author: z.string().trim().min(1).max(bookLimits.author),
-        categories: z.array(z.enum(categoryCodes)).min(1).max(3),
-        synopsis: z.string().trim().min(1).max(bookLimits.description),
-      }),
-    )
-    .min(1)
-    .max(maxRecommendations),
+  recommendations: z.array(recommendationSchema).min(1).max(maxRecommendations),
 });
 
-/** The same contract as a JSON schema, which Gemini's structured output enforces (shape and enums). */
-const answerJsonSchema = {
-  type: "object",
-  properties: {
-    recommendations: {
-      type: "array",
-      minItems: 1,
-      maxItems: maxRecommendations,
-      items: {
-        type: "object",
-        properties: {
-          title: { type: "string", description: "The title the book is published under" },
-          author: { type: "string" },
-          categories: {
-            type: "array",
-            items: { type: "string", enum: [...categoryCodes] },
-            minItems: 1,
-            maxItems: 3,
-          },
-          synopsis: { type: "string", description: "Two or three sentences" },
-        },
-        required: ["title", "author", "categories", "synopsis"],
-      },
-    },
-  },
-  required: ["recommendations"],
-};
+/**
+ * The same contract as the JSON Schema of Gemini's structured output, derived
+ * from Zod so the two never drift. Gemini supports only a subset of JSON
+ * Schema: the keywords it doesn't know (string lengths, `$schema`) are dropped
+ * here; Zod still checks them on the answer.
+ */
+export const answerJsonSchema = withoutKeywords(z.toJSONSchema(answerSchema), ["$schema", "minLength", "maxLength"]);
+
+function withoutKeywords(schema: unknown, keywords: string[]): unknown {
+  if (Array.isArray(schema)) return schema.map((item) => withoutKeywords(item, keywords));
+  if (typeof schema !== "object" || schema === null) return schema;
+  return Object.fromEntries(
+    Object.entries(schema)
+      .filter(([key]) => !keywords.includes(key))
+      .map(([key, value]) => [key, withoutKeywords(value, keywords)]),
+  );
+}
 
 const languageNames: Record<Locale, string> = { es: "Spanish", en: "English" };
 

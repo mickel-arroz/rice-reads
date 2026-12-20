@@ -5,6 +5,7 @@ import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@/server/db/client";
 import { books, collectionBooks, collections } from "@/server/db/schema";
 import type { Collection, CollectionInput } from "@/shared/collections";
+import { compareText } from "@/shared/text";
 
 import { isUuid } from "./library";
 
@@ -41,8 +42,6 @@ export type Collections = {
 };
 
 type CollectionRow = typeof collections.$inferSelect;
-
-const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
 
 export function createCollections(db: Db): Collections {
   async function withBooks(rows: CollectionRow[]): Promise<Collection[]> {
@@ -94,7 +93,7 @@ export function createCollections(db: Db): Collections {
   return {
     async listCollections(userId) {
       const rows = await db.select().from(collections).where(eq(collections.userId, userId));
-      return withBooks(rows.toSorted((a, b) => collator.compare(a.name, b.name) || a.id.localeCompare(b.id)));
+      return withBooks(rows.toSorted((a, b) => compareText(a.name, b.name) || a.id.localeCompare(b.id)));
     },
 
     async createCollection(userId, { name }) {

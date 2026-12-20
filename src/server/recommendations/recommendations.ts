@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Locale } from "@/i18n/locale";
 import type { Library } from "@/server/library/library";
-import { normalizeForSearch } from "@/server/library/search-text";
+import { normalizeText } from "@/shared/text";
 import type { Recommendation } from "@/shared/recommendations";
 
 import type { RecommendationProvider } from "./provider";
@@ -53,9 +53,9 @@ export function createRecommendations({
       });
 
       // The AI may ignore the exclusions: drop what's already in the library (and repeats).
-      const seen = new Set(excludeTitles.map(normalizeForSearch));
+      const seen = new Set(excludeTitles.map(normalizeText));
       return recommendations.filter(({ title }) => {
-        const key = normalizeForSearch(title);
+        const key = normalizeText(title);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;

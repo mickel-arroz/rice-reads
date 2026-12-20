@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { ApiError, GenerateContentResponse, type GenerateContentParameters } from "@google/genai";
 import { describe, expect, it } from "vitest";
 
-import { createGeminiRecommendationProvider } from "./gemini";
+import { answerJsonSchema, createGeminiRecommendationProvider } from "./gemini";
 import type { RecommendationRequest } from "./provider";
 
 // Responses in the shape the Gemini API sends them (`generateContent`), kept in
@@ -135,5 +135,16 @@ describe("Gemini recommendation provider", () => {
     expect(prompt).toContain("Rayuela");
     expect(prompt).toContain("English");
     expect(prompt).not.toContain("Spanish");
+  });
+});
+
+describe("answerJsonSchema", () => {
+  it("mirrors the Zod contract without the keywords Gemini doesn't support", () => {
+    const schema = JSON.stringify(answerJsonSchema);
+
+    expect(schema).toContain('"required":["title","author","categories","synopsis"]');
+    expect(schema).toContain('"maxItems":6');
+    expect(schema).toContain('"description":"Two or three sentences"');
+    expect(schema).not.toMatch(/\$schema|minLength|maxLength/);
   });
 });

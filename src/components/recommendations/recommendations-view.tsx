@@ -14,7 +14,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import type { Book } from "@/shared/books";
-import { titleKey, type Recommendation } from "@/shared/recommendations";
+import type { Recommendation } from "@/shared/recommendations";
+import { normalizeText } from "@/shared/text";
 
 import { recommendationsQuery } from "./recommendation-queries";
 
@@ -74,7 +75,7 @@ export function RecommendationsView() {
           ) : (
             <ul className={cn("flex flex-col divide-y border-b transition-opacity", isFetching && "opacity-60")}>
               {data.map((recommendation, index) => (
-                <li key={titleKey(recommendation.title)} className="py-6 first:pt-0">
+                <li key={normalizeText(recommendation.title)} className="py-6 first:pt-0">
                   <RecommendationItem recommendation={recommendation} index={index} books={books.data} />
                 </li>
               ))}
@@ -201,7 +202,7 @@ function RecommendationItem({
   const addBook = useAddBook();
   const { offline, offlineProps } = useOfflineGuard();
   const { title, author, categories, synopsis } = recommendation;
-  const added = addBook.data ?? books?.find((book) => titleKey(book.title) === titleKey(title));
+  const added = addBook.data ?? books?.find((book) => normalizeText(book.title) === normalizeText(title));
 
   const accept = () =>
     addBook.mutate({ title, author, categories, description: synopsis, ownership: "wanted" });

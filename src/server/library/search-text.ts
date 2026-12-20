@@ -1,14 +1,11 @@
 import "server-only";
 
-/**
- * Text lowercased and without accents ("García" ⇒ "garcia"), so a search
- * matches regardless of case and accents. Queries must be normalized the same way.
- */
-export function normalizeForSearch(text: string): string {
-  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
-}
+import { normalizeText } from "@/shared/text";
 
-/** What a book's text search looks in: its title and author. */
+/**
+ * What a book's text search looks in: its title and author, lowercased and
+ * without accents (`normalizeText`). Queries are normalized the same way.
+ */
 export function searchText(title: string, author: string): string {
-  return normalizeForSearch(`${title} ${author}`);
+  return normalizeText(`${title} ${author}`);
 }

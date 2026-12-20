@@ -15,8 +15,9 @@ import {
 import type { BookFilters, BookSort } from "@/shared/book-filters";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
 import type { CategoryCode } from "@/shared/categories";
+import { compareText, normalizeText } from "@/shared/text";
 
-import { normalizeForSearch, searchText } from "./search-text";
+import { searchText } from "./search-text";
 
 /**
  * Thrown by `addBook` and `updateBook` when the reading status, ownership and
@@ -188,22 +189,18 @@ function filterConditions({ q, readingStatuses, ownerships, categories, collecti
       sql`exists (select 1 from ${collectionBooks} where ${collectionBooks.bookId} = ${books.id} and ${inArray(collectionBooks.collectionId, collections)})`,
     );
   }
-  for (const word of normalizeForSearch(q ?? "").split(/\s+/).filter(Boolean)) {
+  for (const word of normalizeText(q ?? "").split(/\s+/).filter(Boolean)) {
     conditions.push(like(books.searchText, `%${escapeLike(word)}%`));
   }
   return conditions;
 }
 
-// Compares text the way a reader expects: ignoring case and accents, with
-// numbers in numeric order. Done here rather than in SQL because Postgres'
-// collation depends on how the database was created.
-const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true });
 
 /** Rows (newest first) in the asked order; ties keep the newest first. */
 function sortRows(rows: BookRow[], sort: BookSort = "newest"): BookRow[] {
   if (sort === "newest") return rows;
-  const byTitle = (a: BookRow, b: BookRow) => collator.compare(a.title, b.title);
-  const byAuthor = (a: BookRow, b: BookRow) => collator.compare(a.author, b.author) || byTitle(a, b);
+  const byTitle = (a: BookRow, b: BookRow) => compareText(a.title, b.title);
+  const byAuthor = (a: BookRow, b: BookRow) => compareText(a.author, b.author) || byTitle(a, b);
   return rows.toSorted(sort === "title" ? byTitle : byAuthor);
 }
 
