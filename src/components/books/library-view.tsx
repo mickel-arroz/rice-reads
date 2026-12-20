@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { EmptyState } from "@/components/layout/empty-state";
 import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { isNarrowed } from "@/shared/book-filters";
 
 import { BookCard } from "./book-card";
@@ -49,7 +50,7 @@ export function LibraryView() {
   if (books.length === 0 && !narrowed && !isPlaceholderData) return <EmptyLibrary />;
 
   return (
-    <section className="flex flex-col gap-4">
+    <section className="flex flex-col gap-3">
       <LibraryFilters filters={filters} setFilters={setFilters} />
       <p role="status" className="text-sm text-muted-foreground">
         {narrowed ? t("matches", { count: books.length }) : t("count", { count: books.length })}
@@ -57,7 +58,10 @@ export function LibraryView() {
       {books.length === 0 ? (
         <NoResults onClear={() => setFilters((current) => ({ sort: current.sort }))} />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isPlaceholderData}>
+        <ul
+          className={cn("grid gap-x-10 transition-opacity sm:grid-cols-2 2xl:grid-cols-3", isPlaceholderData && "opacity-70")}
+          aria-busy={isPlaceholderData}
+        >
           {books.map((book) => (
             <li key={book.id}>
               <BookCard book={book} />

@@ -1,11 +1,12 @@
 "use client";
 
-import { Undo2 } from "lucide-react";
+import { HandHeart, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ownerships, readingStatuses, type Book, type BookChanges, type Ownership, type ReadingStatus } from "@/shared/books";
 
@@ -19,7 +20,7 @@ import { useFormatLoanDay } from "./loan-dates";
  * it and a "returned" button. The backend applies the rest of the rules (a
  * wanted book has no reading status, leaving the wish list makes it pending…).
  */
-export function BookStatusControls({ book }: { book: Book }) {
+export function BookStatusControls({ book, compact = false }: { book: Book; compact?: boolean }) {
   const t = useTranslations("BookStatus");
   const updateBook = useUpdateBook(book.id);
   const [lending, setLending] = useState(false);
@@ -30,10 +31,12 @@ export function BookStatusControls({ book }: { book: Book }) {
 
   return (
     <div className="flex flex-col gap-2">
+      {/* In a list row (`compact`) both selects share the row, each as wide as its value. */}
       <div className="flex flex-wrap gap-2">
         {book.readingStatus && (
           <NativeSelect
             size="touch"
+            className={cn(compact && "min-w-0 flex-auto")}
             aria-label={t("readingStatusOf", { title: book.title })}
             value={book.readingStatus}
             disabled={busy}
@@ -49,6 +52,7 @@ export function BookStatusControls({ book }: { book: Book }) {
         )}
         <NativeSelect
           size="touch"
+          className={cn(compact && "min-w-0 flex-auto")}
           aria-label={t("ownershipOf", { title: book.title })}
           value={book.ownership}
           disabled={busy}
@@ -110,11 +114,15 @@ export function LoanLine({
   const formatLoanDay = useFormatLoanDay();
   const { offline, offlineProps } = useOfflineGuard();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-accent-foreground/35 bg-accent/60 py-1.5 pr-1.5 pl-3 text-sm text-accent-foreground">
-      <p className="font-medium">{t("loan", { name: loan.to, since: formatLoanDay(loan.since) })}</p>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-l-2 border-accent-foreground/60 pl-3 text-sm text-accent-foreground">
+      <p className="flex items-center gap-2 font-medium">
+        <HandHeart aria-hidden className="size-4 shrink-0" />
+        {t("loan", { name: loan.to, since: formatLoanDay(loan.since) })}
+      </p>
       <Button
-        variant="outline"
+        variant="ghost"
         size="touch"
+        className="-mr-2 px-3 text-primary"
         disabled={disabled || offline}
         {...offlineProps}
         aria-label={t("returnLabel", { title: book.title })}

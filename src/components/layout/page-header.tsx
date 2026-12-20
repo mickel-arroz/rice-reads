@@ -25,7 +25,7 @@ export function PageHeader({
         </h1>
         {lead && <p className="text-pretty text-muted-foreground">{lead}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-x-3 gap-y-2 max-sm:w-full">{actions}</div>}
     </header>
   );
 }

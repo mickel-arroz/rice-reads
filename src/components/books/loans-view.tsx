@@ -40,7 +40,7 @@ export function LoansView() {
   return (
     <section className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">{t("count", { count: books.length })}</p>
-      <ul className="grid gap-4 lg:grid-cols-2">
+      <ul className="grid gap-x-10 border-b lg:grid-cols-2">
         {books.map((book) => (
           <li key={book.id}>
             <LoanCard book={book} />
@@ -57,7 +57,7 @@ function LoanCard({ book }: { book: Book }) {
   if (!book.loan) return null;
 
   return (
-    <article className="flex h-full gap-4 rounded-2xl border bg-card p-4 text-card-foreground">
+    <article className="flex h-full gap-4 border-t py-5">
       <BookCover book={book} className="w-16 shrink-0 self-start" />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0.5">

@@ -371,7 +371,8 @@ día, el fondo azul de Prusia de la copia de noche.
   estante de la portada, `animate-shelve`) y transiciones que responden a una
   acción (diálogos, chips). Con `prefers-reduced-motion` no hay animación.
 - **Sí**: alinear a la izquierda, separar con filetes (`border-t`) en vez de
-  apilar tarjetas iguales, frases cortas y verbos claros. **No**: rótulos en
+  apilar tarjetas iguales (la biblioteca, los préstamos y las recomendaciones
+  son filas de un estante, no tarjetas), frases cortas y verbos claros. **No**: rótulos en
   mayúsculas sobre los títulos, degradados decorativos, sombras grises
   genéricas, fondos crema o casi negros, numerar lo que no es una secuencia.
 

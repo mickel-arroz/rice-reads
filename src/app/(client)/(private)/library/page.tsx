@@ -27,15 +27,19 @@ export default async function LibraryPage() {
         lead={t("greeting", { name: user.name })}
         actions={
           <>
-            <Link href="/library/collections" className={buttonVariants({ variant: "outline", size: "touch" })}>
+            {/* On a phone "Add book" leads, full width; the two lists follow as quieter links. */}
+            <Link href="/library/collections" className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3" })}>
               <Library aria-hidden />
               {tCollections("link")}
             </Link>
-            <Link href="/library/loans" className={buttonVariants({ variant: "outline", size: "touch" })}>
+            <Link href="/library/loans" className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3" })}>
               <HandHeart aria-hidden />
               {tLoans("link")}
             </Link>
-            <RequiresConnectionLink href="/library/new" className={buttonVariants({ size: "touch" })}>
+            <RequiresConnectionLink
+              href="/library/new"
+              className={buttonVariants({ size: "touch", className: "max-sm:order-first max-sm:w-full" })}
+            >
               <BookPlus aria-hidden />
               {t("addBook")}
             </RequiresConnectionLink>
