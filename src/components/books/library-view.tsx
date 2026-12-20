@@ -1,20 +1,32 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { BookPlus, Library } from "lucide-react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { BookPlus, Library, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/layout/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { isNarrowed } from "@/shared/book-filters";
 
 import { BookCard } from "./book-card";
 import { booksQuery } from "./book-queries";
+import { LibraryFilters } from "./library-filters";
+import { useBookFilters } from "./use-book-filters";
 
-/** The user's books as a responsive grid, with loading, error and empty states. */
+/**
+ * The user's books as a responsive grid, narrowed and ordered by the filters
+ * in the URL, with loading, error, empty-library and no-results states.
+ */
 export function LibraryView() {
   const t = useTranslations("Library");
-  const { data: books, isPending, isError, refetch } = useQuery(booksQuery());
+  const [filters, setFilters] = useBookFilters();
+  const narrowed = isNarrowed(filters);
+  // While new filters load, the previous results stay on screen.
+  const { data: books, isPending, isError, isPlaceholderData, refetch } = useQuery({
+    ...booksQuery(filters),
+    placeholderData: keepPreviousData,
+  });
 
   if (isPending) {
     return (
@@ -34,18 +46,25 @@ export function LibraryView() {
       </div>
     );
   }
-  if (books.length === 0) return <EmptyLibrary />;
+  if (books.length === 0 && !narrowed && !isPlaceholderData) return <EmptyLibrary />;
 
   return (
-    <section className="flex flex-col gap-3">
-      <p className="text-sm text-muted-foreground">{t("count", { count: books.length })}</p>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {books.map((book) => (
-          <li key={book.id}>
-            <BookCard book={book} />
-          </li>
-        ))}
-      </ul>
+    <section className="flex flex-col gap-4">
+      <LibraryFilters filters={filters} setFilters={setFilters} />
+      <p role="status" className="text-sm text-muted-foreground">
+        {narrowed ? t("matches", { count: books.length }) : t("count", { count: books.length })}
+      </p>
+      {books.length === 0 ? (
+        <NoResults onClear={() => setFilters((current) => ({ sort: current.sort }))} />
+      ) : (
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={isPlaceholderData}>
+          {books.map((book) => (
+            <li key={book.id}>
+              <BookCard book={book} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -62,6 +81,23 @@ function EmptyLibrary() {
           <BookPlus aria-hidden />
           {t("addFirstBook")}
         </Link>
+      }
+    />
+  );
+}
+
+/** No book matches the search and filters (the library itself isn't empty). */
+function NoResults({ onClear }: { onClear: () => void }) {
+  const t = useTranslations("Library");
+  return (
+    <EmptyState
+      icon={SearchX}
+      title={t("noResultsTitle")}
+      body={t("noResultsBody")}
+      action={
+        <Button variant="outline" size="touch" onClick={onClear}>
+          {t("clearFilters")}
+        </Button>
       }
     />
   );

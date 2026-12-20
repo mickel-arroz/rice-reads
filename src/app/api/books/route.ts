@@ -1,13 +1,21 @@
+import { apiError } from "@/app/api/_lib/errors";
 import { readJsonBody } from "@/app/api/_lib/json-body";
 import { withUser } from "@/app/api/_lib/with-user";
 import { orInvalidStatus } from "@/app/api/books/invalid-status";
 import { getRuntime } from "@/server/runtime";
+import { parseBookFilters } from "@/shared/book-filters";
 import { newBookSchema } from "@/shared/books";
 
-/** The session user's books, newest first: `{ books: Book[] }`. */
-export const GET = withUser(async (_request, user) => {
+/**
+ * The session user's books that match the filters in the query string
+ * (`book-filters.ts`), newest first unless `sort` says otherwise:
+ * `{ books: Book[] }`. 400 `INVALID_INPUT` if a filter is invalid.
+ */
+export const GET = withUser(async (request, user) => {
+  const filters = parseBookFilters(new URL(request.url).searchParams);
+  if (!filters) return apiError(request, "INVALID_INPUT");
   const { library } = await getRuntime();
-  return Response.json({ books: await library.listBooks(user.id) });
+  return Response.json({ books: await library.listBooks(user.id, filters) });
 });
 
 /**

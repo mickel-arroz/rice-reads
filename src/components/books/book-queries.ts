@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api-client";
+import { bookFiltersToSearchParams, readBookFilters, type BookFilters } from "@/shared/book-filters";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
 
 /**
@@ -10,17 +11,27 @@ import type { Book, BookChanges, NewBook } from "@/shared/books";
 export const bookKeys = {
   all: ["books"] as const,
   lists: () => [...bookKeys.all, "list"] as const,
+  /** The books that match `filters` (an object, so it never clashes with "loans"). */
+  list: (filters: BookFilters) => [...bookKeys.lists(), canonicalFilters(filters)] as const,
   detail: (id: string) => [...bookKeys.all, "detail", id] as const,
   /** A list too, so whatever invalidates the lists refreshes it. */
   loans: () => [...bookKeys.lists(), "loans"] as const,
 };
 
-/** The user's books, newest first. */
-export function booksQuery() {
+/** The user's books that match `filters` (all of them, newest first, by default). */
+export function booksQuery(filters: BookFilters = {}) {
+  const query = bookFiltersToSearchParams(filters).toString();
   return queryOptions({
-    queryKey: bookKeys.lists(),
-    queryFn: async () => (await apiFetch<{ books: Book[] }>("/api/books")).books,
+    queryKey: bookKeys.list(filters),
+    queryFn: async () => (await apiFetch<{ books: Book[] }>(query ? `/api/books?${query}` : "/api/books")).books,
   });
+}
+
+/** `filters` without empty values or the default order, so equal filters share a cache entry. */
+function canonicalFilters(filters: BookFilters): BookFilters {
+  return Object.fromEntries(
+    Object.entries(readBookFilters(bookFiltersToSearchParams(filters))).filter(([, value]) => value !== undefined),
+  );
 }
 
 /** The user's lent books, the longest out first. */
