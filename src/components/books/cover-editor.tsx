@@ -2,7 +2,7 @@
 
 import { Camera, ImageUp, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useState } from "react";
 
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,10 @@ import type { Book } from "@/shared/books";
 
 import { BookCover } from "./book-cover";
 import { useRemoveCover, useReplaceCover } from "./book-queries";
-import { prepareCoverFile, type CoverFileProblem } from "./cover-file";
+import type { CoverFileProblem } from "./cover-file";
+import { useCoverPicker } from "./use-cover-picker";
 
-type Preview = { file: File; url: string };
-
-type Problem = CoverFileProblem | "save" | "remove";
+type ServerProblem = "too-large" | "not-an-image" | "save" | "remove";
 
 /**
  * A book's Portada with its controls: pick an image (gallery or camera), see
@@ -24,44 +23,32 @@ type Problem = CoverFileProblem | "save" | "remove";
  */
 export function CoverEditor({ book, className }: { book: Book; className?: string }) {
   const t = useTranslations("Cover");
-  const replaceCover = useReplaceCover(book.id);
+  const replaceCover = useReplaceCover();
   const removeCover = useRemoveCover(book.id);
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [preparing, setPreparing] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const galleryInput = useRef<HTMLInputElement>(null);
-  const cameraInput = useRef<HTMLInputElement>(null);
-
-  // Frees each preview's object URL once it is replaced or the editor unmounts.
-  useEffect(() => (preview ? () => URL.revokeObjectURL(preview.url) : undefined), [preview]);
-
-  async function pick(event: ChangeEvent<HTMLInputElement>) {
-    const picked = event.target.files?.[0];
-    event.target.value = ""; // Picking the same file again must fire `change` again.
-    if (!picked) return;
-    setProblem(null);
-    setPreparing(true);
-    const prepared = await prepareCoverFile(picked);
-    setPreparing(false);
-    if (!prepared.ok) return setProblem(prepared.problem);
-    setPreview({ file: prepared.file, url: URL.createObjectURL(prepared.file) });
-  }
+  const picker = useCoverPicker();
+  const [serverProblem, setServerProblem] = useState<ServerProblem | null>(null);
+  const guard = useOfflineGuard();
+  const problem: CoverFileProblem | ServerProblem | null = picker.problem ?? serverProblem;
+  const { preview } = picker;
+  const busy = picker.preparing || replaceCover.isPending || removeCover.isPending;
 
   function save(file: File) {
-    setProblem(null);
-    replaceCover.mutate(file, {
-      onSuccess: () => setPreview(null),
-      onError: (error) => setProblem(serverProblem(error)),
-    });
+    setServerProblem(null);
+    replaceCover.mutate(
+      { bookId: book.id, file },
+      { onSuccess: picker.clear, onError: (error) => setServerProblem(serverProblemOf(error)) },
+    );
   }
 
   function remove() {
-    setProblem(null);
-    removeCover.mutate(undefined, { onError: () => setProblem("remove") });
+    setServerProblem(null);
+    removeCover.mutate(undefined, { onError: () => setServerProblem("remove") });
   }
 
-  const { offline, offlineProps } = useOfflineGuard();
-  const busy = preparing || replaceCover.isPending || removeCover.isPending || offline;
+  function choose(open: () => void) {
+    setServerProblem(null);
+    open();
+  }
 
   return (
     <section aria-label={book.coverUrl ? t("change") : t("add")} className={className}>
@@ -82,7 +69,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
             {t(`errors.${problem}`)}
           </p>
         )}
-        {preparing && (
+        {picker.preparing && (
           <p role="status" className="text-sm text-muted-foreground">
             {t("preparing")}
           </p>
@@ -90,25 +77,43 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
 
         {preview ? (
           <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-1">
-            <Button size="touch" className="px-3" disabled={busy} {...offlineProps} onClick={() => save(preview.file)}>
+            <Button size="touch" className="px-3" {...guard(busy)} onClick={() => save(preview.file)}>
               {replaceCover.isPending ? t("saving") : t("save")}
             </Button>
-            <Button variant="outline" size="touch" className="px-3" disabled={replaceCover.isPending} onClick={() => setPreview(null)}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="px-3"
+              disabled={replaceCover.isPending}
+              onClick={picker.clear}
+            >
               {t("cancel")}
             </Button>
           </div>
         ) : (
           <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-1">
-            <Button variant="outline" size="touch" className="px-3" disabled={busy} {...offlineProps} onClick={() => galleryInput.current?.click()}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="px-3"
+              {...guard(busy)}
+              onClick={() => choose(picker.openGallery)}
+            >
               <ImageUp aria-hidden />
               {t("pick")}
             </Button>
-            <Button variant="outline" size="touch" className="px-3" disabled={busy} {...offlineProps} onClick={() => cameraInput.current?.click()}>
+            <Button
+              variant="outline"
+              size="touch"
+              className="px-3"
+              {...guard(busy)}
+              onClick={() => choose(picker.openCamera)}
+            >
               <Camera aria-hidden />
               {t("takePhoto")}
             </Button>
             {book.coverUrl && (
-              <Button variant="ghost" size="touch" className="col-span-2 sm:col-span-1" disabled={busy} {...offlineProps} onClick={remove}>
+              <Button variant="ghost" size="touch" className="col-span-2 sm:col-span-1" {...guard(busy)} onClick={remove}>
                 <Trash2 aria-hidden />
                 {t("remove")}
               </Button>
@@ -118,13 +123,12 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
         )}
       </div>
 
-      <input ref={galleryInput} type="file" accept="image/*,.heic,.heif" hidden onChange={pick} />
-      <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
+      {picker.inputs}
     </section>
   );
 }
 
-function serverProblem(error: unknown): Problem {
+function serverProblemOf(error: unknown): ServerProblem {
   if (error instanceof ApiError && error.code === "FILE_TOO_LARGE") return "too-large";
   if (error instanceof ApiError && error.code === "UNSUPPORTED_IMAGE") return "not-an-image";
   return "save";

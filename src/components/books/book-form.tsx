@@ -3,54 +3,113 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useId, type ReactNode } from "react";
-import { Controller, useForm, type FieldError } from "react-hook-form";
+import type { ReactNode } from "react";
+import { Controller, useForm, useWatch, type FieldError } from "react-hook-form";
+import { z } from "zod";
 
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { bookLimits, newBookSchema, type NewBook, type NewBookInput } from "@/shared/books";
+import { bookLimits, newBookSchema, ownerships, readingStatuses, type Book, type NewBook } from "@/shared/books";
 
+import { BookStatusFields } from "./book-status-fields";
 import { CategoryPicker } from "./category-picker";
-
-/** What the form edits: every field filled in (blank description = none). */
-export type BookFormValues = {
-  title: string;
-  author: string;
-  description: string;
-  categories: NonNullable<NewBookInput["categories"]>;
-};
-
-const emptyBook: BookFormValues = { title: "", author: "", description: "", categories: [] };
+import { localToday } from "./loan-dates";
 
 /**
- * The add and edit form of a book, validated with the same schema as the BFF.
+ * The form's own schema: the book's fields as the BFF validates them, plus
+ * its status as the user sets it (both selects always hold a value, the loan
+ * fields only count while "lent" is chosen). It outputs what the BFF takes,
+ * following the rules of `applyStatusChange`: a wanted book sends no reading
+ * status, and only a lent book sends a loan.
+ */
+const bookFormSchema = newBookSchema
+  .omit({ readingStatus: true, ownership: true, loan: true })
+  .extend({
+    ownership: z.enum(ownerships),
+    readingStatus: z.enum(readingStatuses),
+    loanTo: z.string(),
+    loanSince: z.string(),
+  })
+  .superRefine(({ ownership, loanTo }, context) => {
+    if (ownership !== "lent") return;
+    const to = loanTo.trim();
+    if (!to) context.addIssue({ code: "custom", path: ["loanTo"], message: "lendToRequired" });
+    else if (to.length > bookLimits.lentTo) context.addIssue({ code: "custom", path: ["loanTo"], message: "lendToTooLong" });
+  })
+  .transform(
+    ({ loanTo, loanSince, ...book }): NewBook => ({
+      ...book,
+      readingStatus: book.ownership === "wanted" ? null : book.readingStatus,
+      loan: book.ownership === "lent" ? { to: loanTo.trim(), since: loanSince || undefined } : null,
+    }),
+  );
+
+/** What the form edits: every field filled in (blank description = none). */
+export type BookFormValues = z.input<typeof bookFormSchema>;
+
+/** A new book's form: no text yet, pending and in my library. */
+export function emptyBookValues(): BookFormValues {
+  return {
+    title: "",
+    author: "",
+    description: "",
+    categories: [],
+    ownership: "owned",
+    readingStatus: "pending",
+    loanTo: "",
+    loanSince: localToday(),
+  };
+}
+
+/** The form's values for an existing book. */
+export function bookFormValues({ title, author, description, categories, readingStatus, ownership, loan }: Book): BookFormValues {
+  return {
+    title,
+    author,
+    description: description ?? "",
+    categories,
+    ownership,
+    readingStatus: readingStatus ?? "pending",
+    loanTo: loan?.to ?? "",
+    loanSince: loan?.since ?? localToday(),
+  };
+}
+
+/**
+ * The add and edit form of a book: its text, its status (ownership, reading
+ * status and loan) and its categories, validated like the BFF does. `aside`
+ * renders beside the fields from `sm` (above them on a phone) with the title
+ * and author as typed: the new-book form puts its cover there.
  * `onSubmit` receives the parsed book and should throw if saving fails; the
  * form then shows a generic error and keeps what the user typed.
  */
 export function BookForm({
-  defaultValues = emptyBook,
+  defaultValues,
   cancelHref,
+  aside,
   onSubmit,
 }: {
-  defaultValues?: BookFormValues;
+  defaultValues: BookFormValues;
   cancelHref: string;
+  aside?: (typed: { title: string; author: string }) => ReactNode;
   onSubmit: (book: NewBook) => Promise<void>;
 }) {
   const t = useTranslations("BookForm");
-  const { offline, offlineProps } = useOfflineGuard();
+  const guard = useOfflineGuard();
   const {
     register,
     control,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<NewBookInput, unknown, NewBook>({
-    resolver: zodResolver(newBookSchema),
+  } = useForm<BookFormValues, unknown, NewBook>({
+    resolver: zodResolver(bookFormSchema),
     defaultValues,
   });
+  const [title, author] = useWatch({ control, name: ["title", "author"] });
 
   const submit = handleSubmit(async (book) => {
     try {
@@ -60,23 +119,25 @@ export function BookForm({
     }
   });
 
-  return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
-      <Field label={t("title")} error={textError(errors.title, "titleRequired", bookLimits.title)}>
+  const fields = (
+    <div className="flex min-w-0 flex-1 flex-col gap-6">
+      <FormField label={t("title")} error={textError(errors.title, "titleRequired", bookLimits.title)}>
         {(field) => <Input {...field} {...register("title")} autoComplete="off" />}
-      </Field>
+      </FormField>
 
-      <Field label={t("author")} error={textError(errors.author, "authorRequired", bookLimits.author)}>
+      <FormField label={t("author")} error={textError(errors.author, "authorRequired", bookLimits.author)}>
         {(field) => <Input {...field} {...register("author")} autoComplete="off" />}
-      </Field>
+      </FormField>
 
-      <Field
+      <BookStatusFields control={control} register={register} loanToError={errors.loanTo?.message} />
+
+      <FormField
         label={t("description")}
-        optional
+        optional={t("optional")}
         error={textError(errors.description, null, bookLimits.description)}
       >
         {(field) => <Textarea {...field} {...register("description")} rows={4} />}
-      </Field>
+      </FormField>
 
       <Controller
         control={control}
@@ -94,10 +155,23 @@ export function BookForm({
         <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "touch" })}>
           {t("cancel")}
         </Link>
-        <Button type="submit" size="touch" disabled={isSubmitting || offline} {...offlineProps}>
+        <Button type="submit" size="touch" {...guard(isSubmitting)}>
           {t("save")}
         </Button>
       </div>
+    </div>
+  );
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-8 sm:flex-row sm:items-start sm:gap-10">
+      {aside ? (
+        <>
+          <div className="shrink-0 sm:sticky sm:top-6 sm:w-56">{aside({ title: title ?? "", author: author ?? "" })}</div>
+          {fields}
+        </>
+      ) : (
+        <div className="flex w-full max-w-2xl">{fields}</div>
+      )}
     </form>
   );
 
@@ -111,35 +185,4 @@ export function BookForm({
     if (error.type === "too_big") return t("errors.tooLong", { max });
     return requiredKey ? t(`errors.${requiredKey}`) : undefined;
   }
-}
-
-/** A labelled control with its optional mark and error message, wired for screen readers. */
-function Field({
-  label,
-  optional = false,
-  error,
-  children,
-}: {
-  label: string;
-  optional?: boolean;
-  error?: string;
-  children: (field: { id: string; "aria-invalid"?: true; "aria-describedby"?: string }) => ReactNode;
-}) {
-  const t = useTranslations("BookForm");
-  const id = useId();
-  const errorId = `${id}-error`;
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>
-        {label}
-        {optional && <span className="font-normal text-muted-foreground">({t("optional")})</span>}
-      </Label>
-      {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": error ? errorId : undefined })}
-      {error && (
-        <p id={errorId} className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </div>
-  );
 }
