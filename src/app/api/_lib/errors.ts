@@ -12,6 +12,7 @@ const statusByCode = {
   INVALID_STATUS: 400,
   FILE_TOO_LARGE: 413,
   UNSUPPORTED_IMAGE: 415,
+  COLLECTION_NAME_TAKEN: 409,
 } as const satisfies Record<ApiErrorCode, number>;
 
 /** The body of every BFF error response. */

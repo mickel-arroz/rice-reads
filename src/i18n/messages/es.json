@@ -240,6 +240,7 @@
     "NOT_FOUND": "No encontramos lo que buscas.",
     "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién.",
     "FILE_TOO_LARGE": "El archivo pesa demasiado: el máximo son 4 MB.",
-    "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP."
+    "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP.",
+    "COLLECTION_NAME_TAKEN": "Ya tienes una colección con ese nombre."
   }
 }

@@ -4,7 +4,7 @@ import { and, asc, desc, eq, inArray, like, sql, type SQL } from "drizzle-orm";
 
 import { deleteCoverQuietly, type CoverStorage } from "@/server/covers/cover-storage";
 import type { Db } from "@/server/db/client";
-import { bookCategories, books } from "@/server/db/schema";
+import { bookCategories, books, collectionBooks } from "@/server/db/schema";
 import {
   applyStatusChange,
   initialStatus,
@@ -171,7 +171,7 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
 }
 
 /** The SQL conditions of `filters` (all must hold). */
-function filterConditions({ q, readingStatuses, ownerships, categories, author }: BookFilters): SQL[] {
+function filterConditions({ q, readingStatuses, ownerships, categories, collections, author }: BookFilters): SQL[] {
   const conditions: SQL[] = [];
   if (author) conditions.push(eq(books.author, author));
   if (readingStatuses) conditions.push(inArray(books.readingStatus, readingStatuses));
@@ -179,6 +179,13 @@ function filterConditions({ q, readingStatuses, ownerships, categories, author }
   if (categories) {
     conditions.push(
       sql`exists (select 1 from ${bookCategories} where ${bookCategories.bookId} = ${books.id} and ${inArray(bookCategories.code, categories)})`,
+    );
+  }
+  if (collections) {
+    // A link only ever joins a user's book to one of their own collections, so
+    // another user's collection id simply matches nothing.
+    conditions.push(
+      sql`exists (select 1 from ${collectionBooks} where ${collectionBooks.bookId} = ${books.id} and ${inArray(collectionBooks.collectionId, collections)})`,
     );
   }
   for (const word of normalizeForSearch(q ?? "").split(/\s+/).filter(Boolean)) {

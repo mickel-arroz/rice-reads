@@ -8,8 +8,8 @@ import { categoryCodes } from "./categories";
 //
 // Every filter is optional, and they combine with AND. A filter that takes a
 // list (reading statuses, ownerships, categories) keeps a book that matches
-// ANY of its values. A new filter (e.g. collections) is one more key here, one
-// more `searchParam` and one more condition in `listBooks`.
+// ANY of its values. A new filter is one more key here, one more `searchParam`
+// (and `listKeys` entry if it is a list) and one more condition in `listBooks`.
 
 /** How the list is ordered: newest first (the default), by title or by author. */
 export const bookSorts = ["newest", "title", "author"] as const;
@@ -38,6 +38,8 @@ export const bookFiltersSchema = z.object({
   ownerships: list(z.enum(ownerships)),
   /** Thema codes. */
   categories: list(z.enum(categoryCodes)),
+  /** Ids of the user's Colecciones. */
+  collections: list(z.uuid()),
   /** An author exactly as written in the books. */
   author: optionalText(bookFilterLimits.author),
   sort: z.enum(bookSorts).optional(),
@@ -51,11 +53,12 @@ const searchParam = {
   readingStatuses: "status",
   ownerships: "ownership",
   categories: "category",
+  collections: "collection",
   author: "author",
   sort: "sort",
 } as const satisfies Record<keyof BookFilters, string>;
 
-const listKeys = ["readingStatuses", "ownerships", "categories"] as const;
+const listKeys = ["readingStatuses", "ownerships", "categories", "collections"] as const;
 const textKeys = ["q", "author", "sort"] as const;
 
 function rawFilters(params: URLSearchParams) {

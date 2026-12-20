@@ -1,7 +1,7 @@
 import "server-only";
 
 import { sql } from "drizzle-orm";
-import { check, date, index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, date, index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { ownerships, readingStatuses } from "@/shared/books";
 
@@ -63,4 +63,38 @@ export const bookCategories = pgTable(
     code: text("code").notNull(),
   },
   (t) => [primaryKey({ columns: [t.bookId, t.code] }), index("book_categories_code_idx").on(t.code)],
+);
+
+/** A user's named group of books; the name is unique per user. */
+export const collections = pgTable(
+  "collections",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  // Unique ignoring case: "Favoritos" and "favoritos" are the same collection.
+  (t) => [uniqueIndex("collections_user_id_name_idx").on(t.userId, sql`lower(${t.name})`)],
+);
+
+/** Which books are in which collection (many to many). Deleting either side drops the link only. */
+export const collectionBooks = pgTable(
+  "collection_books",
+  {
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    bookId: uuid("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "cascade" }),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.collectionId, t.bookId] }), index("collection_books_book_id_idx").on(t.bookId)],
 );

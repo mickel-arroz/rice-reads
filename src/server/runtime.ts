@@ -4,6 +4,7 @@ import { authConfigFromEnv, createAuth, type Auth, type AuthConfig } from "@/ser
 import { coverStorageFromEnv, createMemoryCoverStorage, type CoverStorage } from "@/server/covers/cover-storage";
 import { connectNeon, openPglite, type Db } from "@/server/db/client";
 import { createBookCovers, type BookCovers } from "@/server/library/book-covers";
+import { createCollections, type Collections } from "@/server/library/collections";
 import { createLibrary, type Library } from "@/server/library/library";
 
 /** The backend's shared services, built once per process from the environment. */
@@ -11,6 +12,7 @@ export type Runtime = {
   db: Db;
   auth: Auth;
   library: Library;
+  collections: Collections;
   covers: BookCovers;
   coverStorage: CoverStorage;
 };
@@ -45,6 +47,7 @@ export function buildRuntime(
     db,
     auth: createAuth(db, authConfig),
     library: createLibrary(db, coverStorage),
+    collections: createCollections(db),
     covers: createBookCovers(db, coverStorage),
     coverStorage,
   };

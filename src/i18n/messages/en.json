@@ -240,6 +240,7 @@
     "NOT_FOUND": "We couldn't find what you're looking for.",
     "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status and a lent one needs to say who has it.",
     "FILE_TOO_LARGE": "The file is too big: the limit is 4 MB.",
-    "UNSUPPORTED_IMAGE": "That file isn't an image we can use. Try a JPEG, PNG or WebP."
+    "UNSUPPORTED_IMAGE": "That file isn't an image we can use. Try a JPEG, PNG or WebP.",
+    "COLLECTION_NAME_TAKEN": "You already have a collection with that name."
   }
 }

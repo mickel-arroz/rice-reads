@@ -9,6 +9,7 @@ describe("book filters in the URL", () => {
       readingStatuses: ["read", "reading"],
       ownerships: ["owned"],
       categories: ["F", "D"],
+      collections: ["7d9f1c52-3a4b-4c8e-9f0a-1b2c3d4e5f60"],
       author: "Julio Cortázar",
       sort: "title",
     };
@@ -16,7 +17,7 @@ describe("book filters in the URL", () => {
     const params = bookFiltersToSearchParams(filters);
 
     expect(params.toString()).toBe(
-      "status=read&status=reading&ownership=owned&category=F&category=D&q=garc%C3%ADa&author=Julio+Cort%C3%A1zar&sort=title",
+      "status=read&status=reading&ownership=owned&category=F&category=D&collection=7d9f1c52-3a4b-4c8e-9f0a-1b2c3d4e5f60&q=garc%C3%ADa&author=Julio+Cort%C3%A1zar&sort=title",
     );
     expect(readBookFilters(params)).toEqual(filters);
   });
@@ -26,7 +27,7 @@ describe("book filters in the URL", () => {
   });
 
   it("drops invalid values from a typed URL instead of failing", () => {
-    const params = new URLSearchParams("status=read&status=finished&category=ZZ&sort=rating&q=%20rayuela%20");
+    const params = new URLSearchParams("status=read&status=finished&category=ZZ&collection=favoritos&sort=rating&q=%20rayuela%20");
 
     expect(readBookFilters(params)).toEqual({ q: "rayuela", readingStatuses: ["read"] });
   });
