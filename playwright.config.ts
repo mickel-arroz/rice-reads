@@ -6,10 +6,17 @@ const isCI = Boolean(process.env.CI);
 
 export default defineConfig({
   testDir: "./e2e",
+  // Locally, every route is compiled once before the tests (see warm-up.ts).
+  globalSetup: "./e2e/warm-up.ts",
   fullyParallel: true,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
-  workers: isCI ? 1 : undefined,
+  // Locally the tests share one `pnpm dev`, whose compiler and in-memory
+  // database are slower than the production build: two workers keep it
+  // responsive, and a test gets more time.
+  workers: isCI ? 1 : 2,
+  timeout: isCI ? 30_000 : 60_000,
+  expect: { timeout: isCI ? 5_000 : 10_000 },
   reporter: isCI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL,
