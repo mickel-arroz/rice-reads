@@ -47,12 +47,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t("skipToContent")}
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar px-4 py-6 text-sidebar-foreground md:flex">
-        <div className="px-2">
-          <Brand />
+      {/*
+        The sidebar's ground runs the full height of the page (however long it
+        is); only its contents stay in view while the page scrolls.
+      */}
+      <aside className="hidden w-64 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block">
+        <div className="sticky top-0 flex h-dvh flex-col gap-8 overflow-y-auto px-4 py-6">
+          <div className="px-2">
+            <Brand />
+          </div>
+          <SideNav className="flex-1" />
+          <Preferences className="border-t border-sidebar-border pt-4" />
         </div>
-        <SideNav className="flex-1" />
-        <Preferences className="border-t border-sidebar-border pt-4" />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
