@@ -1,0 +1,2 @@
+CREATE TYPE "public"."category_code" AS ENUM('A', 'C', 'D', 'F', 'G', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y');--> statement-breakpoint
+ALTER TABLE "book_categories" ALTER COLUMN "code" SET DATA TYPE "public"."category_code" USING "code"::"public"."category_code";

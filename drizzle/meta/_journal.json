@@ -29,6 +29,13 @@
       "when": 1797724715817,
       "tag": "0003_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797729217259,
+      "tag": "0004_category-code-enum",
+      "breakpoints": true
     }
   ]
 }

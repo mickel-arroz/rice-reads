@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { check, date, index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 import { ownerships, readingStatuses } from "@/shared/books";
+import { categoryCodes } from "@/shared/categories";
 
 import { users } from "./auth";
 
@@ -11,6 +12,7 @@ import { users } from "./auth";
 
 export const readingStatusEnum = pgEnum("reading_status", readingStatuses);
 export const ownershipEnum = pgEnum("ownership", ownerships);
+export const categoryCodeEnum = pgEnum("category_code", categoryCodes);
 
 export const books = pgTable(
   "books",
@@ -60,7 +62,7 @@ export const bookCategories = pgTable(
       .notNull()
       .references(() => books.id, { onDelete: "cascade" }),
     /** A Thema code from `categoryCodes`. */
-    code: text("code").notNull(),
+    code: categoryCodeEnum("code").notNull(),
   },
   (t) => [primaryKey({ columns: [t.bookId, t.code] }), index("book_categories_code_idx").on(t.code)],
 );
