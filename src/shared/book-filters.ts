@@ -11,9 +11,11 @@ import { categoryCodes } from "./categories";
 // ANY of its values. A new filter is one more key here, one more `searchParam`
 // (and `listKeys` entry if it is a list) and one more condition in `listBooks`.
 
-/** How the list is ordered: newest first (the default), by title or by author. */
+/** The orders a user picks: newest first (the default), by title or by author. */
 export const bookSorts = ["newest", "title", "author"] as const;
-export type BookSort = (typeof bookSorts)[number];
+/** Every order the BFF accepts: the user's, plus `lent` (the loans, the longest out first). */
+export const allBookSorts = [...bookSorts, "lent"] as const;
+export type BookSort = (typeof allBookSorts)[number];
 
 export const bookFilterLimits = { q: 200, author: 150 } as const;
 
@@ -31,18 +33,30 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => value || undefined);
 
-export const bookFiltersSchema = z.object({
+/** The values a list filter takes. */
+const listItems = {
+  readingStatuses: z.enum(readingStatuses),
+  ownerships: z.enum(ownerships),
+  /** Thema codes. */
+  categories: z.enum(categoryCodes),
+  /** Ids of the user's Colecciones. */
+  collections: z.uuid(),
+};
+
+const scalars = {
   /** Words that must all appear in the title or author, ignoring case and accents. */
   q: optionalText(bookFilterLimits.q),
-  readingStatuses: list(z.enum(readingStatuses)),
-  ownerships: list(z.enum(ownerships)),
-  /** Thema codes. */
-  categories: list(z.enum(categoryCodes)),
-  /** Ids of the user's Colecciones. */
-  collections: list(z.uuid()),
-  /** An author exactly as written in the books. */
+  /** An author, ignoring case and accents ("garcia marquez" finds "García Márquez"). */
   author: optionalText(bookFilterLimits.author),
-  sort: z.enum(bookSorts).optional(),
+  sort: z.enum(allBookSorts).optional(),
+};
+
+export const bookFiltersSchema = z.object({
+  ...scalars,
+  readingStatuses: list(listItems.readingStatuses),
+  ownerships: list(listItems.ownerships),
+  categories: list(listItems.categories),
+  collections: list(listItems.collections),
 });
 /** Every key optional: a missing filter doesn't narrow the list. */
 export type BookFilters = Partial<z.output<typeof bookFiltersSchema>>;
@@ -85,15 +99,27 @@ export function parseBookFilters(params: URLSearchParams): BookFilters | null {
  * a URL someone typed or an old bookmark.
  */
 export function readBookFilters(params: URLSearchParams): BookFilters {
-  const filters: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(rawFilters(params))) {
-    const field = bookFiltersSchema.shape[key as keyof BookFilters];
-    const values = Array.isArray(value) ? value : [value];
-    const valid = values.filter((item) => field.safeParse(Array.isArray(value) ? [item] : item).success);
-    if (valid.length > 0) filters[key] = Array.isArray(value) ? valid : valid[0];
-  }
-  return bookFiltersSchema.parse(filters);
+  return lenientFiltersSchema.parse(rawFilters(params));
 }
+
+/** A list filter that keeps only its valid values. */
+const lenientList = <T extends z.ZodType>(item: T) =>
+  z
+    .array(z.unknown())
+    .optional()
+    .transform((values) => values?.filter((value): value is z.input<T> => item.safeParse(value).success))
+    .pipe(list(item));
+
+/** `bookFiltersSchema`, but an invalid value is dropped instead of failing. */
+const lenientFiltersSchema = z.object({
+  q: scalars.q.catch(undefined),
+  author: scalars.author.catch(undefined),
+  sort: scalars.sort.catch(undefined),
+  readingStatuses: lenientList(listItems.readingStatuses),
+  ownerships: lenientList(listItems.ownerships),
+  categories: lenientList(listItems.categories),
+  collections: lenientList(listItems.collections),
+});
 
 /** `filters` as URL parameters (empty filters and the default sort are left out). */
 export function bookFiltersToSearchParams(filters: BookFilters): URLSearchParams {

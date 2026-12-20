@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { activeFilterCount, type BookFilters, bookFiltersToSearchParams, readBookFilters } from "./book-filters";
+import {
+  activeFilterCount,
+  type BookFilters,
+  bookFiltersToSearchParams,
+  bookSorts,
+  parseBookFilters,
+  readBookFilters,
+} from "./book-filters";
 
 describe("book filters in the URL", () => {
   it("round-trips every filter through the query string", () => {
@@ -36,5 +43,12 @@ describe("book filters in the URL", () => {
     expect(
       activeFilterCount({ q: "x", sort: "title", readingStatuses: ["read", "reading"], categories: ["F"], author: "A" }),
     ).toBe(4);
+  });
+});
+
+describe("book sorts", () => {
+  it("accepts the loans order in the BFF but keeps it out of the user's choices", () => {
+    expect(parseBookFilters(new URLSearchParams("ownership=lent&sort=lent"))).toMatchObject({ sort: "lent" });
+    expect(bookSorts).not.toContain("lent");
   });
 });

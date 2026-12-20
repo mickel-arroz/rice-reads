@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { GET as getMe } from "@/app/api/me/route";
 import { sessionCookie, startTestBff, type TestBff } from "@test/bff";
 
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 let bff: TestBff;
 beforeAll(async () => {
@@ -23,8 +22,10 @@ function postAuth(path: string, body: unknown, headers: HeadersInit = {}) {
   );
 }
 
-function me(cookie: string) {
-  return getMe(new Request(`${origin}/api/me`, { headers: { cookie } }));
+/** The user the session cookie signs in, or null (Better Auth's own session endpoint). */
+async function sessionUser(cookie: string) {
+  const response = await GET(new Request(`${origin}/api/auth/get-session`, { headers: { cookie } }));
+  return (await response.json())?.user ?? null;
 }
 
 describe("/api/auth (email and password)", () => {
@@ -36,8 +37,7 @@ describe("/api/auth (email and password)", () => {
     });
 
     expect(response.status).toBe(200);
-    const meResponse = await me(sessionCookie(response));
-    expect(await meResponse.json()).toMatchObject({ name: "Grace", email: "grace@example.com" });
+    expect(await sessionUser(sessionCookie(response))).toMatchObject({ name: "Grace", email: "grace@example.com" });
   });
 
   it("keeps the session in a persistent cookie, so it survives closing the app", async () => {
@@ -63,7 +63,7 @@ describe("/api/auth (email and password)", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await (await me(sessionCookie(response))).json()).toMatchObject({ name: "Linus" });
+    expect(await sessionUser(sessionCookie(response))).toMatchObject({ name: "Linus" });
   });
 
   it("rejects a wrong password with a stable error code", async () => {
@@ -97,6 +97,6 @@ describe("/api/auth (email and password)", () => {
     const response = await postAuth("sign-out", {}, { cookie: headers.get("cookie")! });
 
     expect(response.status).toBe(200);
-    expect((await me(headers.get("cookie")!)).status).toBe(401);
+    expect(await sessionUser(headers.get("cookie")!)).toBeNull();
   });
 });
