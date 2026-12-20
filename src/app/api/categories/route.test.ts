@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { jsonRequest } from "@test/bff";
+
 import { GET } from "./route";
 
 function getCategories(headers: HeadersInit) {
-  return GET(new Request("http://localhost/api/categories", { headers }));
+  return GET(jsonRequest("GET", "/api/categories", { headers }));
 }
 
 describe("GET /api/categories", () => {

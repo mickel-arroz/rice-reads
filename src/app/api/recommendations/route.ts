@@ -1,9 +1,8 @@
-import { apiError } from "@/app/api/_lib/errors";
 import { requestLocale } from "@/app/api/_lib/messages";
+import { outcomeResponse } from "@/app/api/_lib/respond";
 import { withUser } from "@/app/api/_lib/with-user";
-import { RecommendationProviderError } from "@/server/recommendations/provider";
-import { NoReadingHistoryError } from "@/server/recommendations/recommendations";
 import { getRuntime } from "@/server/runtime";
+import { success } from "@/shared/outcome";
 import type { RecommendationsResponse } from "@/shared/recommendations";
 
 /**
@@ -15,17 +14,9 @@ import type { RecommendationsResponse } from "@/shared/recommendations";
  */
 export const POST = withUser(async (request, user) => {
   const { recommendations } = await getRuntime();
-  try {
-    const body: RecommendationsResponse = {
-      recommendations: await recommendations.recommend(user.id, requestLocale(request)),
-    };
-    return Response.json(body);
-  } catch (error) {
-    if (error instanceof NoReadingHistoryError) return apiError(request, "NO_READING_HISTORY");
-    if (error instanceof RecommendationProviderError) {
-      console.error("[recommendations]", error, error.cause);
-      return apiError(request, error.failure === "unavailable" ? "RECOMMENDATIONS_UNAVAILABLE" : "RECOMMENDATIONS_FAILED");
-    }
-    throw error;
-  }
+  const outcome = await recommendations.recommend(user.id, requestLocale(request));
+  return outcomeResponse(
+    request,
+    outcome.ok ? success<RecommendationsResponse>({ recommendations: outcome.value }) : outcome,
+  );
 });

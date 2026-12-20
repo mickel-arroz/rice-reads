@@ -1,7 +1,6 @@
-import { apiError } from "@/app/api/_lib/errors";
 import { readJsonBody } from "@/app/api/_lib/json-body";
+import { outcomeResponse } from "@/app/api/_lib/respond";
 import { withUser } from "@/app/api/_lib/with-user";
-import { nameTaken } from "@/server/library/collections";
 import { getRuntime } from "@/server/runtime";
 import { collectionInputSchema } from "@/shared/collections";
 
@@ -19,7 +18,5 @@ export const POST = withUser(async (request, user) => {
   const body = await readJsonBody(request, collectionInputSchema);
   if (!body.ok) return body.response;
   const { collections } = await getRuntime();
-  const collection = await collections.createCollection(user.id, body.data);
-  if (collection === nameTaken) return apiError(request, "COLLECTION_NAME_TAKEN");
-  return Response.json(collection, { status: 201 });
+  return outcomeResponse(request, await collections.createCollection(user.id, body.data), { status: 201 });
 });

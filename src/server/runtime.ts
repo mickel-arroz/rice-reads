@@ -3,7 +3,6 @@ import "server-only";
 import { authConfigFromEnv, createAuth, type Auth, type AuthConfig } from "@/server/auth/auth";
 import { coverStorageFromEnv, createMemoryCoverStorage, type CoverStorage } from "@/server/covers/cover-storage";
 import { connectNeon, openPglite, type Db } from "@/server/db/client";
-import { createBookCovers, type BookCovers } from "@/server/library/book-covers";
 import { createCollections, type Collections } from "@/server/library/collections";
 import { createLibrary, type Library } from "@/server/library/library";
 import { createMockRecommendationProvider } from "@/server/recommendations/mock";
@@ -17,7 +16,6 @@ export type Runtime = {
   auth: Auth;
   library: Library;
   collections: Collections;
-  covers: BookCovers;
   coverStorage: CoverStorage;
   recommendations: Recommendations;
 };
@@ -63,7 +61,6 @@ export function buildRuntime(
     auth: createAuth(db, authConfig),
     library,
     collections: createCollections(db),
-    covers: createBookCovers(db, coverStorage),
     coverStorage,
     recommendations: createRecommendations({ library, provider: recommendationProvider }),
   };

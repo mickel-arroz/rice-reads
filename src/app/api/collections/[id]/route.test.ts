@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import type { Collection } from "@/shared/collections";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
-import { GET as listBooks, POST as addBookRequest } from "../../books/route";
-import { GET as listCollections, POST } from "../route";
-import { PUT as putBook } from "./books/[bookId]/route";
+import { GET as listBooks } from "../../books/route";
+import { GET as listCollections } from "../route";
 import { DELETE, PATCH } from "./route";
 
 let bff: TestBff;
@@ -13,33 +13,31 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-const url = (id: string) => `http://localhost/api/collections/${id}`;
-const context = (id: string) => ({ params: Promise.resolve({ id }) });
+const path = (id: string) => `/api/collections/${id}`;
 
-async function createCollection(headers: Headers, name: string) {
-  const response = await POST(
-    new Request("http://localhost/api/collections", { method: "POST", headers, body: JSON.stringify({ name }) }),
-  );
-  return response.json();
+/** A collection of `user`, made through the backend. */
+async function createCollection(user: { id: string }, name: string): Promise<Collection> {
+  const created = await bff.collections.createCollection(user.id, { name });
+  if (!created.ok) throw new Error(created.error);
+  return created.value;
 }
 
-function rename(headers: Headers, id: string, body: unknown) {
-  return PATCH(new Request(url(id), { method: "PATCH", headers, body: JSON.stringify(body) }), context(id));
-}
+const rename = (headers: Headers, id: string, json: unknown) =>
+  PATCH(jsonRequest("PATCH", path(id), { headers, json }), routeContext({ id }));
 
-function remove(headers: Headers, id: string) {
-  return DELETE(new Request(url(id), { method: "DELETE", headers }), context(id));
-}
+const remove = (headers: Headers, id: string) =>
+  DELETE(jsonRequest("DELETE", path(id), { headers }), routeContext({ id }));
 
 async function namesOf(headers: Headers) {
-  const { collections } = await (await listCollections(new Request("http://localhost/api/collections", { headers }))).json();
+  const response = await listCollections(jsonRequest("GET", "/api/collections", { headers }), routeContext());
+  const { collections } = await response.json();
   return collections.map((collection: { name: string }) => collection.name);
 }
 
 describe("PATCH /api/collections/:id", () => {
   it("renames a collection", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "Verano");
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "Verano");
 
     const response = await rename(headers, collection.id, { name: "Verano 2026" });
 
@@ -49,16 +47,16 @@ describe("PATCH /api/collections/:id", () => {
   });
 
   it("allows changing only the case of its own name", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "verano");
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "verano");
 
     expect((await rename(headers, collection.id, { name: "Verano" })).status).toBe(200);
   });
 
   it("rejects the name of another of the user's collections with 409", async () => {
-    const { headers } = await bff.signUp();
-    await createCollection(headers, "Clásicos");
-    const collection = await createCollection(headers, "Verano");
+    const { user, headers } = await bff.signUp();
+    await createCollection(user, "Clásicos");
+    const collection = await createCollection(user, "Verano");
 
     const response = await rename(headers, collection.id, { name: "clásicos" });
 
@@ -67,8 +65,8 @@ describe("PATCH /api/collections/:id", () => {
   });
 
   it("rejects an invalid name with 400", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "Verano");
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "Verano");
 
     expect((await rename(headers, collection.id, { name: "" })).status).toBe(400);
   });
@@ -76,7 +74,7 @@ describe("PATCH /api/collections/:id", () => {
   it("responds 404 for another user's collection or an unknown id", async () => {
     const alice = await bff.signUp();
     const bob = await bff.signUp();
-    const collection = await createCollection(alice.headers, "De Alice");
+    const collection = await createCollection(alice.user, "De Alice");
 
     expect((await rename(bob.headers, collection.id, { name: "Mía" })).status).toBe(404);
     expect((await rename(bob.headers, "not-a-uuid", { name: "Mía" })).status).toBe(404);
@@ -90,33 +88,23 @@ describe("PATCH /api/collections/:id", () => {
 
 describe("DELETE /api/collections/:id", () => {
   it("deletes the collection but keeps its books in the library", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "Verano");
-    const book = await (
-      await addBookRequest(
-        new Request("http://localhost/api/books", {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ title: "Rayuela", author: "Cortázar" }),
-        }),
-      )
-    ).json();
-    await putBook(new Request(`${url(collection.id)}/books/${book.id}`, { method: "PUT", headers }), {
-      params: Promise.resolve({ id: collection.id, bookId: book.id }),
-    });
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "Verano");
+    const book = await bff.addBook(user);
+    await bff.collections.addBook(user.id, collection.id, book.id);
 
     const response = await remove(headers, collection.id);
 
     expect(response.status).toBe(204);
     expect(await namesOf(headers)).toEqual([]);
-    const { books } = await (await listBooks(new Request("http://localhost/api/books", { headers }))).json();
+    const { books } = await (await listBooks(jsonRequest("GET", "/api/books", { headers }), routeContext())).json();
     expect(books.map((b: { id: string }) => b.id)).toEqual([book.id]);
   });
 
   it("responds 404 for another user's collection, and keeps it", async () => {
     const alice = await bff.signUp();
     const bob = await bff.signUp();
-    const collection = await createCollection(alice.headers, "De Alice");
+    const collection = await createCollection(alice.user, "De Alice");
 
     expect((await remove(bob.headers, collection.id)).status).toBe(404);
     expect(await namesOf(alice.headers)).toEqual(["De Alice"]);

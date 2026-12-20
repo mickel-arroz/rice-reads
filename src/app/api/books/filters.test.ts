@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import type { NewBookInput } from "@/shared/books";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
-import { GET, POST } from "./route";
+import { GET } from "./route";
 
 let bff: TestBff;
 beforeAll(async () => {
@@ -10,15 +11,8 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-async function addBook(headers: Headers, book: Record<string, unknown>) {
-  const response = await POST(
-    new Request("http://localhost/api/books", { method: "POST", headers, body: JSON.stringify(book) }),
-  );
-  if (response.status !== 201) throw new Error(`addBook failed: ${response.status}`);
-}
-
 async function titlesFor(headers: Headers, query: string) {
-  const response = await GET(new Request(`http://localhost/api/books?${query}`, { headers }));
+  const response = await GET(jsonRequest("GET", `/api/books?${query}`, { headers }), routeContext());
   expect(response.status).toBe(200);
   const { books } = await response.json();
   return books.map((book: { title: string }) => book.title);
@@ -26,25 +20,25 @@ async function titlesFor(headers: Headers, query: string) {
 
 describe("GET /api/books text search", () => {
   it("finds a book by its author ignoring case and accents", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Cien años de soledad", author: "Gabriel García Márquez" });
-    await addBook(headers, { title: "Rayuela", author: "Julio Cortázar" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Cien años de soledad", author: "Gabriel García Márquez" });
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar" });
 
     expect(await titlesFor(headers, "q=garcia+marquez")).toEqual(["Cien años de soledad"]);
   });
 
   it("needs every word, in any order, in the title or the author", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "El Otoño del Patriarca", author: "Gabriel García Márquez" });
-    await addBook(headers, { title: "El amor en los tiempos del cólera", author: "Gabriel García Márquez" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "El Otoño del Patriarca", author: "Gabriel García Márquez" });
+    await bff.addBook(user, { title: "El amor en los tiempos del cólera", author: "Gabriel García Márquez" });
 
     expect(await titlesFor(headers, "q=OTONO+gabriel")).toEqual(["El Otoño del Patriarca"]);
   });
 
   it("treats % and _ as plain characters", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "100% Cuentos", author: "Varios" });
-    await addBook(headers, { title: "Cuentos", author: "Varios" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "100% Cuentos", author: "Varios" });
+    await bff.addBook(user, { title: "Cuentos", author: "Varios" });
 
     expect(await titlesFor(headers, "q=%25")).toEqual(["100% Cuentos"]);
     expect(await titlesFor(headers, "q=_")).toEqual([]);
@@ -53,42 +47,51 @@ describe("GET /api/books text search", () => {
 
 describe("GET /api/books filters", () => {
   it("filters by reading status, keeping books with any of the asked statuses", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Leído", author: "A", readingStatus: "read" });
-    await addBook(headers, { title: "Leyendo", author: "A", readingStatus: "reading" });
-    await addBook(headers, { title: "Pendiente", author: "A" });
-    await addBook(headers, { title: "Deseado", author: "A", ownership: "wanted" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Leído", author: "A", readingStatus: "read" });
+    await bff.addBook(user, { title: "Leyendo", author: "A", readingStatus: "reading" });
+    await bff.addBook(user, { title: "Pendiente", author: "A" });
+    await bff.addBook(user, { title: "Deseado", author: "A", ownership: "wanted" });
 
     expect(await titlesFor(headers, "status=read")).toEqual(["Leído"]);
     expect(await titlesFor(headers, "status=read&status=reading")).toEqual(["Leyendo", "Leído"]);
   });
 
   it("filters by ownership", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Deseado", author: "A", ownership: "wanted" });
-    await addBook(headers, { title: "Prestado", author: "A", ownership: "lent", loan: { to: "Ana" } });
-    await addBook(headers, { title: "Mío", author: "A" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Deseado", author: "A", ownership: "wanted" });
+    await bff.addBook(user, { title: "Prestado", author: "A", ownership: "lent", loan: { to: "Ana" } });
+    await bff.addBook(user, { title: "Mío", author: "A" });
 
     expect(await titlesFor(headers, "ownership=wanted")).toEqual(["Deseado"]);
     expect(await titlesFor(headers, "ownership=wanted&ownership=lent")).toEqual(["Prestado", "Deseado"]);
   });
 
   it("filters by one or more categories, keeping books in any of them", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Novela", author: "A", categories: ["F"] });
-    await addBook(headers, { title: "Teatro", author: "A", categories: ["D"] });
-    await addBook(headers, { title: "Novela y teatro", author: "A", categories: ["D", "F"] });
-    await addBook(headers, { title: "Sin categoría", author: "A" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Novela", author: "A", categories: ["F"] });
+    await bff.addBook(user, { title: "Teatro", author: "A", categories: ["D"] });
+    await bff.addBook(user, { title: "Novela y teatro", author: "A", categories: ["D", "F"] });
+    await bff.addBook(user, { title: "Sin categoría", author: "A" });
 
     expect(await titlesFor(headers, "category=F")).toEqual(["Novela y teatro", "Novela"]);
     expect(await titlesFor(headers, "category=F&category=D")).toEqual(["Novela y teatro", "Teatro", "Novela"]);
   });
 
-  it("filters by an author exactly as written", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Rayuela", author: "Julio Cortázar" });
-    await addBook(headers, { title: "Ficciones", author: "Jorge Luis Borges" });
-    await addBook(headers, { title: "Final del juego", author: "Julio Cortázar" });
+  it("filters by an author ignoring case and accents", async () => {
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar" });
+    await bff.addBook(user, { title: "Bestiario", author: "julio cortazar" });
+    await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges" });
+
+    expect(await titlesFor(headers, "author=JULIO+CORTAZAR")).toEqual(["Bestiario", "Rayuela"]);
+  });
+
+  it("filters by an author as written", async () => {
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar" });
+    await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges" });
+    await bff.addBook(user, { title: "Final del juego", author: "Julio Cortázar" });
 
     expect(await titlesFor(headers, `author=${encodeURIComponent("Julio Cortázar")}`)).toEqual([
       "Final del juego",
@@ -97,14 +100,14 @@ describe("GET /api/books filters", () => {
   });
 
   it("combines the text search and every filter", async () => {
-    const { headers } = await bff.signUp();
-    const book = { author: "Julio Cortázar", readingStatus: "read", categories: ["F"] };
-    await addBook(headers, { ...book, title: "Rayuela" });
-    await addBook(headers, { ...book, title: "Rayuela (pendiente)", readingStatus: "pending" });
-    await addBook(headers, { ...book, title: "Rayuela (teatro)", categories: ["D"] });
-    await addBook(headers, { ...book, title: "Rayuela (de otro)", author: "Otro" });
-    await addBook(headers, { ...book, title: "Rayuela (vendido)", ownership: "sold" });
-    await addBook(headers, { ...book, title: "Bestiario" });
+    const { user, headers } = await bff.signUp();
+    const book = { author: "Julio Cortázar", readingStatus: "read", categories: ["F"] } satisfies Partial<NewBookInput>;
+    await bff.addBook(user, { ...book, title: "Rayuela" });
+    await bff.addBook(user, { ...book, title: "Rayuela (pendiente)", readingStatus: "pending" });
+    await bff.addBook(user, { ...book, title: "Rayuela (teatro)", categories: ["D"] });
+    await bff.addBook(user, { ...book, title: "Rayuela (de otro)", author: "Otro" });
+    await bff.addBook(user, { ...book, title: "Rayuela (vendido)", ownership: "sold" });
+    await bff.addBook(user, { ...book, title: "Bestiario" });
 
     const query = `q=rayuela&status=read&ownership=owned&category=F&author=${encodeURIComponent("Julio Cortázar")}`;
     expect(await titlesFor(headers, query)).toEqual(["Rayuela"]);
@@ -113,16 +116,16 @@ describe("GET /api/books filters", () => {
   it("never returns another user's books", async () => {
     const ada = await bff.signUp();
     const grace = await bff.signUp();
-    await addBook(ada.headers, { title: "Rayuela", author: "Julio Cortázar", categories: ["F"] });
-    await addBook(grace.headers, { title: "Rayuela de Grace", author: "Julio Cortázar", categories: ["F"] });
+    await bff.addBook(ada.user, { title: "Rayuela", author: "Julio Cortázar", categories: ["F"] });
+    await bff.addBook(grace.user, { title: "Rayuela de Grace", author: "Julio Cortázar", categories: ["F"] });
 
     const query = `q=rayuela&status=pending&category=F&author=${encodeURIComponent("Julio Cortázar")}`;
     expect(await titlesFor(ada.headers, query)).toEqual(["Rayuela"]);
   });
 
   it("returns no books when nothing matches", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Rayuela", author: "Julio Cortázar" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar" });
 
     expect(await titlesFor(headers, "q=quijote")).toEqual([]);
   });
@@ -136,7 +139,7 @@ describe("GET /api/books filters", () => {
   ])("rejects %s with 400", async (_case, query) => {
     const { headers } = await bff.signUp();
 
-    const response = await GET(new Request(`http://localhost/api/books?${query}`, { headers }));
+    const response = await GET(jsonRequest("GET", `/api/books?${query}`, { headers }), routeContext());
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: { code: "INVALID_INPUT", message: expect.any(String) } });
@@ -145,11 +148,11 @@ describe("GET /api/books filters", () => {
 
 describe("GET /api/books order", () => {
   async function libraryOfThree() {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Ébano", author: "Ryszard Kapuściński" });
-    await addBook(headers, { title: "ficciones", author: "Jorge Luis Borges" });
-    await addBook(headers, { title: "Abril rojo", author: "Santiago Roncagliolo" });
-    await addBook(headers, { title: "El Aleph", author: "Jorge Luis Borges" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Ébano", author: "Ryszard Kapuściński" });
+    await bff.addBook(user, { title: "ficciones", author: "Jorge Luis Borges" });
+    await bff.addBook(user, { title: "Abril rojo", author: "Santiago Roncagliolo" });
+    await bff.addBook(user, { title: "El Aleph", author: "Jorge Luis Borges" });
     return headers;
   }
 
@@ -170,5 +173,35 @@ describe("GET /api/books order", () => {
     const headers = await libraryOfThree();
 
     expect(await titlesFor(headers, "sort=author")).toEqual(["El Aleph", "ficciones", "Ébano", "Abril rojo"]);
+  });
+});
+
+describe("GET /api/books loans (ownership=lent&sort=lent)", () => {
+  it("lists only the user's lent books, the longest out first, with to whom and since when", async () => {
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Terramar" });
+    await bff.addBook(user, { title: "Los desposeídos", ownership: "sold" });
+    const recent = await bff.addBook(user, {
+      title: "La mano izquierda de la oscuridad",
+      ownership: "lent",
+      loan: { to: "Marta", since: "2026-02-20" },
+    });
+    const oldest = await bff.addBook(user, {
+      title: "El nombre del mundo es bosque",
+      ownership: "lent",
+      loan: { to: "Pablo", since: "2025-11-03" },
+    });
+    const other = await bff.signUp();
+    await bff.addBook(other.user, { title: "Lavinia", ownership: "lent", loan: { to: "Eva" } });
+
+    const response = await GET(jsonRequest("GET", "/api/books?ownership=lent&sort=lent", { headers }), routeContext());
+
+    expect(response.status).toBe(200);
+    const { books } = await response.json();
+    expect(books).toEqual([oldest, recent]);
+    expect(books.map((book: { loan: unknown }) => book.loan)).toEqual([
+      { to: "Pablo", since: "2025-11-03" },
+      { to: "Marta", since: "2026-02-20" },
+    ]);
   });
 });

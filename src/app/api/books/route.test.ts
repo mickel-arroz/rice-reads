@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
 import { GET, POST } from "./route";
 
@@ -10,19 +10,10 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-function postBook(headers: Headers, body: unknown) {
-  return POST(
-    new Request("http://localhost/api/books", {
-      method: "POST",
-      headers,
-      body: typeof body === "string" ? body : JSON.stringify(body),
-    }),
-  );
-}
+const postBook = (headers: Headers, json: unknown) =>
+  POST(jsonRequest("POST", "/api/books", { headers, json }), routeContext());
 
-function listBooks(headers: Headers) {
-  return GET(new Request("http://localhost/api/books", { headers }));
-}
+const listBooks = (headers: Headers) => GET(jsonRequest("GET", "/api/books", { headers }), routeContext());
 
 describe("POST /api/books", () => {
   it("adds a book to the user's library", async () => {
@@ -100,9 +91,9 @@ describe("GET /api/books", () => {
   it("lists only the session user's books, newest first", async () => {
     const ada = await bff.signUp();
     const grace = await bff.signUp();
-    await postBook(ada.headers, { title: "Primero", author: "A" });
-    await postBook(ada.headers, { title: "Segundo", author: "A" });
-    await postBook(grace.headers, { title: "De Grace", author: "G" });
+    await bff.addBook(ada.user, { title: "Primero" });
+    await bff.addBook(ada.user, { title: "Segundo" });
+    await bff.addBook(grace.user, { title: "De Grace" });
 
     const response = await listBooks(ada.headers);
 

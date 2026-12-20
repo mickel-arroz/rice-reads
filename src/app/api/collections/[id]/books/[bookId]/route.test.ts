@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
-import { POST as addBookRequest } from "../../../../books/route";
-import { DELETE as removeBookRequest } from "../../../../books/[id]/route";
-import { GET as listCollections, POST } from "../../../route";
+import { DELETE as removeBook } from "../../../../books/[id]/route";
+import { GET as listCollections } from "../../../route";
 import { DELETE, PUT } from "./route";
 
 let bff: TestBff;
@@ -13,29 +12,22 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-async function createCollection(headers: Headers, name: string): Promise<{ id: string }> {
-  const response = await POST(
-    new Request("http://localhost/api/collections", { method: "POST", headers, body: JSON.stringify({ name }) }),
-  );
-  return response.json();
+/** A collection of `user`, made through the backend. */
+async function createCollection(user: { id: string }, name: string): Promise<{ id: string }> {
+  const created = await bff.collections.createCollection(user.id, { name });
+  if (!created.ok) throw new Error(created.error);
+  return created.value;
 }
 
-async function addBook(headers: Headers, title: string): Promise<{ id: string }> {
-  const response = await addBookRequest(
-    new Request("http://localhost/api/books", { method: "POST", headers, body: JSON.stringify({ title, author: "A" }) }),
-  );
-  return response.json();
-}
+const addBook = (user: { id: string }, title: string) => bff.addBook(user, { title, author: "A" });
 
 function request(method: "PUT" | "DELETE", headers: Headers, id: string, bookId: string) {
   const handler = method === "PUT" ? PUT : DELETE;
-  return handler(new Request(`http://localhost/api/collections/${id}/books/${bookId}`, { method, headers }), {
-    params: Promise.resolve({ id, bookId }),
-  });
+  return handler(jsonRequest(method, `/api/collections/${id}/books/${bookId}`, { headers }), routeContext({ id, bookId }));
 }
 
 async function collectionsOf(headers: Headers) {
-  const response = await listCollections(new Request("http://localhost/api/collections", { headers }));
+  const response = await listCollections(jsonRequest("GET", "/api/collections", { headers }), routeContext());
   const { collections } = await response.json();
   return Object.fromEntries(
     collections.map((c: { name: string; bookCount: number; bookIds: string[] }) => [c.name, c]),
@@ -44,9 +36,9 @@ async function collectionsOf(headers: Headers) {
 
 describe("PUT /api/collections/:id/books/:bookId", () => {
   it("adds a book and returns the collection with its count", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "Verano");
-    const book = await addBook(headers, "Rayuela");
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "Verano");
+    const book = await addBook(user, "Rayuela");
 
     const response = await request("PUT", headers, collection.id, book.id);
 
@@ -55,9 +47,9 @@ describe("PUT /api/collections/:id/books/:bookId", () => {
   });
 
   it("is idempotent: adding the same book twice keeps one", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "Verano");
-    const book = await addBook(headers, "Rayuela");
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "Verano");
+    const book = await addBook(user, "Rayuela");
 
     await request("PUT", headers, collection.id, book.id);
     const response = await request("PUT", headers, collection.id, book.id);
@@ -66,11 +58,11 @@ describe("PUT /api/collections/:id/books/:bookId", () => {
   });
 
   it("lets a book be in several collections, each counting its own books", async () => {
-    const { headers } = await bff.signUp();
-    const verano = await createCollection(headers, "Verano");
-    const clasicos = await createCollection(headers, "Clásicos");
-    const rayuela = await addBook(headers, "Rayuela");
-    const ficciones = await addBook(headers, "Ficciones");
+    const { user, headers } = await bff.signUp();
+    const verano = await createCollection(user, "Verano");
+    const clasicos = await createCollection(user, "Clásicos");
+    const rayuela = await addBook(user, "Rayuela");
+    const ficciones = await addBook(user, "Ficciones");
 
     await request("PUT", headers, verano.id, rayuela.id);
     await request("PUT", headers, clasicos.id, rayuela.id);
@@ -84,10 +76,10 @@ describe("PUT /api/collections/:id/books/:bookId", () => {
   it("responds 404 for another user's collection or book", async () => {
     const alice = await bff.signUp();
     const bob = await bff.signUp();
-    const alicesCollection = await createCollection(alice.headers, "De Alice");
-    const alicesBook = await addBook(alice.headers, "De Alice");
-    const bobsCollection = await createCollection(bob.headers, "De Bob");
-    const bobsBook = await addBook(bob.headers, "De Bob");
+    const alicesCollection = await createCollection(alice.user, "De Alice");
+    const alicesBook = await addBook(alice.user, "De Alice");
+    const bobsCollection = await createCollection(bob.user, "De Bob");
+    const bobsBook = await addBook(bob.user, "De Bob");
 
     expect((await request("PUT", bob.headers, alicesCollection.id, bobsBook.id)).status).toBe(404);
     expect((await request("PUT", bob.headers, bobsCollection.id, alicesBook.id)).status).toBe(404);
@@ -103,10 +95,10 @@ describe("PUT /api/collections/:id/books/:bookId", () => {
 
 describe("DELETE /api/collections/:id/books/:bookId", () => {
   it("takes the book out of that collection only, keeping the book", async () => {
-    const { headers } = await bff.signUp();
-    const verano = await createCollection(headers, "Verano");
-    const clasicos = await createCollection(headers, "Clásicos");
-    const book = await addBook(headers, "Rayuela");
+    const { user, headers } = await bff.signUp();
+    const verano = await createCollection(user, "Verano");
+    const clasicos = await createCollection(user, "Clásicos");
+    const book = await addBook(user, "Rayuela");
     await request("PUT", headers, verano.id, book.id);
     await request("PUT", headers, clasicos.id, book.id);
 
@@ -120,8 +112,8 @@ describe("DELETE /api/collections/:id/books/:bookId", () => {
   it("responds 404 for another user's collection or book", async () => {
     const alice = await bff.signUp();
     const bob = await bff.signUp();
-    const collection = await createCollection(alice.headers, "De Alice");
-    const book = await addBook(alice.headers, "De Alice");
+    const collection = await createCollection(alice.user, "De Alice");
+    const book = await addBook(alice.user, "De Alice");
     await request("PUT", alice.headers, collection.id, book.id);
 
     expect((await request("DELETE", bob.headers, collection.id, book.id)).status).toBe(404);
@@ -131,14 +123,12 @@ describe("DELETE /api/collections/:id/books/:bookId", () => {
 
 describe("deleting a book", () => {
   it("takes it out of its collections", async () => {
-    const { headers } = await bff.signUp();
-    const collection = await createCollection(headers, "Verano");
-    const book = await addBook(headers, "Rayuela");
+    const { user, headers } = await bff.signUp();
+    const collection = await createCollection(user, "Verano");
+    const book = await addBook(user, "Rayuela");
     await request("PUT", headers, collection.id, book.id);
 
-    await removeBookRequest(new Request(`http://localhost/api/books/${book.id}`, { method: "DELETE", headers }), {
-      params: Promise.resolve({ id: book.id }),
-    });
+    await removeBook(jsonRequest("DELETE", `/api/books/${book.id}`, { headers }), routeContext({ id: book.id }));
 
     expect((await collectionsOf(headers))["Verano"]).toMatchObject({ bookCount: 0, bookIds: [] });
   });

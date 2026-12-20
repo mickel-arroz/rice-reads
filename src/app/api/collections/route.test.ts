@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
 import { GET, POST } from "./route";
 
@@ -10,14 +10,11 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-const url = "http://localhost/api/collections";
-
-function createCollection(headers: Headers, body: unknown) {
-  return POST(new Request(url, { method: "POST", headers, body: JSON.stringify(body) }));
-}
+const createCollection = (headers: Headers, json: unknown) =>
+  POST(jsonRequest("POST", "/api/collections", { headers, json }), routeContext());
 
 async function listCollections(headers: Headers) {
-  const response = await GET(new Request(url, { headers }));
+  const response = await GET(jsonRequest("GET", "/api/collections", { headers }), routeContext());
   expect(response.status).toBe(200);
   return (await response.json()).collections;
 }
@@ -76,9 +73,9 @@ describe("GET /api/collections", () => {
   it("lists only the user's collections, by name", async () => {
     const alice = await bff.signUp();
     const bob = await bff.signUp();
-    await createCollection(alice.headers, { name: "Verano" });
-    await createCollection(alice.headers, { name: "clásicos" });
-    await createCollection(bob.headers, { name: "De Bob" });
+    await bff.collections.createCollection(alice.user.id, { name: "Verano" });
+    await bff.collections.createCollection(alice.user.id, { name: "clásicos" });
+    await bff.collections.createCollection(bob.user.id, { name: "De Bob" });
 
     const collections = await listCollections(alice.headers);
 
@@ -86,6 +83,6 @@ describe("GET /api/collections", () => {
   });
 
   it("responds 401 without a session", async () => {
-    expect((await GET(new Request(url))).status).toBe(401);
+    expect((await GET(jsonRequest("GET", "/api/collections"), routeContext())).status).toBe(401);
   });
 });

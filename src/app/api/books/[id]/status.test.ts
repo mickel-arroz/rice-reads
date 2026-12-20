@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
 import { POST } from "../route";
 import { GET, PATCH } from "./route";
@@ -15,18 +15,10 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-const url = (id: string) => `http://localhost/api/books/${id}`;
-const context = (id: string) => ({ params: Promise.resolve({ id }) });
+const path = (id: string) => `/api/books/${id}`;
 
-function postBook(body: object) {
-  return POST(
-    new Request("http://localhost/api/books", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ title: "Rayuela", author: "Julio Cortázar", ...body }),
-    }),
-  );
-}
+const postBook = (body: object) =>
+  POST(jsonRequest("POST", "/api/books", { headers, json: { title: "Rayuela", author: "Julio Cortázar", ...body } }), routeContext());
 
 async function addBook(body: object = {}) {
   const response = await postBook(body);
@@ -34,13 +26,10 @@ async function addBook(body: object = {}) {
   return response.json();
 }
 
-function patchBook(id: string, body: unknown) {
-  return PATCH(new Request(url(id), { method: "PATCH", headers, body: JSON.stringify(body) }), context(id));
-}
+const patchBook = (id: string, json: unknown) =>
+  PATCH(jsonRequest("PATCH", path(id), { headers, json }), routeContext({ id }));
 
-async function getBook(id: string) {
-  return (await GET(new Request(url(id), { headers }), context(id))).json();
-}
+const getBook = async (id: string) => (await GET(jsonRequest("GET", path(id), { headers }), routeContext({ id }))).json();
 
 async function expectInvalidStatus(response: Response) {
   expect(response.status).toBe(400);

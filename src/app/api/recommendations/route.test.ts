@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
 import { createMockRecommendationProvider } from "@/server/recommendations/mock";
 import {
@@ -35,23 +35,15 @@ afterEach(() => {
 });
 afterAll(() => bff.close());
 
-async function addBook(headers: Headers, book: object) {
-  const response = await addBookRoute(
-    new Request("http://localhost/api/books", { method: "POST", headers, body: JSON.stringify(book) }),
-  );
-  expect(response.status).toBe(201);
-  return response.json();
-}
-
 function recommend(headers: Headers, language = "es") {
   const withLanguage = new Headers(headers);
   withLanguage.set("accept-language", language);
-  return POST(new Request("http://localhost/api/recommendations", { method: "POST", headers: withLanguage }));
+  return POST(jsonRequest("POST", "/api/recommendations", { headers: withLanguage }), routeContext());
 }
 
 async function readerWithHistory() {
   const session = await bff.signUp();
-  await addBook(session.headers, {
+  await bff.addBook(session.user, {
     title: "Cien años de soledad",
     author: "Gabriel García Márquez",
     categories: ["F"],
@@ -81,12 +73,12 @@ describe("POST /api/recommendations", () => {
   });
 
   it("asks the provider with the read books only, every title of the library and the app's language", async () => {
-    const { headers } = await readerWithHistory();
-    await addBook(headers, { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading" });
-    await addBook(headers, { title: "Ficciones", author: "Jorge Luis Borges", readingStatus: "read", ownership: "lent", loan: { to: "Ana" } });
-    await addBook(headers, { title: "Pedro Páramo", author: "Juan Rulfo", ownership: "wanted" });
-    const { headers: someoneElse } = await bff.signUp();
-    await addBook(someoneElse, { title: "Dune", author: "Frank Herbert", readingStatus: "read" });
+    const { user, headers } = await readerWithHistory();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading" });
+    await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges", readingStatus: "read", ownership: "lent", loan: { to: "Ana" } });
+    await bff.addBook(user, { title: "Pedro Páramo", author: "Juan Rulfo", ownership: "wanted" });
+    const someoneElse = await bff.signUp();
+    await bff.addBook(someoneElse.user, { title: "Dune", author: "Frank Herbert", readingStatus: "read" });
 
     await recommend(headers, "en-US,en;q=0.9");
 
@@ -115,8 +107,8 @@ describe("POST /api/recommendations", () => {
   });
 
   it("never returns a book already in the library, even if the AI suggests it", async () => {
-    const { headers } = await readerWithHistory();
-    await addBook(headers, { title: "Rayuela", author: "Julio Cortázar", ownership: "wanted" });
+    const { user, headers } = await readerWithHistory();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar", ownership: "wanted" });
     const suggestion = (title: string): Recommendation => ({
       title,
       author: "Someone",
@@ -132,8 +124,8 @@ describe("POST /api/recommendations", () => {
   });
 
   it("explains that it needs read books when the reading history is empty", async () => {
-    const { headers } = await bff.signUp();
-    await addBook(headers, { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading" });
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading" });
 
     const response = await recommend(headers);
 
@@ -174,13 +166,21 @@ describe("POST /api/recommendations", () => {
     const { headers } = await readerWithHistory();
     const [first] = (await (await recommend(headers)).json()).recommendations as Recommendation[];
 
-    const book = await addBook(headers, {
-      title: first.title,
-      author: first.author,
-      categories: first.categories,
-      description: first.synopsis,
-      ownership: "wanted",
-    });
+    const added = await addBookRoute(
+      jsonRequest("POST", "/api/books", {
+        headers,
+        json: {
+          title: first.title,
+          author: first.author,
+          categories: first.categories,
+          description: first.synopsis,
+          ownership: "wanted",
+        },
+      }),
+      routeContext(),
+    );
+    expect(added.status).toBe(201);
+    const book = await added.json();
 
     expect(book).toMatchObject({
       title: first.title,
@@ -195,7 +195,7 @@ describe("POST /api/recommendations", () => {
   });
 
   it("requires a session", async () => {
-    const response = await POST(new Request("http://localhost/api/recommendations", { method: "POST" }));
+    const response = await POST(jsonRequest("POST", "/api/recommendations"), routeContext());
 
     expect(response.status).toBe(401);
   });

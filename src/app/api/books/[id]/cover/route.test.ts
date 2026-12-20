@@ -4,9 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { MemoryCoverStorage } from "@/server/covers/cover-storage";
 import type { Book } from "@/shared/books";
 import { coverLimits } from "@/shared/covers";
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
-import { POST } from "../../route";
 import { DELETE as deleteBookRoute, GET as getBookRoute } from "../route";
 import { DELETE, PUT } from "./route";
 
@@ -18,22 +17,10 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-const context = (id: string) => ({ params: Promise.resolve({ id }) });
-const coverUrl = (id: string) => `http://localhost/api/books/${id}/cover`;
-
-async function addBook(headers: Headers): Promise<Book> {
-  const response = await POST(
-    new Request("http://localhost/api/books", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({ title: "Rayuela", author: "Julio Cortázar" }),
-    }),
-  );
-  return response.json();
-}
+const coverPath = (id: string) => `/api/books/${id}/cover`;
 
 async function getBook(headers: Headers, id: string): Promise<Book> {
-  return (await getBookRoute(new Request(`http://localhost/api/books/${id}`, { headers }), context(id))).json();
+  return (await getBookRoute(jsonRequest("GET", `/api/books/${id}`, { headers }), routeContext({ id }))).json();
 }
 
 function photo(width = 1200, height = 1800) {
@@ -44,11 +31,11 @@ function putCover(headers: Headers, id: string, file: Blob | string | null, file
   const form = new FormData();
   if (file instanceof Blob) form.set("cover", file, filename);
   else if (file !== null) form.set("cover", file);
-  return PUT(new Request(coverUrl(id), { method: "PUT", headers, body: form }), context(id));
+  return PUT(new Request(new URL(coverPath(id), "http://localhost"), { method: "PUT", headers, body: form }), routeContext({ id }));
 }
 
 function deleteCover(headers: Headers, id: string) {
-  return DELETE(new Request(coverUrl(id), { method: "DELETE", headers }), context(id));
+  return DELETE(jsonRequest("DELETE", coverPath(id), { headers }), routeContext({ id }));
 }
 
 /** The stored image behind a cover URL of the in-memory storage. */
@@ -58,8 +45,8 @@ function storedImage(url: string | null) {
 
 describe("PUT /api/books/:id/cover", () => {
   it("stores the image as a normalized WebP and returns the book with its cover URL", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const response = await putCover(headers, book.id, new Blob([await photo()], { type: "image/jpeg" }));
 
@@ -72,8 +59,8 @@ describe("PUT /api/books/:id/cover", () => {
   });
 
   it("judges the file by its content, not its name or type", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const disguised = new Blob(["just some text"], { type: "image/jpeg" });
     const response = await putCover(headers, book.id, disguised, "photo.jpg");
@@ -84,8 +71,8 @@ describe("PUT /api/books/:id/cover", () => {
   });
 
   it("refuses a file over 4 MB with 413", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const response = await putCover(headers, book.id, new Blob([new Uint8Array(coverLimits.maxBytes + 1)]));
 
@@ -97,27 +84,27 @@ describe("PUT /api/books/:id/cover", () => {
     ["no file", null],
     ["a text field instead of a file", "cover.jpg"],
   ])("answers 400 for %s", async (_case, file) => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     expect((await putCover(headers, book.id, file)).status).toBe(400);
   });
 
   it("answers 400 for a body that isn't multipart", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const response = await PUT(
-      new Request(coverUrl(book.id), { method: "PUT", headers, body: JSON.stringify({ cover: "x" }) }),
-      context(book.id),
+      jsonRequest("PUT", coverPath(book.id), { headers, json: { cover: "x" } }),
+      routeContext({ id: book.id }),
     );
 
     expect(response.status).toBe(400);
   });
 
   it("deletes the previous image when the cover is replaced", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
     const first: Book = await (await putCover(headers, book.id, new Blob([await photo()]))).json();
 
     const second: Book = await (await putCover(headers, book.id, new Blob([await photo(400, 600)]))).json();
@@ -130,7 +117,7 @@ describe("PUT /api/books/:id/cover", () => {
   it("answers 404 for another user's book and leaves it untouched", async () => {
     const owner = await bff.signUp();
     const intruder = await bff.signUp();
-    const book = await addBook(owner.headers);
+    const book = await bff.addBook(owner.user);
 
     expect((await putCover(intruder.headers, book.id, new Blob([await photo()]))).status).toBe(404);
     expect((await putCover(intruder.headers, "not-a-uuid", new Blob([await photo()]))).status).toBe(404);
@@ -144,8 +131,8 @@ describe("PUT /api/books/:id/cover", () => {
 
 describe("DELETE /api/books/:id/cover", () => {
   it("removes the cover and its image", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
     const withCover: Book = await (await putCover(headers, book.id, new Blob([await photo()]))).json();
 
     const response = await deleteCover(headers, book.id);
@@ -157,8 +144,8 @@ describe("DELETE /api/books/:id/cover", () => {
   });
 
   it("is a no-op for a book without a cover", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const response = await deleteCover(headers, book.id);
 
@@ -169,7 +156,7 @@ describe("DELETE /api/books/:id/cover", () => {
   it("answers 404 for another user's book and keeps its cover", async () => {
     const owner = await bff.signUp();
     const intruder = await bff.signUp();
-    const book = await addBook(owner.headers);
+    const book = await bff.addBook(owner.user);
     const withCover: Book = await (await putCover(owner.headers, book.id, new Blob([await photo()]))).json();
 
     expect((await deleteCover(intruder.headers, book.id)).status).toBe(404);
@@ -179,11 +166,11 @@ describe("DELETE /api/books/:id/cover", () => {
 
 describe("deleting a book", () => {
   it("also deletes its cover image", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
     const withCover: Book = await (await putCover(headers, book.id, new Blob([await photo()]))).json();
 
-    await deleteBookRoute(new Request(`http://localhost/api/books/${book.id}`, { method: "DELETE", headers }), context(book.id));
+    await deleteBookRoute(jsonRequest("DELETE", `/api/books/${book.id}`, { headers }), routeContext({ id: book.id }));
 
     expect(storedImage(withCover.coverUrl)).toBeUndefined();
   });

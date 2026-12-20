@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { startTestBff, type TestBff } from "@test/bff";
+import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
-import { POST } from "../route";
 import { DELETE, GET, PATCH } from "./route";
 
 let bff: TestBff;
@@ -11,35 +10,20 @@ beforeAll(async () => {
 });
 afterAll(() => bff.close());
 
-const url = (id: string) => `http://localhost/api/books/${id}`;
-const context = (id: string) => ({ params: Promise.resolve({ id }) });
+const path = (id: string) => `/api/books/${id}`;
 
-async function addBook(headers: Headers, body: object = { title: "Ficciones", author: "Jorge Luis Borges" }) {
-  const response = await POST(
-    new Request("http://localhost/api/books", { method: "POST", headers, body: JSON.stringify(body) }),
-  );
-  return response.json();
-}
+const getBook = (headers: Headers, id: string) => GET(jsonRequest("GET", path(id), { headers }), routeContext({ id }));
 
-function getBook(headers: Headers, id: string) {
-  return GET(new Request(url(id), { headers }), context(id));
-}
+const patchBook = (headers: Headers, id: string, json: unknown) =>
+  PATCH(jsonRequest("PATCH", path(id), { headers, json }), routeContext({ id }));
 
-function patchBook(headers: Headers, id: string, body: unknown) {
-  return PATCH(
-    new Request(url(id), { method: "PATCH", headers, body: JSON.stringify(body) }),
-    context(id),
-  );
-}
-
-function deleteBook(headers: Headers, id: string) {
-  return DELETE(new Request(url(id), { method: "DELETE", headers }), context(id));
-}
+const deleteBook = (headers: Headers, id: string) =>
+  DELETE(jsonRequest("DELETE", path(id), { headers }), routeContext({ id }));
 
 describe("GET /api/books/:id", () => {
   it("returns one of the user's books", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers, { title: "Ficciones", author: "Borges", categories: ["F"] });
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user, { title: "Ficciones", author: "Borges", categories: ["F"] });
 
     const response = await getBook(headers, book.id);
 
@@ -65,8 +49,8 @@ describe("GET /api/books/:id", () => {
 
 describe("PATCH /api/books/:id", () => {
   it("changes only the fields sent", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers, {
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user, {
       title: "Ficcione",
       author: "Borges",
       description: "Cuentos.",
@@ -89,8 +73,8 @@ describe("PATCH /api/books/:id", () => {
   });
 
   it("replaces the categories and clears the description", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers, { title: "T", author: "A", description: "D", categories: ["F", "D"] });
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user, { title: "T", author: "A", description: "D", categories: ["F", "D"] });
 
     const response = await patchBook(headers, book.id, { description: "", categories: ["X"] });
 
@@ -102,8 +86,8 @@ describe("PATCH /api/books/:id", () => {
     ["a blank author", { author: "" }],
     ["an unknown category code", { categories: ["Q", "nope"] }],
   ])("rejects %s with 400 and leaves the book as it was", async (_case, changes) => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const response = await patchBook(headers, book.id, changes);
 
@@ -120,8 +104,8 @@ describe("PATCH /api/books/:id", () => {
 
 describe("DELETE /api/books/:id", () => {
   it("removes the book from the library", async () => {
-    const { headers } = await bff.signUp();
-    const book = await addBook(headers);
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
 
     const response = await deleteBook(headers, book.id);
 
@@ -135,7 +119,7 @@ describe("another user's book", () => {
   it("looks like it doesn't exist: 404 to read, edit or delete, and it stays untouched", async () => {
     const owner = await bff.signUp();
     const intruder = await bff.signUp();
-    const book = await addBook(owner.headers);
+    const book = await bff.addBook(owner.user);
 
     expect((await getBook(intruder.headers, book.id)).status).toBe(404);
     expect((await patchBook(intruder.headers, book.id, { title: "Mío" })).status).toBe(404);

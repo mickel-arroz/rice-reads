@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray, like, sql, type SQL } from "drizzle-orm";
 
+import { toCoverImage, type CoverImageFailure } from "@/server/covers/cover-image";
 import { deleteCoverQuietly, type CoverStorage } from "@/server/covers/cover-storage";
 import type { Db } from "@/server/db/client";
 import { bookCategories, books, collectionBooks } from "@/server/db/schema";
@@ -9,50 +10,45 @@ import {
   applyStatusChange,
   initialStatus,
   type BookStatus,
-  type StatusChange,
   type StatusViolation,
 } from "@/shared/book-status";
 import type { BookFilters, BookSort } from "@/shared/book-filters";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
 import type { CategoryCode } from "@/shared/categories";
+import { failure, success, type Outcome } from "@/shared/outcome";
 import { compareText, normalizeText } from "@/shared/text";
 
+import { ownBook } from "./scope";
 import { searchText } from "./search-text";
 
-/**
- * Thrown by `addBook` and `updateBook` when the reading status, ownership and
- * loan asked for break a domain rule (see `applyStatusChange`).
- */
-export class BookStatusError extends Error {
-  constructor(readonly violation: StatusViolation) {
-    super(`Invalid book status: ${violation}`);
-    this.name = "BookStatusError";
-  }
-}
+/** A book the user doesn't have (or that is someone else's). */
+export type NotFound = "not-found";
 
 /**
- * A user's library (their books). Every operation is scoped to the session
- * user's id: a book of another user behaves exactly like one that doesn't exist.
+ * A user's library (their books and their Portadas). Every operation is scoped
+ * to the session user's id: a book of another user is `not-found`, exactly
+ * like one that doesn't exist. Failures are values (`Outcome`), never thrown.
  */
 export type Library = {
-  /** Throws `BookStatusError` if its status breaks a rule. */
-  addBook(userId: string, book: NewBook): Promise<Book>;
-  /** The book, or null if the user has no book with that id. */
-  getBook(userId: string, bookId: string): Promise<Book | null>;
-  /**
-   * Applies `changes` and returns the updated book, or null if the user has no
-   * such book. Throws `BookStatusError` if the resulting status breaks a rule.
-   */
-  updateBook(userId: string, bookId: string, changes: BookChanges): Promise<Book | null>;
-  /** Whether the book existed (and is now gone, with its Portada). */
-  removeBook(userId: string, bookId: string): Promise<boolean>;
+  /** The new book, or the status rule it breaks (see `applyStatusChange`). */
+  addBook(userId: string, book: NewBook): Promise<Outcome<Book, StatusViolation>>;
+  getBook(userId: string, bookId: string): Promise<Outcome<Book, NotFound>>;
+  /** Applies `changes` and returns the updated book, or the status rule they break. */
+  updateBook(userId: string, bookId: string, changes: BookChanges): Promise<Outcome<Book, NotFound | StatusViolation>>;
+  /** Deletes the book and its Portada. */
+  removeBook(userId: string, bookId: string): Promise<Outcome<null, NotFound>>;
   /**
    * The user's books that match every filter, in the asked order (newest
    * first by default). See `book-filters.ts` for what each filter means.
    */
   listBooks(userId: string, filters?: BookFilters): Promise<Book[]>;
-  /** The user's lent books, the longest out first. */
-  listLoans(userId: string): Promise<Book[]>;
+  /**
+   * Converts `upload` to a Portada (ADR 0003) and makes it the book's,
+   * deleting the previous image. Returns the updated book.
+   */
+  setCover(userId: string, bookId: string, upload: Uint8Array): Promise<Outcome<Book, NotFound | CoverImageFailure>>;
+  /** Leaves the book without a Portada and returns it. */
+  removeCover(userId: string, bookId: string): Promise<Outcome<Book, NotFound>>;
 };
 
 type BookRow = typeof books.$inferSelect;
@@ -66,36 +62,39 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
       .from(bookCategories)
       .where(inArray(bookCategories.bookId, bookIds))
       .orderBy(asc(bookCategories.code));
-    for (const { bookId, code } of rows) byBook.get(bookId)?.push(code as CategoryCode);
+    for (const { bookId, code } of rows) byBook.get(bookId)?.push(code);
     return byBook;
   }
 
+  const coverUrlOf = (row: BookRow) => (row.coverKey ? coverStorage.urlOf(row.coverKey) : null);
+
   async function withCategories(rows: BookRow[]): Promise<Book[]> {
     const categories = await categoriesOf(rows.map((row) => row.id));
-    return rows.map((row) =>
-      toBook(row, categories.get(row.id) ?? [], row.coverKey ? coverStorage.urlOf(row.coverKey) : null),
-    );
+    return rows.map((row) => toBook(row, categories.get(row.id) ?? [], coverUrlOf(row)));
   }
 
-  async function findRow(userId: string, bookId: string): Promise<BookRow | undefined> {
-    if (!isUuid(bookId)) return undefined;
-    const [row] = await db
-      .select()
-      .from(books)
-      .where(and(eq(books.id, bookId), eq(books.userId, userId)));
-    return row;
-  }
-
-  async function getBook(userId: string, bookId: string): Promise<Book | null> {
-    const row = await findRow(userId, bookId);
-    if (!row) return null;
+  async function oneBook(row: BookRow): Promise<Book> {
     const [book] = await withCategories([row]);
     return book;
   }
 
+  async function findRow(userId: string, bookId: string): Promise<BookRow | undefined> {
+    const scope = ownBook(userId, bookId);
+    if (!scope) return undefined;
+    const [row] = await db.select().from(books).where(scope);
+    return row;
+  }
+
+  /** Points the book at the image `key` and returns the updated row (undefined if it vanished meanwhile). */
+  async function setCoverKey(scope: SQL, key: string | null): Promise<BookRow | undefined> {
+    const [row] = await db.update(books).set({ coverKey: key, updatedAt: new Date() }).where(scope).returning();
+    return row;
+  }
+
   return {
     async addBook(userId, { title, author, description, categories = [], ...change }) {
-      const status = statusColumns(nextStatus(initialStatus, change));
+      const status = applyStatusChange(initialStatus, change, todayUtc());
+      if (!status.ok) return failure(status.violation);
       const row = await db.transaction(async (tx) => {
         const [inserted] = await tx
           .insert(books)
@@ -105,7 +104,7 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
             author,
             description: description ?? null,
             searchText: searchText(title, author),
-            ...status,
+            ...statusColumns(status.status),
           })
           .returning();
         if (categories.length > 0) {
@@ -113,42 +112,55 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
         }
         return inserted;
       });
-      const [book] = await withCategories([row]);
-      return book;
+      return success(toBook(row, categories.toSorted(), null));
     },
 
-    getBook,
+    async getBook(userId, bookId) {
+      const row = await findRow(userId, bookId);
+      return row ? success(await oneBook(row)) : failure("not-found");
+    },
 
     async updateBook(userId, bookId, { categories, readingStatus, ownership, loan, ...fields }) {
-      const current = await findRow(userId, bookId);
-      if (!current) return null;
-      const status = statusColumns(nextStatus(toStatus(current), { readingStatus, ownership, loan }));
-      await db.transaction(async (tx) => {
+      const scope = ownBook(userId, bookId);
+      if (!scope) return failure("not-found");
+      // Read, decide and write in one transaction, the row locked: two tabs
+      // changing the status at once can't compute from a stale snapshot.
+      return db.transaction(async (tx): Promise<Outcome<Book, NotFound | StatusViolation>> => {
+        const [current] = await tx.select().from(books).where(scope).for("update");
+        if (!current) return failure("not-found");
+        const status = applyStatusChange(toStatus(current), { readingStatus, ownership, loan }, todayUtc());
+        if (!status.ok) return failure(status.violation);
+
         const title = fields.title ?? current.title;
         const author = fields.author ?? current.author;
-        await tx
+        const [updated] = await tx
           .update(books)
-          .set({ ...fields, ...status, searchText: searchText(title, author), updatedAt: new Date() })
-          .where(eq(books.id, current.id));
+          .set({ ...fields, ...statusColumns(status.status), searchText: searchText(title, author), updatedAt: new Date() })
+          .where(eq(books.id, current.id))
+          .returning();
         if (categories) {
           await tx.delete(bookCategories).where(eq(bookCategories.bookId, current.id));
           if (categories.length > 0) {
             await tx.insert(bookCategories).values(categories.map((code) => ({ bookId: current.id, code })));
           }
+          return success(toBook(updated, categories.toSorted(), coverUrlOf(updated)));
         }
+        const kept = await tx
+          .select({ code: bookCategories.code })
+          .from(bookCategories)
+          .where(eq(bookCategories.bookId, current.id))
+          .orderBy(asc(bookCategories.code));
+        return success(toBook(updated, kept.map(({ code }) => code), coverUrlOf(updated)));
       });
-      return getBook(userId, bookId);
     },
 
     async removeBook(userId, bookId) {
-      if (!isUuid(bookId)) return false;
-      const deleted = await db
-        .delete(books)
-        .where(and(eq(books.id, bookId), eq(books.userId, userId)))
-        .returning({ coverKey: books.coverKey });
-      const coverKey = deleted[0]?.coverKey;
-      if (coverKey) await deleteCoverQuietly(coverStorage, coverKey);
-      return deleted.length > 0;
+      const scope = ownBook(userId, bookId);
+      if (!scope) return failure("not-found");
+      const [deleted] = await db.delete(books).where(scope).returning({ coverKey: books.coverKey });
+      if (!deleted) return failure("not-found");
+      if (deleted.coverKey) await deleteCoverQuietly(coverStorage, deleted.coverKey);
+      return success(null);
     },
 
     async listBooks(userId, filters = {}) {
@@ -156,25 +168,45 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
         .select()
         .from(books)
         .where(and(eq(books.userId, userId), ...filterConditions(filters)))
-        .orderBy(desc(books.createdAt), desc(books.id));
-      return withCategories(sortRows(rows, filters.sort));
+        .orderBy(...orderOf(filters.sort));
+      return withCategories(sortRows(withAuthor(rows, filters.author), filters.sort));
     },
 
-    async listLoans(userId) {
-      const rows = await db
-        .select()
-        .from(books)
-        .where(and(eq(books.userId, userId), eq(books.ownership, "lent")))
-        .orderBy(asc(books.lentSince), asc(books.createdAt), asc(books.id));
-      return withCategories(rows);
+    async setCover(userId, bookId, upload) {
+      const scope = ownBook(userId, bookId);
+      const current = scope && (await db.select({ coverKey: books.coverKey }).from(books).where(scope))[0];
+      if (!scope || !current) return failure("not-found");
+      const image = await toCoverImage(upload);
+      if (!image.ok) return image;
+
+      // A new key per upload keeps every stored image immutable (cacheable forever).
+      const key = `${bookId}/${crypto.randomUUID()}.webp`;
+      await coverStorage.put(key, image.value);
+      const updated = await setCoverKey(scope, key);
+      if (!updated) {
+        await deleteCoverQuietly(coverStorage, key);
+        return failure("not-found");
+      }
+      if (current.coverKey) await deleteCoverQuietly(coverStorage, current.coverKey);
+      return success(await oneBook(updated));
+    },
+
+    async removeCover(userId, bookId) {
+      const scope = ownBook(userId, bookId);
+      const current = scope && (await db.select().from(books).where(scope))[0];
+      if (!scope || !current) return failure("not-found");
+      if (!current.coverKey) return success(await oneBook(current));
+      const updated = await setCoverKey(scope, null);
+      if (!updated) return failure("not-found");
+      await deleteCoverQuietly(coverStorage, current.coverKey);
+      return success(await oneBook(updated));
     },
   };
 }
 
-/** The SQL conditions of `filters` (all must hold). */
-function filterConditions({ q, readingStatuses, ownerships, categories, collections, author }: BookFilters): SQL[] {
+/** The SQL conditions of `filters` (all must hold). The author is matched in `withAuthor`. */
+function filterConditions({ q, readingStatuses, ownerships, categories, collections }: BookFilters): SQL[] {
   const conditions: SQL[] = [];
-  if (author) conditions.push(eq(books.author, author));
   if (readingStatuses) conditions.push(inArray(books.readingStatus, readingStatuses));
   if (ownerships) conditions.push(inArray(books.ownership, ownerships));
   if (categories) {
@@ -195,10 +227,28 @@ function filterConditions({ q, readingStatuses, ownerships, categories, collecti
   return conditions;
 }
 
+/**
+ * The rows by `author`, ignoring case and accents ("garcia marquez" finds
+ * "García Márquez"). Compared here, like the sorting, because Postgres can't
+ * drop accents without an extension (and its collation depends on how the
+ * database was created).
+ */
+function withAuthor(rows: BookRow[], author: string | undefined): BookRow[] {
+  if (!author) return rows;
+  const wanted = normalizeText(author);
+  return rows.filter((row) => normalizeText(row.author) === wanted);
+}
 
-/** Rows (newest first) in the asked order; ties keep the newest first. */
+/** The SQL order of a sort; title and author are re-sorted in `sortRows`. */
+function orderOf(sort: BookSort = "newest") {
+  // The loans: the longest out first.
+  if (sort === "lent") return [asc(books.lentSince), asc(books.createdAt), asc(books.id)];
+  return [desc(books.createdAt), desc(books.id)];
+}
+
+/** Rows in the asked order, compared like a reader expects; ties keep the SQL order (newest first). */
 function sortRows(rows: BookRow[], sort: BookSort = "newest"): BookRow[] {
-  if (sort === "newest") return rows;
+  if (sort !== "title" && sort !== "author") return rows;
   const byTitle = (a: BookRow, b: BookRow) => compareText(a.title, b.title);
   const byAuthor = (a: BookRow, b: BookRow) => compareText(a.author, b.author) || byTitle(a, b);
   return rows.toSorted(sort === "title" ? byTitle : byAuthor);
@@ -207,13 +257,6 @@ function sortRows(rows: BookRow[], sort: BookSort = "newest"): BookRow[] {
 /** `text` with LIKE's wildcards escaped, so it matches literally. */
 function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
-}
-
-/** The status after `change`, or a `BookStatusError` naming the rule it breaks. */
-function nextStatus(current: BookStatus, change: StatusChange): BookStatus {
-  const result = applyStatusChange(current, change, todayUtc());
-  if (!result.ok) throw new BookStatusError(result.violation);
-  return result.status;
 }
 
 /** Today as `YYYY-MM-DD`, the default start of a loan. */
@@ -238,18 +281,9 @@ function toBook(row: BookRow, categories: CategoryCode[], coverUrl: string | nul
     author: row.author,
     description: row.description,
     categories,
-    readingStatus: row.readingStatus,
-    ownership: row.ownership,
-    loan: row.lentTo && row.lentSince ? { to: row.lentTo, since: row.lentSince } : null,
+    ...toStatus(row),
     coverUrl,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
-}
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Ids that aren't UUIDs can't match any book (and would make Postgres throw). */
-export function isUuid(value: string): boolean {
-  return uuidPattern.test(value);
 }

@@ -14,6 +14,9 @@ export default defineConfig({
     alias: { "server-only": serverOnlyStub },
   },
   test: {
+    // Many files open their own PGlite and apply every migration in `beforeAll`,
+    // in parallel: on a busy machine that outgrows Vitest's 10 s default.
+    hookTimeout: 30_000,
     projects: [
       {
         extends: true,

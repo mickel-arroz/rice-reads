@@ -10,11 +10,9 @@ import { apiError } from "./errors";
 export function withUser<Context = unknown>(
   handler: (request: Request, user: SessionUser, context: Context) => Promise<Response>,
 ) {
-  // Next.js always passes the context; it is optional so tests of static
-  // routes can call the handler with just a Request.
-  return async (request: Request, context?: Context): Promise<Response> => {
+  return async (request: Request, context: Context): Promise<Response> => {
     const user = await getSessionUser(request.headers);
     if (!user) return apiError(request, "UNAUTHORIZED");
-    return handler(request, user, context as Context);
+    return handler(request, user, context);
   };
 }
