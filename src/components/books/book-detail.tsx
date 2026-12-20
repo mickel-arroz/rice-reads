@@ -70,7 +70,7 @@ function BookFacts({ book }: { book: Book }) {
 
   return (
     <article className="flex flex-col gap-8 sm:flex-row sm:items-start sm:gap-10">
-      <CoverEditor book={book} className="w-40 shrink-0 self-center sm:w-56 sm:self-start" />
+      <CoverEditor book={book} className="w-full shrink-0 sm:w-56" />
       <div className="flex min-w-0 flex-1 flex-col gap-6">
         <header className="flex flex-col gap-2">
           <h1 className="font-heading text-[2.25rem] leading-[1.05] font-semibold tracking-[-0.025em] md:text-[3rem]">

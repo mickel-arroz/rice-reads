@@ -65,8 +65,9 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
 
   return (
     <section aria-label={book.coverUrl ? t("change") : t("add")} className={className}>
-      <div className="flex flex-col items-stretch gap-3">
-        <div className="flex flex-col">
+      <div className="flex flex-col items-center gap-3">
+        {/* On a phone the cover stays book-sized while its buttons use the full width. */}
+        <div className="flex w-40 flex-col sm:w-full">
           {preview ? (
             <BookCover book={{ title: book.title, coverUrl: preview.url }} alt={t("preview")} />
           ) : (
@@ -88,31 +89,31 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
         )}
 
         {preview ? (
-          <div className="flex flex-col gap-2">
-            <Button size="touch" disabled={busy} {...offlineProps} onClick={() => save(preview.file)}>
+          <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-1">
+            <Button size="touch" className="px-3" disabled={busy} {...offlineProps} onClick={() => save(preview.file)}>
               {replaceCover.isPending ? t("saving") : t("save")}
             </Button>
-            <Button variant="outline" size="touch" disabled={replaceCover.isPending} onClick={() => setPreview(null)}>
+            <Button variant="outline" size="touch" className="px-3" disabled={replaceCover.isPending} onClick={() => setPreview(null)}>
               {t("cancel")}
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-2">
-            <Button variant="outline" size="touch" disabled={busy} {...offlineProps} onClick={() => galleryInput.current?.click()}>
+          <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-1">
+            <Button variant="outline" size="touch" className="px-3" disabled={busy} {...offlineProps} onClick={() => galleryInput.current?.click()}>
               <ImageUp aria-hidden />
               {t("pick")}
             </Button>
-            <Button variant="outline" size="touch" disabled={busy} {...offlineProps} onClick={() => cameraInput.current?.click()}>
+            <Button variant="outline" size="touch" className="px-3" disabled={busy} {...offlineProps} onClick={() => cameraInput.current?.click()}>
               <Camera aria-hidden />
               {t("takePhoto")}
             </Button>
             {book.coverUrl && (
-              <Button variant="ghost" size="touch" disabled={busy} {...offlineProps} onClick={remove}>
+              <Button variant="ghost" size="touch" className="col-span-2 sm:col-span-1" disabled={busy} {...offlineProps} onClick={remove}>
                 <Trash2 aria-hidden />
                 {t("remove")}
               </Button>
             )}
-            <p className="text-center text-xs text-balance text-muted-foreground">{t("hint")}</p>
+            <p className="col-span-2 text-center text-xs text-balance text-muted-foreground sm:col-span-1">{t("hint")}</p>
           </div>
         )}
       </div>
