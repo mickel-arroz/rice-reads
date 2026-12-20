@@ -1,9 +1,6 @@
-import type es from "@/i18n/messages/es.json";
+import type { ApiErrorBody, ApiErrorCode } from "@/shared/api-errors";
 
 import { requestMessages } from "./messages";
-
-/** Every error the BFF can answer with. Its message lives under `ApiErrors` in the catalogs. */
-export type ApiErrorCode = keyof (typeof es)["ApiErrors"];
 
 const statusByCode = {
   INVALID_INPUT: 400,
@@ -17,9 +14,6 @@ const statusByCode = {
   UNSUPPORTED_IMAGE: 415,
   COLLECTION_NAME_TAKEN: 409,
 } as const satisfies Record<ApiErrorCode, number>;
-
-/** The body of every BFF error response. */
-export type ApiErrorBody = { error: { code: ApiErrorCode; message: string } };
 
 /**
  * The uniform error response: the HTTP status that matches `code`, and a body

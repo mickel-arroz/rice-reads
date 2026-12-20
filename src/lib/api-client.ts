@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from "@/app/api/_lib/errors";
+import type { ApiErrorBody } from "@/shared/api-errors";
 
 /** A failed BFF call: its HTTP status and the BFF's error `code` (if it sent one). */
 export class ApiError extends Error {

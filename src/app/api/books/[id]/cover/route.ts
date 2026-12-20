@@ -1,8 +1,9 @@
-import { apiError, type ApiErrorCode } from "@/app/api/_lib/errors";
+import { apiError } from "@/app/api/_lib/errors";
 import { withUser } from "@/app/api/_lib/with-user";
 import type { CoverChange } from "@/server/library/book-covers";
 import { getRuntime } from "@/server/runtime";
 import type { Book } from "@/shared/books";
+import type { ApiErrorCode } from "@/shared/api-errors";
 import { coverLimits } from "@/shared/covers";
 
 type Context = RouteContext<"/api/books/[id]/cover">;

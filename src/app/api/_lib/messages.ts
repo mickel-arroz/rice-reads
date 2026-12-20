@@ -1,8 +1,10 @@
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "@/i18n/locale";
 import en from "@/i18n/messages/en.json";
 import es from "@/i18n/messages/es.json";
+import type { ApiErrorCode } from "@/shared/api-errors";
 
-const catalogs = { es, en };
+// Both catalogs carry a message for every API error code (a missing one fails typecheck).
+const catalogs = { es, en } satisfies Record<Locale, { ApiErrors: Record<ApiErrorCode, string> }>;
 
 /**
  * The message catalog in the request's language: the `NEXT_LOCALE` cookie,
