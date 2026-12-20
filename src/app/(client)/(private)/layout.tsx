@@ -1,3 +1,4 @@
+import { MutationToasts } from "@/components/query/mutation-toasts";
 import { QueryProvider } from "@/components/query/query-provider";
 import { requireUser } from "@/lib/current-user";
 
@@ -13,5 +14,10 @@ export const instant = false;
  */
 export default async function PrivateLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  return <QueryProvider userId={user.id}>{children}</QueryProvider>;
+  return (
+    <QueryProvider userId={user.id}>
+      <MutationToasts />
+      {children}
+    </QueryProvider>
+  );
 }

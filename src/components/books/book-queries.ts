@@ -1,7 +1,7 @@
-import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient, type MutationMeta } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api-client";
-import { bookFiltersToSearchParams, readBookFilters, type BookFilters } from "@/shared/book-filters";
+import { bookFiltersToSearchParams, type BookFilters } from "@/shared/book-filters";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
 
 /**
@@ -11,34 +11,20 @@ import type { Book, BookChanges, NewBook } from "@/shared/books";
 export const bookKeys = {
   all: ["books"] as const,
   lists: () => [...bookKeys.all, "list"] as const,
-  /** The books that match `filters` (an object, so it never clashes with "loans"). */
-  list: (filters: BookFilters) => [...bookKeys.lists(), canonicalFilters(filters)] as const,
+  /**
+   * The books that match a filter query string (`bookFiltersToSearchParams`),
+   * already canonical: equal filters give the same string, so they share an entry.
+   */
+  list: (query: string) => [...bookKeys.lists(), query] as const,
   detail: (id: string) => [...bookKeys.all, "detail", id] as const,
-  /** A list too, so whatever invalidates the lists refreshes it. */
-  loans: () => [...bookKeys.lists(), "loans"] as const,
 };
 
 /** The user's books that match `filters` (all of them, newest first, by default). */
 export function booksQuery(filters: BookFilters = {}) {
   const query = bookFiltersToSearchParams(filters).toString();
   return queryOptions({
-    queryKey: bookKeys.list(filters),
+    queryKey: bookKeys.list(query),
     queryFn: async () => (await apiFetch<{ books: Book[] }>(query ? `/api/books?${query}` : "/api/books")).books,
-  });
-}
-
-/** `filters` without empty values or the default order, so equal filters share a cache entry. */
-function canonicalFilters(filters: BookFilters): BookFilters {
-  return Object.fromEntries(
-    Object.entries(readBookFilters(bookFiltersToSearchParams(filters))).filter(([, value]) => value !== undefined),
-  );
-}
-
-/** The user's lent books, the longest out first. */
-export function loansQuery() {
-  return queryOptions({
-    queryKey: bookKeys.loans(),
-    queryFn: async () => (await apiFetch<{ books: Book[] }>("/api/loans")).books,
   });
 }
 
@@ -50,23 +36,33 @@ export function bookQuery(id: string) {
   });
 }
 
-export function useAddBook() {
+const bookPath = (id: string) => `/api/books/${encodeURIComponent(id)}`;
+
+/**
+ * A change that answers with the saved book: the book's page shows it at once
+ * (`setQueryData`) and every list refetches. `toast` confirms it.
+ */
+function useBookWrite<Variables>(mutationFn: (variables: Variables) => Promise<Book>, toast: MutationMeta["toast"]) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (book: NewBook) => apiFetch<Book>("/api/books", { method: "POST", json: book }),
+    mutationFn,
     onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
-    meta: { invalidates: [bookKeys.lists()] },
+    meta: { invalidates: [bookKeys.lists()], toast },
   });
 }
 
+export function useAddBook() {
+  return useBookWrite(
+    (book: NewBook) => apiFetch<Book>("/api/books", { method: "POST", json: book }),
+    (book) => ((book as NewBook).ownership === "wanted" ? "wantedAdded" : "bookAdded"),
+  );
+}
+
 export function useUpdateBook(id: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (changes: BookChanges) =>
-      apiFetch<Book>(`/api/books/${encodeURIComponent(id)}`, { method: "PATCH", json: changes }),
-    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
-    meta: { invalidates: [bookKeys.lists()] },
-  });
+  return useBookWrite(
+    (changes: BookChanges) => apiFetch<Book>(bookPath(id), { method: "PATCH", json: changes }),
+    "bookSaved",
+  );
 }
 
 /**
@@ -75,31 +71,24 @@ export function useUpdateBook(id: string) {
  */
 export function useDeleteBook(id: string) {
   return useMutation({
-    mutationFn: () => apiFetch<void>(`/api/books/${encodeURIComponent(id)}`, { method: "DELETE" }),
-    meta: { invalidates: [bookKeys.lists()] },
+    mutationFn: () => apiFetch<void>(bookPath(id), { method: "DELETE" }),
+    meta: { invalidates: [bookKeys.lists()], toast: "bookDeleted" },
   });
 }
 
-/** Uploads `file` as the book's Portada (multipart field `cover`). */
-export function useReplaceCover(id: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (file: File) => {
-      const form = new FormData();
-      form.set("cover", file);
-      return apiFetch<Book>(`/api/books/${encodeURIComponent(id)}/cover`, { method: "PUT", body: form });
-    },
-    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
-    meta: { invalidates: [bookKeys.lists()] },
-  });
+/**
+ * Uploads `file` as the Portada of the book `bookId` (multipart field `cover`).
+ * The book is given with each upload, so a book just created can get its cover.
+ */
+export function useReplaceCover() {
+  return useBookWrite(({ bookId, file }: { bookId: string; file: File }) => {
+    const form = new FormData();
+    form.set("cover", file);
+    return apiFetch<Book>(`${bookPath(bookId)}/cover`, { method: "PUT", body: form });
+  }, "coverSaved");
 }
 
 /** Leaves the book without a Portada. */
 export function useRemoveCover(id: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => apiFetch<Book>(`/api/books/${encodeURIComponent(id)}/cover`, { method: "DELETE" }),
-    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
-    meta: { invalidates: [bookKeys.lists()] },
-  });
+  return useBookWrite(() => apiFetch<Book>(`${bookPath(id)}/cover`, { method: "DELETE" }), "coverRemoved");
 }

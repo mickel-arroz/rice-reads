@@ -6,6 +6,7 @@ import { OfflineNotice } from "@/components/offline/offline-notice";
 import { Preferences } from "@/components/preferences/preferences";
 
 import { BottomNav, SideNav } from "./main-nav";
+import { Toaster } from "./toaster";
 
 /** Three spines on a shelf, the middle one in cyanotype: Rice Reads' mark. */
 function BrandMark() {
@@ -75,6 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <BottomNav className="md:hidden" />
+      <Toaster />
     </div>
   );
 }

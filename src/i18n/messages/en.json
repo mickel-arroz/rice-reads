@@ -5,7 +5,8 @@
   "Shell": {
     "skipToContent": "Skip to content",
     "navigation": "Main navigation",
-    "preferences": "Preferences"
+    "preferences": "Preferences",
+    "notifications": "Notifications"
   },
   "Nav": {
     "home": "Home",
@@ -77,7 +78,8 @@
       "passwordTooLong": "The password can't be longer than 128 characters.",
       "tooManyAttempts": "Too many attempts. Wait a few seconds and try again.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "signOutError": "Couldn’t sign out. Check your connection and try again."
   },
   "Library": {
     "title": "My library",
@@ -154,7 +156,12 @@
       "titleRequired": "Enter the title.",
       "authorRequired": "Enter the author.",
       "tooLong": "At most {max} characters."
-    }
+    },
+    "status": "Status",
+    "ownership": "Ownership",
+    "readingStatus": "Reading status",
+    "wantedHint": "A wanted book has no reading status yet.",
+    "cover": "Cover"
   },
   "BookStatus": {
     "readingStatusOf": "Reading status of “{title}”",
@@ -182,7 +189,12 @@
     "lendToRequired": "Write who you're lending it to.",
     "lendToTooLong": "At most {max} characters.",
     "lendConfirm": "Lend",
-    "lendCancel": "Cancel"
+    "lendCancel": "Cancel",
+    "editLoan": "Edit",
+    "editLoanLabel": "Edit the loan of “{title}”",
+    "editLoanTitle": "Edit the loan of “{title}”",
+    "editLoanBody": "Correct who has it or since when.",
+    "editLoanConfirm": "Save"
   },
   "Loans": {
     "link": "Lent",
@@ -272,7 +284,9 @@
       "conversion-failed": "The HEIC photo couldn't be converted. Try another image.",
       "save": "The cover couldn't be saved. Please try again.",
       "remove": "The cover couldn't be removed. Please try again."
-    }
+    },
+    "discard": "Remove image",
+    "savedWithoutCover": "The book was saved, but its cover wasn’t. Pick it again here."
   },
   "Categories": {
     "A": "The Arts",
@@ -317,5 +331,16 @@
     "pageBody": "Only pages you have already visited open offline. Go back to your library, or try again once you are connected.",
     "goToLibrary": "Go to my library",
     "retry": "Try again"
+  },
+  "Toasts": {
+    "bookAdded": "“{title}” is in your library.",
+    "wantedAdded": "“{title}” is in your wanted books.",
+    "bookSaved": "Changes saved.",
+    "bookDeleted": "Book deleted.",
+    "coverSaved": "Cover saved.",
+    "coverRemoved": "Cover removed.",
+    "collectionCreated": "Collection “{name}” created.",
+    "collectionRenamed": "Collection renamed.",
+    "collectionDeleted": "Collection deleted."
   }
 }
