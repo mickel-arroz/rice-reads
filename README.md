@@ -67,10 +67,21 @@ arquitectura en [`docs/adr/`](docs/adr).
   (`src/app/api/_lib/with-user.ts`), que responde 401 sin sesión y pasa el usuario
   de la sesión al handler. Ningún handler acepta un id de usuario del cliente.
 - **Errores del BFF**: siempre `{ "error": { "code", "message" } }` con
-  `apiError(request, code)` (`src/app/api/_lib/errors.ts`). El `message` sale del
-  grupo `ApiErrors` de los catálogos, en el idioma de la petición; el cliente
-  decide por `code`. Un código nuevo se añade a `ApiErrors` en `es.json` y
-  `en.json` y a su estado HTTP en `errors.ts`.
+  `apiError(request, code)` (`src/app/api/_lib/errors.ts`). Los códigos
+  (`apiErrorCodes`, `ApiErrorBody`) están en `src/shared/api-errors.ts`, el
+  contrato que también usa `apiFetch`. El `message` sale del grupo `ApiErrors`
+  de los catálogos, en el idioma de la petición; el cliente decide por `code`.
+  Un código nuevo se añade a `apiErrorCodes`, a `ApiErrors` en `es.json` y
+  `en.json` (el typecheck falla si falta) y a su estado HTTP en `errors.ts`.
+- **Fallos del dominio** (`Outcome`, `src/shared/outcome.ts`): el backend nunca
+  lanza una excepción para un fallo esperado; devuelve
+  `{ ok: true, value } | { ok: false, error }` con un código de texto
+  (`"not-found"`, `"name-taken"`, una regla de estado…), que cruza cualquier
+  frontera de bundle (una clase de error con `instanceof`, no). El BFF responde
+  con `outcomeResponse(request, outcome, { status })`
+  (`src/app/api/_lib/respond.ts`), la única tabla que traduce cada fallo a su
+  código de API. `e2e/api-errors.spec.ts` lo comprueba contra el build de
+  producción.
 
 ## Biblioteca: libros y categorías
 
@@ -81,12 +92,19 @@ arquitectura en [`docs/adr/`](docs/adr).
   devuelve el BFF (fechas como cadenas ISO). `categories.ts` tiene los códigos
   Thema (`categoryCodes`); sus etiquetas están en el grupo `Categories` de los
   catálogos.
-- **Backend** (`src/server/library/library.ts`): `createLibrary(db)` da la interfaz
-  `Library` (`addBook`, `getBook`, `updateBook`, `removeBook`, `listBooks`), siempre
-  con el id del usuario de la sesión. Un libro ajeno se comporta como inexistente
-  (`null`/`false`). Vive en el runtime: `const { library } = await getRuntime()`.
+- **Backend** (`src/server/library/library.ts`): `createLibrary(db, coverStorage)`
+  da la interfaz `Library` (`addBook`, `getBook`, `updateBook`, `removeBook`,
+  `listBooks`, `setCover`, `removeCover`), siempre con el id del usuario de la
+  sesión y con `Outcome` como respuesta. Un libro ajeno se comporta como
+  inexistente (`"not-found"`): toda consulta de un libro o una colección pasa por
+  `ownBook`/`ownCollection` (`scope.ts`), que juntan la comprobación del id
+  (`isUuid`) y el usuario. `updateBook` lee, decide y escribe en una sola
+  transacción con la fila bloqueada. Vive en el runtime:
+  `const { library } = await getRuntime()`.
   La búsqueda usa la columna `search_text` (título y autor sin acentos ni
-  mayúsculas, ver `search-text.ts`), que el módulo reescribe en cada cambio.
+  mayúsculas, `normalizeText` de `src/shared/text.ts`), que el módulo reescribe
+  en cada cambio. `src/shared/text.ts` también da `compareText`, el único
+  `Intl.Collator` de la app (servidor y navegador ordenan igual).
 - **BFF**: `GET`/`POST /api/books` (`{ books: Book[] }` / `Book` con 201),
   `GET`/`PATCH`/`DELETE /api/books/:id` (`Book` / `Book` / 204; 404 si no es
   suyo) y `GET /api/categories` (`{ categories: { code, label }[] }`, pública, en
@@ -124,14 +142,13 @@ arquitectura en [`docs/adr/`](docs/adr).
   borra el préstamo. El cliente manda `readingStatus`, `ownership` y `loan`
   (`{ to, since? }`) en `POST /api/books` o `PATCH /api/books/:id`; lo que no
   manda se conserva. `Library` aplica la función en `addBook`/`updateBook` y
-  lanza `BookStatusError` si se rompe una regla; el BFF responde 400
-  `INVALID_STATUS`. La migración `0002` repite las reglas como `CHECK`. Para
+  devuelve la regla rota como fallo; el BFF responde 400 `INVALID_STATUS`. La migración `0002` repite las reglas como `CHECK`. Para
   añadir un libro deseado (p. ej. desde una recomendación) basta
   `POST /api/books` con `ownership: "wanted"`.
-- **Préstamos**: `GET /api/loans` (`{ books: Book[] }`, el que lleva más tiempo
-  fuera primero) y la pantalla `/library/loans`. Su clave, `bookKeys.loans()`,
-  cuelga de `bookKeys.lists()`, así que toda mutación que invalida las listas
-  la refresca. En la lista y el detalle, `BookStatusControls` cambia estado y
+- **Préstamos**: no tienen endpoint propio: son
+  `GET /api/books?ownership=lent&sort=lent` (el que lleva más tiempo fuera
+  primero), en la pantalla `/library/loans`. `sort=lent` sólo lo acepta el BFF
+  (`allBookSorts`); el selector de orden muestra `bookSorts`. En la lista y el detalle, `BookStatusControls` cambia estado y
   posesión con selects nativos (`NativeSelect`); elegir "prestado" abre
   `LendBookDialog`, y "Devuelto" vuelve el libro a en mi biblioteca.
 - **Búsqueda, filtros y orden**: el modelo está en `src/shared/book-filters.ts`
@@ -139,9 +156,10 @@ arquitectura en [`docs/adr/`](docs/adr).
   `GET /api/books` y en `Library.listBooks(userId, filters)`. Parámetros: `q`
   (palabras que deben estar todas en título o autor, sin acentos ni mayúsculas,
   vía `search_text`), `status`, `ownership`, `category` y `collection` (ids de
-  Colecciones; repetibles: basta con uno de los valores), `author` (texto exacto) y `sort` (`newest` por defecto,
-  `title`, `author`; título y autor se ordenan con `Intl.Collator`, sin
-  importar acentos). Los filtros se combinan con Y; un valor inválido da 400
+  Colecciones; repetibles: basta con uno de los valores), `author` (sin mayúsculas ni acentos: «julio cortazar» encuentra
+  «Julio Cortázar») y `sort` (`newest` por defecto, `title`, `author`; título y
+  autor se ordenan con `compareText`, sin importar acentos; y `lent`, el de los
+  préstamos). Los filtros se combinan con Y; un valor inválido da 400
   `INVALID_INPUT` en el BFF y se descarta en la URL (`readBookFilters`). La
   clave de una lista filtrada es `bookKeys.list(filters)`, bajo
   `bookKeys.lists()`. En el cliente, `useBookFilters` guarda los filtros en la
@@ -149,16 +167,15 @@ arquitectura en [`docs/adr/`](docs/adr).
   panel de filtros, orden y etiquetas de filtros activos con "Limpiar todo").
   Un filtro nuevo es una clave más en el esquema, en `searchParam`, en
   `listKeys` si es una lista, y una condición en `filterConditions`
-  (`library.ts`); en el cliente, un `ChipGroup` en `FilterPanel` y su etiqueta
+  (`library.ts`); `readBookFilters` (la URL) usa una versión tolerante del
+  esquema que descarta los valores inválidos; en el cliente, un `ChipGroup` en `FilterPanel` y su etiqueta
   en `ActiveFilters`.
 - **Colecciones**: tablas `collections` (nombre único por usuario sin importar
   mayúsculas, índice sobre `lower(name)`) y `collection_books` (muchos a
   muchos; borrar una colección o un libro sólo borra el enlace). Backend:
   `createCollections(db)` (`src/server/library/collections.ts`,
-  `const { collections } = await getRuntime()`). Un nombre repetido no lanza
-  una excepción sino que devuelve `nameTaken`: cada bundle de route handler
-  tiene su propia copia de una clase de error y `instanceof` falla entre
-  bundles. BFF: `GET`/`POST /api/collections` (`{ collections: Collection[] }`
+  `const { collections } = await getRuntime()`). Un nombre repetido es el
+  fallo `"name-taken"` (ver «Fallos del dominio»). BFF: `GET`/`POST /api/collections` (`{ collections: Collection[] }`
   por nombre / `Collection` con 201), `PATCH`/`DELETE /api/collections/:id`
   (`Collection` / 204) y `PUT`/`DELETE /api/collections/:id/books/:bookId`
   (idempotentes, devuelven la `Collection`). Una `Collection` (`src/shared/collections.ts`)
@@ -197,8 +214,12 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   `@aws-sdk/client-s3`) y `memory` (por defecto fuera de Vercel: desarrollo,
   pruebas y E2E), cuyas imágenes sirve la app en `/api/covers/<clave>`. En la
   base sólo se guarda la clave (`books.cover_key`); `toBook` la convierte en
-  `coverUrl` con el adaptador. Las reglas viven en `BookCovers`
-  (`src/server/library/book-covers.ts`, `const { covers } = await getRuntime()`).
+  `coverUrl` con el adaptador. Las reglas viven en `Library.setCover`
+  y `Library.removeCover`, que devuelven el libro actualizado.
+- **`GET /api/covers/<clave>`** (`src/app/api/covers/[...key]/route.ts`): sirve
+  las imágenes del adaptador `memory` (desarrollo y E2E) como lo haría un bucket
+  público: sin sesión (las claves son aleatorias), `image/webp` y caché
+  inmutable. Con `r2` responde 404: el navegador carga las portadas del bucket.
 - **Claves inmutables**: cada subida usa una clave nueva, `<bookId>/<uuid>.webp`,
   así que una URL de portada nunca cambia de contenido y se sirve con
   `Cache-Control: public, max-age=31536000, immutable`. Reemplazar o quitar una
@@ -234,17 +255,22 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   recibe el historial de lectura (título, autor y categorías de los libros
   leídos), los títulos ya presentes en la biblioteca y el idioma, y devuelve
   `{ title, author, categories, synopsis }[]` (`Recommendation`, en
-  `src/shared/recommendations.ts`). Falla siempre con
-  `RecommendationProviderError`: `unavailable` (caída, sobrecarga, timeout o
-  cuota agotada) o `failed` (respuesta fuera del contrato o petición rechazada).
+  `src/shared/recommendations.ts`, salido del esquema Zod
+  `recommendationSchema`). Falla siempre con `RecommendationProviderError`:
+  `unavailable` (caída, sobrecarga, timeout o cuota agotada) o `failed`
+  (respuesta fuera del contrato o petición rechazada). Esa clase no sale del
+  backend: `recommendations.ts` la convierte en un fallo de `Outcome`.
 - **Adaptadores**, elegidos con `RECOMMENDATION_PROVIDER`
-  (`provider-from-env.ts`): `mock` (por defecto, determinista, sin red: lo usan
-  `pnpm dev`, las pruebas y las E2E) y `gemini` (`gemini.ts`, Google AI Studio
-  con `@google/genai`): pide salida estructurada con un JSON Schema
-  (`responseJsonSchema`, categorías como `enum` de códigos Thema) y la valida
-  con Zod; 20 s de timeout y sin reintentos, para no gastar cuota.
+  (`provider-from-env.ts`): `mock` (determinista, sin red: lo usan `pnpm dev`, las
+  pruebas y las E2E) y `gemini` (`gemini.ts`, Google AI Studio con
+  `@google/genai`): pide salida estructurada con un JSON Schema
+  (`responseJsonSchema`, derivado del esquema Zod con `z.toJSONSchema`; las
+  categorías van como `enum` de códigos Thema) y valida la respuesta con ese
+  mismo esquema; 20 s de timeout y sin reintentos, para no gastar cuota. Sin
+  `RECOMMENDATION_PROVIDER` vale `mock` fuera de Vercel y `gemini` en Vercel:
+  un deploy sin `GEMINI_API_KEY` falla al arrancar en vez de servir el mock.
 - **Backend** (`recommendations.ts`): `recommendations.recommend(userId, locale)`
-  arma la petición desde la biblioteca, lanza `NoReadingHistoryError` sin
+  arma la petición desde la biblioteca, devuelve el fallo `"no-history"` sin
   libros leídos y vuelve a quitar, sin mayúsculas ni acentos, lo que ya está en
   la biblioteca aunque la IA lo sugiera. No guarda nada.
 - **BFF**: `POST /api/recommendations` (`{ recommendations }`, en el idioma de
@@ -444,8 +470,13 @@ Todas están documentadas en [`.env.example`](.env.example):
 
   `startTestBff()` apunta el backend a esa base (también expone `db` y `auth`;
   los adaptadores externos son los falsos salvo que se le pasen otros),
-  `signUp()` crea cada vez un usuario distinto (o el que se le pase) y
-  `signOut(headers)` cierra su sesión. Para probar un módulo del backend sin auth,
+  `signUp()` crea cada vez un usuario distinto (o el que se le pase),
+  `signOut(headers)` cierra su sesión y `addBook(user, libro?)` añade un libro
+  directamente en el backend. La preparación de una prueba va por el backend
+  (`bff.addBook`, `bff.collections…`) y sólo lo que se prueba pasa por la
+  route handler, con `jsonRequest(método, ruta, { headers, json })` y
+  `routeContext(params)` de `@test/bff`. Cada archivo abre su propio PGlite
+  con las migraciones en `beforeAll`, por eso `hookTimeout` es de 30 s. Para probar un módulo del backend sin auth,
   `createTestDb()` de `@test/db` da solo la base migrada.
 - **Playwright** (`pnpm test:e2e`): pruebas en `e2e/` con tres perfiles, móvil
   Android (Pixel 7), móvil iOS (iPhone 15) y escritorio (Chrome). En local levanta
