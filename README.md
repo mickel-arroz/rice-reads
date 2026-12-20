@@ -310,6 +310,47 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   destinos están en `src/components/layout/nav-items.ts`. Los objetivos táctiles miden
   al menos 44 px (`size="touch"` e `size="icon-touch"` en `Button`).
 
+## Dirección visual: «Cianotipo»
+
+Toda pantalla nueva sigue esta dirección (y se diseña con la skill
+`frontend-design:frontend-design`). El cianotipo es la copia fotográfica cian con
+la que se ilustró el primer libro con fotografías: papel frío y tinta cian de
+día, el fondo azul de Prusia de la copia de noche.
+
+- **Tipografía** (`next/font`, autoalojadas: funcionan sin conexión): **Literata**
+  (`font-heading`), diseñada para leer libros en pantalla, en títulos de página,
+  títulos de libro y cabeceras de sección; **Hanken Grotesk** (`font-sans`) en
+  todo lo demás. Autor de un libro en cursiva. Escala: `text-display` (portada),
+  título de página 2–2.5 rem (`PageHeader`), sección `text-lg`–`text-2xl`, cuerpo
+  `text-base`/`text-lg` con `leading-relaxed`, líneas de menos de ~75 caracteres.
+- **Paleta** (tokens de `src/app/globals.css`; nunca colores sueltos): Papel
+  `#f3f8f8` (`background`), Tinta `#0f2c36` (`foreground`), Cianotipo `#0a6a86` /
+  `#5ed0e5` en oscuro (`primary`), Agua `#d3ece7` y Verdín `#145e52`
+  (`accent` / `accent-foreground`), Prusia `#0a2230` (fondo oscuro). Además:
+  `bg-shelf` (el estante), `shadow-book` (la sombra de un libro) y `bg-scrim`
+  (detrás de los diálogos). Texto ≥ 4.5:1 y bordes de controles (`input`) ≥ 3:1
+  en los dos temas.
+- **Lo memorable es el libro**: `BookCover` sin portada dibuja una
+  encuadernación de tela cianotipo (color según el título, título y autor
+  estampados en un marco; sólo la inicial si mide menos de 6 rem) y los libros
+  se apoyan en un estante (`bg-shelf`). El resto de la interfaz es sobrio.
+- **Radios por jerarquía**: portadas `rounded-cover` (3 px, objeto físico),
+  controles `rounded-lg`, tarjetas y paneles `rounded-2xl`, chips `rounded-full`.
+- **Espaciado**: márgenes de página `px-4` / `md:px-10`, `gap-6`–`gap-8` entre
+  bloques, `gap-4` dentro de una tarjeta. Táctil: 44 px mínimo
+  (`size="touch"`, `Input` ya mide 44 px).
+- **Componentes compartidos**: `PageHeader` (título, entradilla y acciones),
+  `EmptyState` (un vacío como invitación a actuar), `BookCover`/`CoverPlaceholder`,
+  `CategoryList`, y los de `src/components/ui`. El destino actual de la
+  navegación se marca con una cinta de marcapáginas.
+- **Movimiento**: un solo momento orquestado (los libros asentándose en el
+  estante de la portada, `animate-shelve`) y transiciones que responden a una
+  acción (diálogos, chips). Con `prefers-reduced-motion` no hay animación.
+- **Sí**: alinear a la izquierda, separar con filetes (`border-t`) en vez de
+  apilar tarjetas iguales, frases cortas y verbos claros. **No**: rótulos en
+  mayúsculas sobre los títulos, degradados decorativos, sombras grises
+  genéricas, fondos crema o casi negros, numerar lo que no es una secuencia.
+
 ## Cómo correrlo
 
 Requisitos: Node.js 24 y pnpm (la versión exacta está en `packageManager` de

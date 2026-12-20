@@ -5,6 +5,7 @@ import { HandHeart } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { EmptyState } from "@/components/layout/empty-state";
 import { Button } from "@/components/ui/button";
 import type { Book } from "@/shared/books";
 
@@ -39,7 +40,7 @@ export function LoansView() {
   return (
     <section className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">{t("count", { count: books.length })}</p>
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid gap-4 lg:grid-cols-2">
         {books.map((book) => (
           <li key={book.id}>
             <LoanCard book={book} />
@@ -56,16 +57,19 @@ function LoanCard({ book }: { book: Book }) {
   if (!book.loan) return null;
 
   return (
-    <article className="flex gap-3 rounded-xl border bg-card p-3 text-card-foreground">
-      <BookCover book={book} className="w-12 shrink-0" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div>
-          <h2 className="font-heading leading-snug font-semibold">
-            <Link href={`/library/${book.id}`} className="underline-offset-4 hover:underline">
+    <article className="flex h-full gap-4 rounded-2xl border bg-card p-4 text-card-foreground">
+      <BookCover book={book} className="w-16 shrink-0 self-start" />
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="font-heading text-lg leading-tight font-semibold tracking-tight">
+            <Link
+              href={`/library/${book.id}`}
+              className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
               {book.title}
             </Link>
           </h2>
-          <p className="truncate text-sm text-muted-foreground">{book.author}</p>
+          <p className="truncate text-sm text-muted-foreground italic">{book.author}</p>
         </div>
         <LoanLine
           book={book}
@@ -86,12 +90,6 @@ function LoanCard({ book }: { book: Book }) {
 function NoLoans() {
   const t = useTranslations("Loans");
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed px-6 py-12 text-center">
-      <div className="flex size-14 items-center justify-center rounded-full bg-accent text-accent-foreground">
-        <HandHeart aria-hidden className="size-7" />
-      </div>
-      <h2 className="font-heading text-xl font-semibold">{t("emptyTitle")}</h2>
-      <p className="max-w-sm text-muted-foreground">{t("emptyBody")}</p>
-    </div>
+    <EmptyState icon={HandHeart} title={t("emptyTitle")} body={t("emptyBody")} />
   );
 }

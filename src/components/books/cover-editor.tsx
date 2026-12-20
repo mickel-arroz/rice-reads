@@ -66,11 +66,15 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
   return (
     <section aria-label={book.coverUrl ? t("change") : t("add")} className={className}>
       <div className="flex flex-col items-stretch gap-3">
-        {preview ? (
-          <BookCover book={{ title: book.title, coverUrl: preview.url }} alt={t("preview")} />
-        ) : (
-          <BookCover book={book} />
-        )}
+        <div className="flex flex-col">
+          {preview ? (
+            <BookCover book={{ title: book.title, coverUrl: preview.url }} alt={t("preview")} />
+          ) : (
+            <BookCover book={book} />
+          )}
+          {/* The shelf the book stands on. */}
+          <div aria-hidden className="-mx-2 h-2 rounded-sm bg-shelf" />
+        </div>
 
         {problem && (
           <p role="alert" className="text-sm font-medium text-destructive">
@@ -108,7 +112,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
                 {t("remove")}
               </Button>
             )}
-            <p className="text-center text-xs text-muted-foreground">{t("hint")}</p>
+            <p className="text-center text-xs text-balance text-muted-foreground">{t("hint")}</p>
           </div>
         )}
       </div>

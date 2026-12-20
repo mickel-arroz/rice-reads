@@ -61,13 +61,13 @@ export function BookForm({
   });
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
       <Field label={t("title")} error={textError(errors.title, "titleRequired", bookLimits.title)}>
-        {(field) => <Input {...field} {...register("title")} className="h-11" autoComplete="off" />}
+        {(field) => <Input {...field} {...register("title")} autoComplete="off" />}
       </Field>
 
       <Field label={t("author")} error={textError(errors.author, "authorRequired", bookLimits.author)}>
-        {(field) => <Input {...field} {...register("author")} className="h-11" autoComplete="off" />}
+        {(field) => <Input {...field} {...register("author")} autoComplete="off" />}
       </Field>
 
       <Field
@@ -90,7 +90,7 @@ export function BookForm({
         </p>
       )}
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
         <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "touch" })}>
           {t("cancel")}
         </Link>

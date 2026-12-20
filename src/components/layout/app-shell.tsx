@@ -7,12 +7,25 @@ import { Preferences } from "@/components/preferences/preferences";
 
 import { BottomNav, SideNav } from "./main-nav";
 
+/** Three spines on a shelf, the middle one in cyanotype: Rice Reads' mark. */
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 28 28" aria-hidden className="size-7 shrink-0">
+      <rect x="4" y="7" width="5" height="16" rx="1" className="fill-foreground/70" />
+      <rect x="10.5" y="4" width="6" height="19" rx="1" className="fill-primary" />
+      <rect x="18" y="9" width="5" height="14" rx="1" transform="rotate(9 20.5 23)" className="fill-accent-foreground" />
+      <rect x="2" y="23.5" width="24" height="2" rx="1" className="fill-shelf" />
+    </svg>
+  );
+}
+
 function Brand() {
   return (
     <Link
       href="/"
-      className="flex min-h-11 items-center font-heading text-lg font-semibold tracking-tight text-primary"
+      className="flex min-h-11 items-center gap-2 rounded-lg font-heading text-xl font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
     >
+      <BrandMark />
       Rice Reads
     </Link>
   );
@@ -34,21 +47,23 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t("skipToContent")}
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-6 border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
-        <Brand />
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-8 border-r border-sidebar-border bg-sidebar px-4 py-6 text-sidebar-foreground md:flex">
+        <div className="px-2">
+          <Brand />
+        </div>
         <SideNav className="flex-1" />
-        <Preferences />
+        <Preferences className="border-t border-sidebar-border pt-4" />
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/95 px-4 backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
           <Brand />
           <Preferences />
         </header>
 
         <OfflineNotice />
 
-        <main id="content" className="flex flex-1 flex-col px-4 pt-4 pb-24 md:px-8 md:pb-8">
+        <main id="content" className="flex flex-1 flex-col px-4 pt-6 pb-28 md:px-10 md:pt-10 md:pb-12">
           {children}
         </main>
       </div>
