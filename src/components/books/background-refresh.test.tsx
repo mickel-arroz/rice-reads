@@ -8,7 +8,10 @@ import { renderWithIntl } from "../../../test/render-with-intl";
 import { BookDetail } from "./book-detail";
 import { LibraryView } from "./library-view";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 // The refetches that keep tabs and devices in step (ADR 0004) happen while the
 // user is looking at the page: they must not wipe what is on screen.

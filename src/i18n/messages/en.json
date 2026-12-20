@@ -88,7 +88,36 @@
     "loading": "Loading your books…",
     "loadError": "Your books couldn't be loaded.",
     "retry": "Try again",
-    "count": "{count, plural, one {# book} other {# books}}"
+    "count": "{count, plural, one {# book} other {# books}}",
+    "matches": "{count, plural, =0 {No books match} one {# book matches} other {# books match}}",
+    "noResultsTitle": "No books match",
+    "noResultsBody": "Try other words or remove a filter.",
+    "clearFilters": "Clear filters and search"
+  },
+  "LibraryFilters": {
+    "search": "Search your library",
+    "searchPlaceholder": "Search by title or author",
+    "filters": "Filters",
+    "activeCount": "{count, plural, one {# active} other {# active}}",
+    "panel": "Library filters",
+    "readingStatus": "Reading status",
+    "ownership": "Ownership",
+    "categories": "Categories",
+    "categoriesHint": "one or more",
+    "author": "Author",
+    "anyAuthor": "Any author",
+    "done": "Show results",
+    "sortLabel": "Sort by",
+    "sorts": {
+      "newest": "Newest",
+      "title": "Title (A-Z)",
+      "author": "Author (A-Z)"
+    },
+    "active": "Active filters",
+    "remove": "Remove filter: {filter}",
+    "clearAll": "Clear all",
+    "clearSearch": "Clear the search",
+    "allCategories": "See all {count} categories"
   },
   "Book": {
     "backToLibrary": "Back to the library",

@@ -134,6 +134,22 @@ arquitectura en [`docs/adr/`](docs/adr).
   la refresca. En la lista y el detalle, `BookStatusControls` cambia estado y
   posesión con selects nativos (`NativeSelect`); elegir "prestado" abre
   `LendBookDialog`, y "Devuelto" vuelve el libro a en mi biblioteca.
+- **Búsqueda, filtros y orden**: el modelo está en `src/shared/book-filters.ts`
+  (`bookFiltersSchema`, `BookFilters`) y es el mismo en la URL de `/library`, en
+  `GET /api/books` y en `Library.listBooks(userId, filters)`. Parámetros: `q`
+  (palabras que deben estar todas en título o autor, sin acentos ni mayúsculas,
+  vía `search_text`), `status`, `ownership` y `category` (repetibles: basta con
+  uno de los valores), `author` (texto exacto) y `sort` (`newest` por defecto,
+  `title`, `author`; título y autor se ordenan con `Intl.Collator`, sin
+  importar acentos). Los filtros se combinan con Y; un valor inválido da 400
+  `INVALID_INPUT` en el BFF y se descarta en la URL (`readBookFilters`). La
+  clave de una lista filtrada es `bookKeys.list(filters)`, bajo
+  `bookKeys.lists()`. En el cliente, `useBookFilters` guarda los filtros en la
+  URL con `history.replaceState` y `LibraryFilters` los muestra (búsqueda,
+  panel de filtros, orden y etiquetas de filtros activos con "Limpiar todo").
+  Un filtro nuevo (p. ej. colecciones) es una clave más en el esquema, en
+  `searchParam`, en `listKeys` si es una lista, y una condición en
+  `filterConditions` (`library.ts`).
 - **E2E**: Next.js mantiene montadas, ocultas, las páginas visitadas, así que las
   pruebas buscan los controles por rol (`getByRole`), que ignora lo oculto, y no
   por `getByLabel` o `getByText` sobre toda la página.
