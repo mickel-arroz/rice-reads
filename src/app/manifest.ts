@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 
+import { brandColors } from "@/lib/brand-colors";
+
 /** The web app manifest: what makes Rice Reads installable on a phone's home screen. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -10,10 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/library",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
-    // --background and --primary of globals.css (light theme), as hex.
-    background_color: "#f8fdfd",
-    theme_color: "#007890",
+    // Papel and Cianotipo: --background and --primary of the light theme.
+    background_color: brandColors.paper,
+    theme_color: brandColors.cyanotype,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

@@ -22,6 +22,16 @@
   --color-shelf: var(--shelf);
   --color-scrim: var(--scrim);
   --shadow-book: var(--book-shadow);
+  --shadow-shelf: var(--shelf-shadow);
+  --shadow-press: var(--press-shadow);
+  /* The cloths a coverless book is bound in, and what is stamped on them. */
+  --color-cloth-1: var(--cloth-1);
+  --color-cloth-2: var(--cloth-2);
+  --color-cloth-3: var(--cloth-3);
+  --color-cloth-4: var(--cloth-4);
+  --color-cloth-5: var(--cloth-5);
+  --color-cloth-ink: var(--cloth-ink);
+  --color-crease: var(--crease);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -105,6 +115,25 @@
   --book-shadow: 0 1px 1px rgb(15 44 54 / 0.12), 0 6px 14px -6px rgb(15 44 54 / 0.35);
   /* Behind dialogs: Prussian blue, never grey. */
   --scrim: rgb(10 34 48 / 0.4);
+  /* The shadow the shelf casts, and a pressed-in control's (ink-tinted, never grey). */
+  --shelf-shadow: 0 10px 18px -10px rgb(15 44 54 / 0.4);
+  --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(15 44 54 / 0.18);
+  /*
+   * Book cloth: cyanotype blues and teals, each with at least 4.5:1 contrast
+   * against the pale stamped ink. The same in both themes: a book is an object.
+   */
+  --cloth-1: #123f5a;
+  --cloth-2: #0e6b85;
+  --cloth-3: #1c6b63;
+  --cloth-4: #2a4f73;
+  --cloth-5: #256f69;
+  --cloth-ink: #eaf6f7;
+  /* The light on the cloth, and the dark fold of the spine. */
+  --cloth-sheen: radial-gradient(120% 70% at 85% 0%, rgb(255 255 255 / 0.16), transparent 60%);
+  --cloth-spine: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 6%, rgb(255 255 255 / 0.06) 6% 7%, transparent 7%);
+  /* The crease where a cover meets its spine, and the gilt bands across a spine. */
+  --crease: rgb(255 255 255 / 0.25);
+  --gilt-bands: linear-gradient(transparent 14%, rgb(255 255 255 / 0.28) 14% 16%, transparent 16% 80%, rgb(255 255 255 / 0.28) 80% 82%, transparent 82%);
 }
 
 .dark {
@@ -142,6 +171,8 @@
   --shelf: #1d4a5e;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 8px 16px -6px rgb(0 0 0 / 0.6);
   --scrim: rgb(2 12 18 / 0.6);
+  --shelf-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.6);
+  --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.35);
 }
 
 @layer base {
@@ -165,21 +196,9 @@
   }
 }
 
-/* The one orchestrated moment: books settling onto the landing's shelf. */
-@keyframes shelve {
-  from {
-    opacity: 0;
-    transform: translateY(18px) rotate(var(--lean, 0deg));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) rotate(var(--lean, 0deg));
-  }
-}
-
-@utility animate-shelve {
-  animation: shelve 700ms var(--ease-page) both;
-  animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+/* Bands of gilt across a cloth spine (the offline page's shelf). */
+@utility bg-gilt-bands {
+  background-image: var(--gilt-bands);
 }
 
 @media (prefers-reduced-motion: reduce) {

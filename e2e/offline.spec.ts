@@ -49,7 +49,7 @@ test("the app is installable: a manifest with icons and a service worker", async
     name: "Rice Reads",
     start_url: "/library",
     display: "standalone",
-    theme_color: "#007890",
+    theme_color: "#0a6a86",
   });
   const icons = manifest.icons as { src: string; sizes: string; purpose: string }[];
   expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));

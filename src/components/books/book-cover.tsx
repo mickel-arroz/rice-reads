@@ -36,16 +36,17 @@ export function BookCover({
         <CoverPlaceholder title={book.title} author={book.author} />
       )}
       {/* The crease where the cover meets the spine, on photos and bindings alike. */}
-      <span className="pointer-events-none absolute inset-y-0 left-[6%] w-px bg-white/25 mix-blend-overlay" />
+      <span className="pointer-events-none absolute inset-y-0 left-[6%] w-px bg-crease mix-blend-overlay" />
     </div>
   );
 }
 
 /**
- * The cloths a placeholder can be bound in: cyanotype blues and teals, all
- * with at least 4.5:1 contrast against the pale title ink.
+ * The cloths a placeholder can be bound in (`--cloth-*` in globals.css):
+ * cyanotype blues and teals, all with at least 4.5:1 contrast against the
+ * pale stamped ink (`--cloth-ink`).
  */
-const cloths = ["#123f5a", "#0e6b85", "#1c6b63", "#2a4f73", "#256f69"] as const;
+const cloths = ["var(--cloth-1)", "var(--cloth-2)", "var(--cloth-3)", "var(--cloth-4)", "var(--cloth-5)"] as const;
 
 /** The same title always gets the same cloth. */
 function clothFor(title: string): string {
@@ -65,11 +66,11 @@ export function CoverPlaceholder({ title, author }: { title: string; author?: st
   const initial = title.trim().charAt(0).toLocaleUpperCase() || "·";
   return (
     <div
-      className="@container relative size-full text-[#eaf6f7]"
+      className="@container relative size-full text-cloth-ink"
       style={{
         backgroundColor: clothFor(title),
-        backgroundImage:
-          "radial-gradient(120% 70% at 85% 0%, rgb(255 255 255 / 0.16), transparent 60%), linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 6%, rgb(255 255 255 / 0.06) 6% 7%, transparent 7%)",
+        // The light on the cloth and the fold of the spine.
+        backgroundImage: "var(--cloth-sheen), var(--cloth-spine)",
       }}
     >
       <div className="absolute inset-y-[5%] right-[7%] left-[13%] rounded-[1px] border border-current/35 outline outline-offset-[-4px] outline-current/15 @[6rem]:outline-offset-[-6px]" />

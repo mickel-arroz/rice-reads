@@ -30,7 +30,7 @@ export function MissingBookShelf({ className }: { className?: string }) {
                 spine.width,
                 spine.color,
                 // Two gilt bands across the spine, like a cloth binding.
-                "rounded-t-[2px] bg-[linear-gradient(transparent_14%,rgb(255_255_255/0.28)_14%_16%,transparent_16%_80%,rgb(255_255_255/0.28)_80%_82%,transparent_82%)] shadow-book",
+                "rounded-t-[2px] bg-gilt-bands shadow-book",
               )}
             />
           ) : (

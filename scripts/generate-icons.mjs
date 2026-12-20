@@ -4,9 +4,9 @@ import { writeFile } from "node:fs/promises";
 
 import sharp from "sharp";
 
-// Theme tokens of globals.css as hex: --primary (light) and --background.
-const cyan = "#007890";
-const paper = "#f8fdfd";
+// Cianotipo and Papel: --primary and --background of the light theme (globals.css, src/lib/brand-colors.ts).
+const cyan = "#0a6a86";
+const paper = "#f3f8f8";
 
 /** An open book seen from above, with a grain of rice cut out of a page. */
 const glyph = `
