@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { BookCollections } from "@/components/collections/book-collections";
+import { QueryView } from "@/components/layout/query-view";
 import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { buttonVariants } from "@/components/ui/button";
 import { isNotFound } from "@/lib/api-client";
@@ -34,18 +35,13 @@ export function BookDetail({ id }: { id: string }) {
  */
 export function WithBook({ id, children }: { id: string; children: (book: Book) => ReactNode }) {
   const t = useTranslations("Book");
-  const { data: book, error, isPending } = useQuery(bookQuery(id));
-
-  if (isPending) {
-    return (
-      <p role="status" className="text-muted-foreground">
-        {t("loading")}
-      </p>
-    );
-  }
-  if (isNotFound(error)) return <p role="alert">{t("notFound")}</p>;
-  if (!book) return <p role="alert">{t("loadError")}</p>;
-  return children(book);
+  const query = useQuery(bookQuery(id));
+  if (isNotFound(query.error)) return <p role="alert">{t("notFound")}</p>;
+  return (
+    <QueryView query={query} loading={t("loading")} error={t("loadError")}>
+      {children}
+    </QueryView>
+  );
 }
 
 /** The width and the way back shared by a book's pages. */

@@ -6,8 +6,8 @@ import { useTranslations } from "next-intl";
 import { useState, type ComponentProps, type FormEvent } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { authClient } from "@/lib/auth-client";
 import { AFTER_SIGN_IN } from "@/lib/auth-routes";
 
@@ -86,10 +86,10 @@ export function AuthForm({
 
       <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {isRegister && (
-          <Field label={t("name")} name="name" type="text" autoComplete="name" maxLength={100} />
+          <CredentialField label={t("name")} name="name" type="text" autoComplete="name" maxLength={100} />
         )}
-        <Field label={t("email")} name="email" type="email" autoComplete="email" />
-        <Field
+        <CredentialField label={t("email")} name="email" type="email" autoComplete="email" />
+        <CredentialField
           label={t("password")}
           name="password"
           type="password"
@@ -125,22 +125,16 @@ export function AuthForm({
   );
 }
 
-function Field({
+/** A required credential field: `name` is its form field, and the hint is read with it. */
+function CredentialField({
   label,
   name,
   hint,
   ...input
 }: { label: string; name: string; hint?: string } & ComponentProps<"input">) {
-  const hintId = hint ? `${name}-hint` : undefined;
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} required aria-describedby={hintId} {...input} />
-      {hint && (
-        <p id={hintId} className="text-xs text-muted-foreground">
-          {hint}
-        </p>
-      )}
-    </div>
+    <FormField label={label} hint={hint}>
+      {(field) => <Input {...field} name={name} required {...input} />}
+    </FormField>
   );
 }

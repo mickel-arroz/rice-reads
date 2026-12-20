@@ -9,9 +9,9 @@ import { OfflineNotice } from "./offline-notice";
 import { RequiresConnectionLink, useOfflineGuard } from "./offline-guard";
 
 function SaveButton() {
-  const { offline, offlineProps } = useOfflineGuard();
+  const guard = useOfflineGuard();
   return (
-    <Button disabled={offline} {...offlineProps}>
+    <Button {...guard()}>
       Guardar
     </Button>
   );

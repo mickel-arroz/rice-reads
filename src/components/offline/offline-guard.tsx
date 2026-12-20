@@ -9,24 +9,32 @@ import { useIsOnline } from "./online-status";
 /** Id of the `OfflineNotice` text that explains why edits are disabled. */
 export const OFFLINE_NOTICE_ID = "offline-notice";
 
+/** What a guarded control spreads: disabled offline (or while busy), and why. */
+export type GuardedProps = { disabled: boolean; "aria-describedby"?: string };
+
+/**
+ * `guard(busy)` gives the props of a control that changes data; `offline`
+ * says whether the device is offline right now.
+ */
+export type OfflineGuard = ((busy?: boolean) => GuardedProps) & { offline: boolean };
+
 /**
  * Offline the app is read-only (ADR 0005). Every control that changes data
- * (create, edit, delete, upload) uses this guard:
+ * (create, edit, delete, upload) spreads the guard's props:
  *
  * ```tsx
- * const { offline, offlineProps } = useOfflineGuard();
- * <Button disabled={offline || mutation.isPending} {...offlineProps}>…</Button>
+ * const guard = useOfflineGuard();
+ * <Button {...guard(mutation.isPending)}>…</Button>
  * ```
  *
- * `offlineProps` ties the disabled control to the shell's offline notice, so
- * assistive technology says why it is unavailable.
+ * The control is disabled while offline or `busy`, and offline it is tied to
+ * the shell's offline notice, so assistive technology says why it is unavailable.
  */
-export function useOfflineGuard(): {
-  offline: boolean;
-  offlineProps: { "aria-describedby"?: string };
-} {
+export function useOfflineGuard(): OfflineGuard {
   const offline = !useIsOnline();
-  return { offline, offlineProps: offline ? { "aria-describedby": OFFLINE_NOTICE_ID } : {} };
+  const guard = (busy = false): GuardedProps =>
+    offline ? { disabled: true, "aria-describedby": OFFLINE_NOTICE_ID } : { disabled: busy };
+  return Object.assign(guard, { offline });
 }
 
 /**
@@ -34,7 +42,7 @@ export function useOfflineGuard(): {
  * in place, looking and announcing itself as disabled, without a destination.
  */
 export function RequiresConnectionLink({ className, href, children, ...props }: ComponentProps<typeof Link>) {
-  const { offline, offlineProps } = useOfflineGuard();
+  const { offline } = useOfflineGuard();
   if (!offline) {
     return (
       <Link href={href} className={className} {...props}>
@@ -43,7 +51,7 @@ export function RequiresConnectionLink({ className, href, children, ...props }: 
     );
   }
   return (
-    <a role="link" aria-disabled="true" {...offlineProps} className={cn(className, "pointer-events-none opacity-50")}>
+    <a role="link" aria-disabled="true" aria-describedby={OFFLINE_NOTICE_ID} className={cn(className, "pointer-events-none opacity-50")}>
       {children}
     </a>
   );

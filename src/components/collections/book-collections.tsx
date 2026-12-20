@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { Chip, ChipGroup } from "@/components/books/library-filters";
 import { RequiresConnectionLink, useOfflineGuard } from "@/components/offline/offline-guard";
 import { buttonVariants } from "@/components/ui/button";
+import { Chip, ChipGroup } from "@/components/ui/chip";
 
 import { collectionsQuery, useSetBookInCollection } from "./collection-queries";
 
@@ -16,7 +16,7 @@ export function BookCollections({ bookId }: { bookId: string }) {
   const t = useTranslations("Collections");
   const { data: collections } = useQuery(collectionsQuery());
   const setInCollection = useSetBookInCollection(bookId);
-  const { offline, offlineProps } = useOfflineGuard();
+  const guard = useOfflineGuard();
   // What the user just tapped, shown until the server answers (then the list is the truth again).
   const [tapped, setTapped] = useState<Record<string, boolean>>({});
 
@@ -63,8 +63,7 @@ export function BookCollections({ bookId }: { bookId: string }) {
             key={collection.id}
             checked={tapped[collection.id] ?? collection.bookIds.includes(bookId)}
             onChange={(inCollection) => toggle(collection.id, inCollection)}
-            disabled={offline}
-            {...offlineProps}
+            {...guard()}
           >
             {collection.name}
           </Chip>

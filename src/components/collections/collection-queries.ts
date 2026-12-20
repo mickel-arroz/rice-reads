@@ -23,14 +23,14 @@ const collectionPath = (id: string) => `/api/collections/${encodeURIComponent(id
 export function useCreateCollection() {
   return useMutation({
     mutationFn: (input: CollectionInput) => apiFetch<Collection>("/api/collections", { method: "POST", json: input }),
-    meta: { invalidates: [collectionKeys.all] },
+    meta: { invalidates: [collectionKeys.all], toast: "collectionCreated" },
   });
 }
 
 export function useRenameCollection(id: string) {
   return useMutation({
     mutationFn: (input: CollectionInput) => apiFetch<Collection>(collectionPath(id), { method: "PATCH", json: input }),
-    meta: { invalidates: [collectionKeys.all] },
+    meta: { invalidates: [collectionKeys.all], toast: "collectionRenamed" },
   });
 }
 
@@ -38,7 +38,7 @@ export function useRenameCollection(id: string) {
 export function useDeleteCollection(id: string) {
   return useMutation({
     mutationFn: () => apiFetch<void>(collectionPath(id), { method: "DELETE" }),
-    meta: { invalidates: [collectionKeys.all, bookKeys.lists()] },
+    meta: { invalidates: [collectionKeys.all, bookKeys.lists()], toast: "collectionDeleted" },
   });
 }
 
