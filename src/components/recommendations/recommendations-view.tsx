@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 
 import { booksQuery, useAddBook } from "@/components/books/book-queries";
 import { CategoryList } from "@/components/books/category-list";
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function RecommendationsView() {
   const locale = useLocale();
   const recommendations = useQuery(recommendationsQuery(locale));
   const books = useQuery(booksQuery());
+  const { offline, offlineProps } = useOfflineGuard();
 
   const readCount = books.data?.filter((book) => book.readingStatus === "read").length;
   const { data, error, isFetching } = recommendations;
@@ -41,7 +43,7 @@ export function RecommendationsView() {
           {readCount !== undefined && t("basedOn", { count: readCount })}
         </p>
         {data && (
-          <Button variant="outline" size="touch" onClick={ask} disabled={isFetching}>
+          <Button variant="outline" size="touch" onClick={ask} disabled={offline || isFetching} {...offlineProps}>
             <RefreshCw aria-hidden className={cn(isFetching && "animate-spin motion-reduce:animate-none")} />
             {isFetching ? t("asking") : t("askAgain")}
           </Button>
@@ -54,7 +56,7 @@ export function RecommendationsView() {
           className="flex flex-col items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4"
         >
           <p className="font-medium">{errorMessage(error) ?? t("error")}</p>
-          <Button variant="outline" size="touch" onClick={ask}>
+          <Button variant="outline" size="touch" onClick={ask} disabled={offline} {...offlineProps}>
             <RefreshCw aria-hidden />
             {t("retry")}
           </Button>
@@ -93,12 +95,13 @@ function errorMessage(error: Error): string | undefined {
 
 function Intro({ onAsk }: { onAsk: () => void }) {
   const t = useTranslations("Recommendations");
+  const { offline, offlineProps } = useOfflineGuard();
   return (
     <div className="flex flex-col items-start gap-4 rounded-2xl bg-accent/60 p-6 text-accent-foreground sm:p-8">
       <Sparkles aria-hidden className="size-8" />
       <h2 className="font-heading text-2xl font-semibold tracking-tight">{t("introTitle")}</h2>
       <p className="max-w-prose">{t("introBody")}</p>
-      <Button size="touch" onClick={onAsk}>
+      <Button size="touch" onClick={onAsk} disabled={offline} {...offlineProps}>
         <Sparkles aria-hidden />
         {t("ask")}
       </Button>
@@ -162,6 +165,7 @@ function RecommendationItem({
 }) {
   const t = useTranslations("Recommendations");
   const addBook = useAddBook();
+  const { offline, offlineProps } = useOfflineGuard();
   const { title, author, categories, synopsis } = recommendation;
   const added = addBook.data ?? books?.find((book) => titleKey(book.title) === titleKey(title));
 
@@ -196,8 +200,9 @@ function RecommendationItem({
               variant="outline"
               size="touch"
               onClick={accept}
-              disabled={addBook.isPending}
+              disabled={offline || addBook.isPending}
               aria-label={t("addLabel", { title })}
+              {...offlineProps}
             >
               <BookHeart aria-hidden />
               {addBook.isPending ? t("adding") : t("add")}

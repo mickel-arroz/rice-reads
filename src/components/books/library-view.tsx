@@ -2,9 +2,9 @@
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { BookPlus, Library, SearchX } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
+import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { isNarrowed } from "@/shared/book-filters";
 
@@ -77,10 +77,10 @@ function EmptyLibrary() {
       </div>
       <h2 className="font-heading text-xl font-semibold">{t("emptyTitle")}</h2>
       <p className="max-w-sm text-muted-foreground">{t("emptyBody")}</p>
-      <Link href="/library/new" className={buttonVariants({ size: "touch" })}>
+      <RequiresConnectionLink href="/library/new" className={buttonVariants({ size: "touch" })}>
         <BookPlus aria-hidden />
         {t("addFirstBook")}
-      </Link>
+      </RequiresConnectionLink>
     </div>
   );
 }

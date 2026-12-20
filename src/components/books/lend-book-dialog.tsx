@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
 
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,6 +60,7 @@ function LendForm({ onLend }: { onLend: (loan: LoanInput) => Promise<void> }) {
   const [since, setSince] = useState(localToday);
   const [error, setError] = useState<FormError | null>(null);
   const [saving, setSaving] = useState(false);
+  const { offline, offlineProps } = useOfflineGuard();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -115,7 +117,7 @@ function LendForm({ onLend }: { onLend: (loan: LoanInput) => Promise<void> }) {
       )}
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" size="touch" />}>{t("lendCancel")}</DialogClose>
-        <Button type="submit" size="touch" disabled={saving}>
+        <Button type="submit" size="touch" disabled={saving || offline} {...offlineProps}>
           {t("lendConfirm")}
         </Button>
       </DialogFooter>

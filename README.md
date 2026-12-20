@@ -242,6 +242,54 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
    `GEMINI_MODEL` es opcional (por defecto `gemini-3.5-flash-lite`, del plan
    gratuito). En el plan gratuito Google puede usar las peticiones para mejorar
    sus productos: sólo viajan títulos, autores y categorías.
+## PWA y modo sin conexión
+
+La app se instala en la pantalla de inicio y, sin conexión, se puede consultar
+pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
+
+- **Manifest**: `src/app/manifest.ts` (`/manifest.webmanifest`: nombre, `standalone`,
+  `start_url` `/library`, color cían). Los íconos (`public/icons/`, `src/app/icon.svg`,
+  `src/app/apple-icon.png`) salen de `scripts/generate-icons.mjs`
+  (`node scripts/generate-icons.mjs`) y se commitean.
+- **Service worker** ([Serwist](https://serwist.pages.dev), `@serwist/turbopack`): el
+  código está en `src/sw/sw.ts` (con su propio `tsconfig`, por los tipos de worker) y
+  lo empaqueta con esbuild la ruta `src/app/serwist/[path]/route.ts`, que `next build`
+  prerenderiza como `/serwist/sw.js` (con `"use cache"`: Cache Components ignora el
+  `dynamic` de Serwist). `SerwistProvider`, en el layout raíz, lo registra **sólo en
+  producción**. Qué guarda:
+  - **Precaché**: los estáticos de Next, `public/` y la página `/~offline`, que se
+    muestra al abrir sin conexión una página nunca visitada.
+  - **Portadas**: `CacheFirst` (500, un año) para toda URL `<bookId>/<uuid>.webp`, en R2 o
+    en `/api/covers/*` (`isCoverImage` en `src/sw/requests.ts`). Nunca
+    `/api/books/:id/cover`.
+  - **BFF**: nunca (`NetworkOnly`, `isPrivateApi`): sus datos son del usuario.
+  - **Páginas visitadas** (HTML y RSC) con `NetworkFirst` (`defaultCache` de Serwist).
+- **Datos** (TanStack Query): `QueryProvider` guarda la caché en IndexedDB
+  (`query-persistence.ts`, `idb-keyval`, una semana; `gcTime` igual). El id del
+  usuario es el `buster`: la caché de otro usuario se descarta, no se muestra. Lo
+  restaurado cuenta como viejo: se ve al momento y se vuelve a pedir en cuanto hay
+  conexión. Sin conexión las consultas se pausan y se refrescan solas al volver
+  (`refetchOnReconnect`).
+- **Cerrar sesión** borra la caché de consultas y las cachés del service worker salvo
+  la precaché (`clearOfflineData`, `src/components/offline/offline-data.ts`).
+- **Sólo lectura sin conexión**: `OfflineNotice` (en `AppShell`) avisa y, al volver la
+  conexión, lo dice un momento. **Toda acción que cambia datos** (crear, editar, borrar,
+  subir, cerrar sesión) usa la guarda de `src/components/offline/offline-guard.tsx`:
+
+  ```tsx
+  const { offline, offlineProps } = useOfflineGuard();
+  <Button disabled={offline || mutation.isPending} {...offlineProps}>Guardar</Button>
+  ```
+
+  `offlineProps` enlaza el control deshabilitado con el aviso (`aria-describedby`). Un
+  enlace a un formulario usa `<RequiresConnectionLink href=…>` en vez de `<Link>`. El
+  estado sale de `useIsOnline()` (el `onlineManager` de TanStack Query, empezando por
+  `navigator.onLine`).
+- **Pruebas**: las E2E del service worker (`e2e/offline.spec.ts`) sólo corren contra el
+  build de producción (`pnpm build && CI=1 pnpm test:e2e`) y en Chromium.
+- **Dependencias**: `pnpm-workspace.yaml` fuerza una sola versión de `browserslist`
+  para `@serwist/turbopack`; con dos, `serwist` se instala dos veces y la página de
+  respaldo deja de funcionar en silencio.
 
 ## Interfaz: idioma, tema y navegación
 

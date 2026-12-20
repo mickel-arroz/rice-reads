@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSerwist } from "@serwist/turbopack";
 import createNextIntlPlugin from "next-intl/plugin";
 
 // Wires src/i18n/request.ts as next-intl's per-request config.
@@ -24,4 +25,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+// withSerwist keeps esbuild (which bundles the service worker) out of the server bundle.
+export default withNextIntl(withSerwist(nextConfig));

@@ -4,6 +4,7 @@ import { Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { ownerships, readingStatuses, type Book, type BookChanges, type Ownership, type ReadingStatus } from "@/shared/books";
@@ -22,7 +23,8 @@ export function BookStatusControls({ book }: { book: Book }) {
   const t = useTranslations("BookStatus");
   const updateBook = useUpdateBook(book.id);
   const [lending, setLending] = useState(false);
-  const busy = updateBook.isPending;
+  const { offline, offlineProps } = useOfflineGuard();
+  const busy = updateBook.isPending || offline;
 
   const change = (changes: BookChanges) => updateBook.mutate(changes);
 
@@ -35,6 +37,7 @@ export function BookStatusControls({ book }: { book: Book }) {
             aria-label={t("readingStatusOf", { title: book.title })}
             value={book.readingStatus}
             disabled={busy}
+            {...offlineProps}
             onChange={(event) => change({ readingStatus: event.target.value as ReadingStatus })}
           >
             {readingStatuses.map((status) => (
@@ -49,6 +52,7 @@ export function BookStatusControls({ book }: { book: Book }) {
           aria-label={t("ownershipOf", { title: book.title })}
           value={book.ownership}
           disabled={busy}
+          {...offlineProps}
           onChange={(event) => {
             const ownership = event.target.value as Ownership;
             // The select stays on the current value until the loan is saved.
@@ -104,13 +108,15 @@ export function LoanLine({
 }) {
   const t = useTranslations("BookStatus");
   const formatLoanDay = useFormatLoanDay();
+  const { offline, offlineProps } = useOfflineGuard();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-accent/60 px-3 py-1.5 text-sm text-accent-foreground">
       <p>{t("loan", { name: loan.to, since: formatLoanDay(loan.since) })}</p>
       <Button
         variant="outline"
         size="touch"
-        disabled={disabled}
+        disabled={disabled || offline}
+        {...offlineProps}
         aria-label={t("returnLabel", { title: book.title })}
         onClick={onReturn}
       >

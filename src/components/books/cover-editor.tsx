@@ -4,6 +4,7 @@ import { Camera, ImageUp, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
+import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
@@ -59,7 +60,8 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
     removeCover.mutate(undefined, { onError: () => setProblem("remove") });
   }
 
-  const busy = preparing || replaceCover.isPending || removeCover.isPending;
+  const { offline, offlineProps } = useOfflineGuard();
+  const busy = preparing || replaceCover.isPending || removeCover.isPending || offline;
 
   return (
     <section aria-label={book.coverUrl ? t("change") : t("add")} className={className}>
@@ -83,7 +85,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
 
         {preview ? (
           <div className="flex flex-col gap-2">
-            <Button size="touch" disabled={busy} onClick={() => save(preview.file)}>
+            <Button size="touch" disabled={busy} {...offlineProps} onClick={() => save(preview.file)}>
               {replaceCover.isPending ? t("saving") : t("save")}
             </Button>
             <Button variant="outline" size="touch" disabled={replaceCover.isPending} onClick={() => setPreview(null)}>
@@ -92,16 +94,16 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <Button variant="outline" size="touch" disabled={busy} onClick={() => galleryInput.current?.click()}>
+            <Button variant="outline" size="touch" disabled={busy} {...offlineProps} onClick={() => galleryInput.current?.click()}>
               <ImageUp aria-hidden />
               {t("pick")}
             </Button>
-            <Button variant="outline" size="touch" disabled={busy} onClick={() => cameraInput.current?.click()}>
+            <Button variant="outline" size="touch" disabled={busy} {...offlineProps} onClick={() => cameraInput.current?.click()}>
               <Camera aria-hidden />
               {t("takePhoto")}
             </Button>
             {book.coverUrl && (
-              <Button variant="ghost" size="touch" disabled={busy} onClick={remove}>
+              <Button variant="ghost" size="touch" disabled={busy} {...offlineProps} onClick={remove}>
                 <Trash2 aria-hidden />
                 {t("remove")}
               </Button>

@@ -10,3 +10,10 @@ allowBuilds:
   esbuild: false
   # Pulled in by @google/genai: its install script only warns about version schemes.
   protobufjs: false
+
+overrides:
+  # @serwist/turbopack pins an older browserslist than the rest of the tree, and
+  # serwist (which has it as a peer) would then install twice: the service
+  # worker would bundle two copies and its offline fallback would silently fail
+  # (`instanceof Strategy`). One browserslist keeps one serwist.
+  "@serwist/turbopack>browserslist": 4.29.6
