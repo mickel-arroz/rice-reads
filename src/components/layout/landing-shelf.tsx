@@ -4,6 +4,8 @@ import { motion } from "motion/react";
 
 import { BookCover } from "@/components/books/book-cover";
 
+import { settle } from "./motion-provider";
+
 /**
  * The hero's shelf: real books, bound the way Rice Reads binds a book without
  * a cover. Heights and the one leaning book make it read as a shelf, not a grid.
@@ -15,9 +17,6 @@ const shelf = [
   { title: "Pedro Páramo", author: "Juan Rulfo", size: "80%", lean: 0 },
   { title: "Ficciones", author: "Jorge Luis Borges", size: "90%", lean: 7 },
 ] as const;
-
-/** The page's ease: quick to start, settling slowly, like a book set down. */
-const settle = [0.22, 1, 0.36, 1] as const;
 
 /**
  * The landing's one orchestrated moment: the books settle onto the shelf one

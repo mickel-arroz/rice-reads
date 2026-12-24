@@ -23,8 +23,8 @@ export type ListFacet = {
   legend: string;
   hint?: string;
   options: { value: string; label: string }[];
-  /** How many options show before "all", when there are many. */
-  collapsedCount?: number;
+  /** When there are many options: how many show at first, and the label of the button that shows them all. */
+  collapse?: { count: number; expandLabel: string };
   /** The chosen values. */
   chosen: (filters: BookFilters) => string[];
   /** `filters` with `value` chosen or not. */
@@ -37,7 +37,7 @@ function facet<K extends ListFilter>(
   key: K,
   values: readonly Value<K>[],
   label: (value: Value<K>) => string,
-  extra: { legend: string; hint?: string; collapsedCount?: number; fallback?: string },
+  extra: { legend: string; hint?: string; collapse?: ListFacet["collapse"]; fallback?: string },
 ): ListFacet {
   const isValue = (value: string): value is Value<K> => values.includes(value as Value<K>);
   const chosen = (filters: BookFilters): Value<K>[] => (filters[key] ?? []) as Value<K>[];
@@ -72,7 +72,7 @@ export function useListFacets(): ListFacet[] {
       legend: t("categories"),
       hint: t("categoriesHint"),
       // Twenty categories fill a phone screen.
-      collapsedCount: 6,
+      collapse: { count: 6, expandLabel: t("allCategories", { count: categoryCodes.length }) },
     }),
     facet("collections", [...collectionName.keys()], (id) => collectionName.get(id) ?? t("someCollection"), {
       legend: t("collections"),

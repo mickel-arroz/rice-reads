@@ -17,7 +17,7 @@ import { useCoverPicker } from "./use-cover-picker";
 /**
  * Adds a book, with its Portada if one was chosen, then opens its page. The
  * cover is uploaded right after the book is created; if only that fails, the
- * book is kept and its page says so, where the cover can be chosen again.
+ * book is kept, a toast says so, and its page opens, where the cover can be chosen again.
  */
 export function NewBook() {
   const t = useTranslations("BookForm");

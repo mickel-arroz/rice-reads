@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
+import { settle } from "@/components/layout/motion-provider";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -44,7 +45,7 @@ export function FilterPanel({
       initial={{ opacity: 0, height: 0 }}
       animate={{ opacity: 1, height: "auto" }}
       exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.25, ease: settle }}
     >
       <div className="flex flex-col gap-5 p-4">
         {facets.map(
@@ -76,13 +77,12 @@ function FacetChips({
   filters: BookFilters;
   onToggle: (value: string, chosen: boolean) => void;
 }) {
-  const t = useTranslations("LibraryFilters");
   const [expanded, setExpanded] = useState(false);
   const chosen = facet.chosen(filters);
-  const collapsed = facet.collapsedCount !== undefined && !expanded;
+  const collapse = expanded ? undefined : facet.collapse;
   // Collapsed, the first few options show, and any chosen one.
-  const shown = collapsed
-    ? facet.options.filter(({ value }, index) => index < facet.collapsedCount! || chosen.includes(value))
+  const shown = collapse
+    ? facet.options.filter(({ value }, index) => index < collapse.count || chosen.includes(value))
     : facet.options;
 
   return (
@@ -92,9 +92,9 @@ function FacetChips({
           {label}
         </Chip>
       ))}
-      {collapsed && (
+      {collapse && (
         <Button variant="link" size="touch" className="px-2" onClick={() => setExpanded(true)}>
-          {t("allCategories", { count: facet.options.length })}
+          {collapse.expandLabel}
         </Button>
       )}
     </ChipGroup>

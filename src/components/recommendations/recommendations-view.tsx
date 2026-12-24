@@ -10,6 +10,7 @@ import { BookCover } from "@/components/books/book-cover";
 import { booksQuery, useAddBook } from "@/components/books/book-queries";
 import { CategoryList } from "@/components/books/category-list";
 import { EmptyState } from "@/components/layout/empty-state";
+import { settle } from "@/components/layout/motion-provider";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ApiError } from "@/lib/api-client";
@@ -216,7 +217,7 @@ function RecommendationItem({
       className="flex gap-4 sm:gap-6"
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1], delay: index * 0.08 }}
+      transition={{ duration: 0.5, ease: settle, delay: index * 0.08 }}
     >
       {/* No Portada yet: the binding Rice Reads gives any book without one. */}
       <BookCover book={{ title, author, coverUrl: null }} className="w-18 shrink-0 self-start sm:w-24" />

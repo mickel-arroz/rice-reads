@@ -3,7 +3,7 @@
  * (no worker globals) so they can be tested and typechecked with the app.
  */
 
-/** `<bookId>/<uuid>.webp`, the immutable key of a Portada (see `BookCovers`). */
+/** `<bookId>/<uuid>.webp`, the immutable key of a Portada (see `Library.setCover`). */
 const COVER_KEY = /\/[^/]+\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
 
 /**
