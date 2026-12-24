@@ -384,9 +384,10 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   las variables de shadcn en `src/app/globals.css` (cían como `primary`, verde azulado
   como `accent`): se usan con las clases de Tailwind (`bg-primary`,
   `text-muted-foreground`…), nunca con colores sueltos.
-- **Avisos** ([sonner](https://sonner.emilkowal.ski)): cada mutación que guarda algo
-  nombra en `meta.toast` su mensaje del grupo `Toasts` (puede usar `{title}` y
-  `{name}`), y `MutationToasts` (`src/components/query/`) lo muestra al terminar bien.
+- **Avisos** ([sonner](https://sonner.emilkowal.ski)): cada hook de mutación que
+  guarda algo confirma el cambio desde su propio `onSuccess` con `useConfirm`
+  (`src/components/query/use-confirm.ts`): un mensaje del grupo `Toasts` y sus
+  valores (`{title}`, `{name}`), tomados de lo guardado.
   Los errores no van en un aviso: se muestran junto al control que falló. El
   `Toaster` (`src/components/layout/toaster.tsx`) vive en `AppShell`, sobre la barra
   inferior en el móvil.

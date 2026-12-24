@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { bookKeys } from "@/components/books/book-queries";
+import { useConfirm } from "@/components/query/use-confirm";
 import { apiFetch } from "@/lib/api-client";
 import type { Collection, CollectionInput } from "@/shared/collections";
 
@@ -21,24 +22,30 @@ export function collectionsQuery() {
 const collectionPath = (id: string) => `/api/collections/${encodeURIComponent(id)}`;
 
 export function useCreateCollection() {
+  const toast = useConfirm();
   return useMutation({
     mutationFn: (input: CollectionInput) => apiFetch<Collection>("/api/collections", { method: "POST", json: input }),
-    meta: { invalidates: [collectionKeys.all], toast: "collectionCreated" },
+    onSuccess: (saved) => toast({ key: "collectionCreated", values: { name: saved.name } }),
+    meta: { invalidates: [collectionKeys.all] },
   });
 }
 
 export function useRenameCollection(id: string) {
+  const toast = useConfirm();
   return useMutation({
     mutationFn: (input: CollectionInput) => apiFetch<Collection>(collectionPath(id), { method: "PATCH", json: input }),
-    meta: { invalidates: [collectionKeys.all], toast: "collectionRenamed" },
+    onSuccess: () => toast({ key: "collectionRenamed" }),
+    meta: { invalidates: [collectionKeys.all] },
   });
 }
 
 /** Deletes a collection; its books stay, but lists filtered by it change. */
 export function useDeleteCollection(id: string) {
+  const toast = useConfirm();
   return useMutation({
     mutationFn: () => apiFetch<void>(collectionPath(id), { method: "DELETE" }),
-    meta: { invalidates: [collectionKeys.all, bookKeys.lists()], toast: "collectionDeleted" },
+    onSuccess: () => toast({ key: "collectionDeleted" }),
+    meta: { invalidates: [collectionKeys.all, bookKeys.lists()] },
   });
 }
 

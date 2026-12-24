@@ -1,5 +1,6 @@
-import { queryOptions, useMutation, useQueryClient, type MutationMeta } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { useConfirm, type ToastMessage } from "@/components/query/use-confirm";
 import { apiFetch } from "@/lib/api-client";
 import { bookFiltersToSearchParams, type BookFilters } from "@/shared/book-filters";
 import type { Book, BookChanges, NewBook } from "@/shared/books";
@@ -40,28 +41,36 @@ const bookPath = (id: string) => `/api/books/${encodeURIComponent(id)}`;
 
 /**
  * A change that answers with the saved book: the book's page shows it at once
- * (`setQueryData`) and every list refetches. `toast` confirms it.
+ * (`setQueryData`), every list refetches and `confirm` builds the toast from
+ * the saved book.
  */
-function useBookWrite<Variables>(mutationFn: (variables: Variables) => Promise<Book>, toast: MutationMeta["toast"]) {
+function useBookWrite<Variables>(
+  mutationFn: (variables: Variables) => Promise<Book>,
+  confirm: (book: Book) => ToastMessage,
+) {
   const queryClient = useQueryClient();
+  const toast = useConfirm();
   return useMutation({
     mutationFn,
-    onSuccess: (book) => queryClient.setQueryData(bookKeys.detail(book.id), book),
-    meta: { invalidates: [bookKeys.lists()], toast },
+    onSuccess: (book) => {
+      queryClient.setQueryData(bookKeys.detail(book.id), book);
+      toast(confirm(book));
+    },
+    meta: { invalidates: [bookKeys.lists()] },
   });
 }
 
 export function useAddBook() {
   return useBookWrite(
     (book: NewBook) => apiFetch<Book>("/api/books", { method: "POST", json: book }),
-    (book) => ((book as NewBook).ownership === "wanted" ? "wantedAdded" : "bookAdded"),
+    (book) => ({ key: book.ownership === "wanted" ? "wantedAdded" : "bookAdded", values: { title: book.title } }),
   );
 }
 
 export function useUpdateBook(id: string) {
   return useBookWrite(
     (changes: BookChanges) => apiFetch<Book>(bookPath(id), { method: "PATCH", json: changes }),
-    "bookSaved",
+    () => ({ key: "bookSaved" }),
   );
 }
 
@@ -70,9 +79,11 @@ export function useUpdateBook(id: string) {
  * page that deletes it navigates away instead of refetching a missing book.
  */
 export function useDeleteBook(id: string) {
+  const toast = useConfirm();
   return useMutation({
     mutationFn: () => apiFetch<void>(bookPath(id), { method: "DELETE" }),
-    meta: { invalidates: [bookKeys.lists()], toast: "bookDeleted" },
+    onSuccess: () => toast({ key: "bookDeleted" }),
+    meta: { invalidates: [bookKeys.lists()] },
   });
 }
 
@@ -85,10 +96,12 @@ export function useReplaceCover() {
     const form = new FormData();
     form.set("cover", file);
     return apiFetch<Book>(`${bookPath(bookId)}/cover`, { method: "PUT", body: form });
-  }, "coverSaved");
+  }, () => ({ key: "coverSaved" }));
 }
 
 /** Leaves the book without a Portada. */
 export function useRemoveCover(id: string) {
-  return useBookWrite(() => apiFetch<Book>(`${bookPath(id)}/cover`, { method: "DELETE" }), "coverRemoved");
+  return useBookWrite(() => apiFetch<Book>(`${bookPath(id)}/cover`, { method: "DELETE" }), () => ({
+    key: "coverRemoved",
+  }));
 }

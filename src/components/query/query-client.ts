@@ -1,6 +1,5 @@
 import { MutationCache, QueryClient, type QueryKey } from "@tanstack/react-query";
 
-import type es from "@/i18n/messages/es.json";
 import { ApiError } from "@/lib/api-client";
 
 import { QUERY_CACHE_MAX_AGE_MS } from "./query-persistence";
@@ -10,17 +9,9 @@ declare module "@tanstack/react-query" {
     mutationMeta: {
       /** Query keys to invalidate once the mutation succeeds (a prefix matches every key below it). */
       invalidates?: readonly QueryKey[];
-      /**
-       * The `Toasts` message that confirms the change once it succeeds (see
-       * `MutationToasts`), or a function of the mutation's variables picking one.
-       */
-      toast?: ToastKey | ((variables: unknown) => ToastKey);
     };
   }
 }
-
-/** A message of the `Toasts` group of the catalogs. */
-export type ToastKey = keyof (typeof es)["Toasts"];
 
 /** How often a visible tab refetches what it shows, to pick up other devices' changes. */
 const SYNC_INTERVAL_MS = 30_000;
