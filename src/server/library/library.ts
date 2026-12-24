@@ -85,10 +85,20 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
     return row;
   }
 
-  /** Points the book at the image `key` and returns the updated row (undefined if it vanished meanwhile). */
-  async function setCoverKey(scope: SQL, key: string | null): Promise<BookRow | undefined> {
-    const [row] = await db.update(books).set({ coverKey: key, updatedAt: new Date() }).where(scope).returning();
-    return row;
+  /**
+   * Points the book at the image `key` and returns its row with the key it
+   * replaced (undefined if the book is gone). The row is locked between the
+   * read and the write, so of two racing uploads the second one replaces (and
+   * its caller deletes) the first one's image instead of orphaning it.
+   */
+  async function swapCoverKey(scope: SQL, key: string | null): Promise<CoverSwap | undefined> {
+    return db.transaction(async (tx) => {
+      const [current] = await tx.select().from(books).where(scope).for("update");
+      if (!current) return undefined;
+      if (current.coverKey === key) return { row: current, previousKey: null };
+      const [row] = await tx.update(books).set({ coverKey: key, updatedAt: new Date() }).where(scope).returning();
+      return { row, previousKey: current.coverKey };
+    });
   }
 
   return {
@@ -174,35 +184,35 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
 
     async setCover(userId, bookId, upload) {
       const scope = ownBook(userId, bookId);
-      const current = scope && (await db.select({ coverKey: books.coverKey }).from(books).where(scope))[0];
-      if (!scope || !current) return failure("not-found");
+      // Checked before the image is processed; the swap below checks again.
+      const exists = scope && (await db.select({ id: books.id }).from(books).where(scope))[0];
+      if (!scope || !exists) return failure("not-found");
       const image = await toCoverImage(upload);
       if (!image.ok) return image;
 
       // A new key per upload keeps every stored image immutable (cacheable forever).
       const key = `${bookId}/${crypto.randomUUID()}.webp`;
       await coverStorage.put(key, image.value);
-      const updated = await setCoverKey(scope, key);
-      if (!updated) {
+      const swapped = await swapCoverKey(scope, key);
+      if (!swapped) {
         await deleteCoverQuietly(coverStorage, key);
         return failure("not-found");
       }
-      if (current.coverKey) await deleteCoverQuietly(coverStorage, current.coverKey);
-      return success(await oneBook(updated));
+      if (swapped.previousKey) await deleteCoverQuietly(coverStorage, swapped.previousKey);
+      return success(await oneBook(swapped.row));
     },
 
     async removeCover(userId, bookId) {
       const scope = ownBook(userId, bookId);
-      const current = scope && (await db.select().from(books).where(scope))[0];
-      if (!scope || !current) return failure("not-found");
-      if (!current.coverKey) return success(await oneBook(current));
-      const updated = await setCoverKey(scope, null);
-      if (!updated) return failure("not-found");
-      await deleteCoverQuietly(coverStorage, current.coverKey);
-      return success(await oneBook(updated));
+      const swapped = scope && (await swapCoverKey(scope, null));
+      if (!swapped) return failure("not-found");
+      if (swapped.previousKey) await deleteCoverQuietly(coverStorage, swapped.previousKey);
+      return success(await oneBook(swapped.row));
     },
   };
 }
+
+type CoverSwap = { row: BookRow; previousKey: string | null };
 
 /** The SQL conditions of `filters` (all must hold). The author is matched in `withAuthor`. */
 function filterConditions({ q, readingStatuses, ownerships, categories, collections }: BookFilters): SQL[] {

@@ -114,6 +114,21 @@ describe("PUT /api/books/:id/cover", () => {
     expect(storedImage(first.coverUrl)).toBeUndefined();
   });
 
+  it("keeps only the winning image when two uploads race", async () => {
+    const { user, headers } = await bff.signUp();
+    const book = await bff.addBook(user);
+
+    const uploads: Book[] = await Promise.all(
+      [photo(), photo(400, 600)].map(async (image) => (await putCover(headers, book.id, new Blob([await image]))).json()),
+    );
+
+    const { coverUrl } = await getBook(headers, book.id);
+    expect(uploads.map((upload) => upload.coverUrl)).toContain(coverUrl);
+    expect(storedImage(coverUrl)).toBeDefined();
+    const loser = uploads.find((upload) => upload.coverUrl !== coverUrl)!;
+    expect(storedImage(loser.coverUrl)).toBeUndefined();
+  });
+
   it("answers 404 for another user's book and leaves it untouched", async () => {
     const owner = await bff.signUp();
     const intruder = await bff.signUp();
