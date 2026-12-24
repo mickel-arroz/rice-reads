@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { bookLimits, loanInputSchema, type Loan, type LoanInput } from "@/shared/books";
+import { bookLimits, loanToError, type Loan, type LoanInput, type LoanToError } from "@/shared/books";
 
 import { localToday } from "./loan-dates";
 
@@ -55,7 +55,7 @@ export function LendBookDialog({
   );
 }
 
-type FormError = "lendToRequired" | "lendToTooLong" | "saveFailed";
+type FormError = LoanToError | "saveFailed";
 
 function LendForm({ loan, onLend }: { loan?: Loan; onLend: (loan: LoanInput) => Promise<void> }) {
   const t = useTranslations("BookStatus");
@@ -67,14 +67,15 @@ function LendForm({ loan, onLend }: { loan?: Loan; onLend: (loan: LoanInput) => 
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const parsed = loanInputSchema.safeParse({ to, since: since || undefined });
-    if (!parsed.success) {
-      setError(to.trim() ? "lendToTooLong" : "lendToRequired");
+    const nameError = loanToError(to);
+    if (nameError) {
+      setError(nameError);
       return;
     }
     setSaving(true);
     try {
-      await onLend(parsed.data);
+      // The date input only holds a valid day or nothing (then today).
+      await onLend({ to: to.trim(), since: since || undefined });
     } catch {
       setError("saveFailed");
       setSaving(false);

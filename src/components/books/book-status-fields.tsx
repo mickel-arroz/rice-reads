@@ -6,7 +6,7 @@ import { useWatch, type Control, type UseFormRegister } from "react-hook-form";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { bookLimits, ownerships, readingStatuses, type NewBook } from "@/shared/books";
+import { bookLimits, ownerships, readingStatuses, type LoanToError, type NewBook } from "@/shared/books";
 
 import type { BookFormValues } from "./book-form";
 import { localToday } from "./loan-dates";
@@ -23,8 +23,8 @@ export function BookStatusFields({
 }: {
   control: Control<BookFormValues, unknown, NewBook>;
   register: UseFormRegister<BookFormValues>;
-  /** The loan name's error, as a `BookStatus` message key. */
-  loanToError?: string;
+  /** Why the loan's name is refused, if it is. */
+  loanToError?: LoanToError | null;
 }) {
   const t = useTranslations("BookForm");
   const status = useTranslations("BookStatus");
@@ -65,11 +65,7 @@ export function BookStatusFields({
         <div className="grid gap-4 border-l-2 border-accent-foreground/60 pl-4 sm:grid-cols-2">
           <FormField
             label={status("lendTo")}
-            error={
-              loanToError === "lendToRequired" || loanToError === "lendToTooLong"
-                ? status(loanToError, { max: bookLimits.lentTo })
-                : undefined
-            }
+            error={loanToError ? status(loanToError, { max: bookLimits.lentTo }) : undefined}
           >
             {(field) => <Input {...field} {...register("loanTo")} autoComplete="off" />}
           </FormField>

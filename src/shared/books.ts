@@ -23,6 +23,16 @@ export const loanInputSchema = z.object({
 });
 export type LoanInput = z.output<typeof loanInputSchema>;
 
+/** Why a loan's name is refused (a `BookStatus` message key), by `loanInputSchema`'s own rule. */
+export type LoanToError = "lendToRequired" | "lendToTooLong";
+
+/** What is wrong with `to` as the name of a loan, or `null` if it is valid. */
+export function loanToError(to: string): LoanToError | null {
+  const parsed = loanInputSchema.shape.to.safeParse(to);
+  if (parsed.success) return null;
+  return parsed.error.issues.some((issue) => issue.code === "too_big") ? "lendToTooLong" : "lendToRequired";
+}
+
 /** The fields a client sends to add a book. Unknown keys are dropped. */
 export const newBookSchema = z.object({
   title: requiredText(bookLimits.title),

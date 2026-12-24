@@ -12,7 +12,15 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { bookLimits, newBookSchema, ownerships, readingStatuses, type Book, type NewBook } from "@/shared/books";
+import {
+  bookLimits,
+  loanToError,
+  newBookSchema,
+  ownerships,
+  readingStatuses,
+  type Book,
+  type NewBook,
+} from "@/shared/books";
 
 import { BookStatusFields } from "./book-status-fields";
 import { CategoryPicker } from "./category-picker";
@@ -34,10 +42,8 @@ const bookFormSchema = newBookSchema
     loanSince: z.string(),
   })
   .superRefine(({ ownership, loanTo }, context) => {
-    if (ownership !== "lent") return;
-    const to = loanTo.trim();
-    if (!to) context.addIssue({ code: "custom", path: ["loanTo"], message: "lendToRequired" });
-    else if (to.length > bookLimits.lentTo) context.addIssue({ code: "custom", path: ["loanTo"], message: "lendToTooLong" });
+    const error = ownership === "lent" ? loanToError(loanTo) : null;
+    if (error) context.addIssue({ code: "custom", path: ["loanTo"], message: error });
   })
   .transform(
     ({ loanTo, loanSince, ...book }): NewBook => ({
@@ -109,7 +115,7 @@ export function BookForm({
     resolver: zodResolver(bookFormSchema),
     defaultValues,
   });
-  const [title, author] = useWatch({ control, name: ["title", "author"] });
+  const [title, author, loanTo] = useWatch({ control, name: ["title", "author", "loanTo"] });
 
   const submit = handleSubmit(async (book) => {
     try {
@@ -129,7 +135,12 @@ export function BookForm({
         {(field) => <Input {...field} {...register("author")} autoComplete="off" />}
       </FormField>
 
-      <BookStatusFields control={control} register={register} loanToError={errors.loanTo?.message} />
+      <BookStatusFields
+        control={control}
+        register={register}
+        // The schema refused the name by `loanToError`'s rule; it re-runs as the user types.
+        loanToError={errors.loanTo ? loanToError(loanTo) : null}
+      />
 
       <FormField
         label={t("description")}
