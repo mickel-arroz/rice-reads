@@ -17,7 +17,7 @@ describe("prepareCoverFile", () => {
     const png = file(pngBytes, "cover.png", "image/png");
     const toJpeg = vi.fn();
 
-    expect(await prepareCoverFile(png, toJpeg)).toEqual({ ok: true, file: png });
+    expect(await prepareCoverFile(png, toJpeg)).toEqual({ ok: true, value: png });
     expect(toJpeg).not.toHaveBeenCalled();
   });
 
@@ -26,20 +26,20 @@ describe("prepareCoverFile", () => {
 
     const result = await prepareCoverFile(file(heicBytes, "IMG_0001.HEIC"), toJpeg);
 
-    expect(result.ok && result.file).toMatchObject({ name: "IMG_0001.jpg", type: "image/jpeg" });
+    expect(result.ok && result.value).toMatchObject({ name: "IMG_0001.jpg", type: "image/jpeg" });
     expect(toJpeg).toHaveBeenCalledOnce();
   });
 
   it("warns about a file that isn't an image, even with an image name and type", async () => {
     const fake = file([...Array.from("hello", (c) => c.charCodeAt(0))], "photo.jpg", "image/jpeg");
 
-    expect(await prepareCoverFile(fake, vi.fn())).toEqual({ ok: false, problem: "not-an-image" });
+    expect(await prepareCoverFile(fake, vi.fn())).toEqual({ ok: false, error: "not-an-image" });
   });
 
   it("warns about a file over 4 MB", async () => {
     const big = file(pngBytes, "big.png", "image/png", coverLimits.maxBytes + 1);
 
-    expect(await prepareCoverFile(big, vi.fn())).toEqual({ ok: false, problem: "too-large" });
+    expect(await prepareCoverFile(big, vi.fn())).toEqual({ ok: false, error: "too-large" });
   });
 
   it("checks the size after converting, since JPEG can be bigger than HEIC", async () => {
@@ -47,7 +47,7 @@ describe("prepareCoverFile", () => {
 
     expect(await prepareCoverFile(file(heicBytes, "IMG_0002.heic"), toJpeg)).toEqual({
       ok: false,
-      problem: "too-large",
+      error: "too-large",
     });
   });
 
@@ -58,7 +58,7 @@ describe("prepareCoverFile", () => {
 
     expect(await prepareCoverFile(file(heicBytes, "IMG_0003.heic"), toJpeg)).toEqual({
       ok: false,
-      problem: "conversion-failed",
+      error: "conversion-failed",
     });
   });
 });

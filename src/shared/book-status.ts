@@ -1,4 +1,5 @@
 import type { Book, BookChanges, Loan, LoanInput } from "./books";
+import { failure, success, type Outcome } from "./outcome";
 
 // The domain rules tying a book's reading status, ownership and loan together.
 // Pure, so the backend applies them and tests pin them without a database.
@@ -20,8 +21,6 @@ export type StatusViolation =
   /** Only a lent book has a loan. */
   | "loanOnlyWhenLent";
 
-export type StatusChangeResult = { ok: true; status: BookStatus } | { ok: false; violation: StatusViolation };
-
 /** The status of a book added without saying otherwise. */
 export const initialStatus: BookStatus = { readingStatus: "pending", ownership: "owned", loan: null };
 
@@ -32,26 +31,26 @@ export const initialStatus: BookStatus = { readingStatus: "pending", ownership: 
  * - a lent book needs to whom; since when is `today` (a `YYYY-MM-DD` date) by default;
  * - leaving lent (returning, selling…) clears the loan, and nothing else.
  */
-export function applyStatusChange(current: BookStatus, change: StatusChange, today: string): StatusChangeResult {
+export function applyStatusChange(current: BookStatus, change: StatusChange, today: string): Outcome<BookStatus, StatusViolation> {
   const ownership = change.ownership ?? current.ownership;
 
   if (ownership === "wanted") {
-    if (change.readingStatus) return fail("wantedHasNoReadingStatus");
-    if (change.loan) return fail("loanOnlyWhenLent");
-    return ok({ readingStatus: null, ownership, loan: null });
+    if (change.readingStatus) return failure("wantedHasNoReadingStatus");
+    if (change.loan) return failure("loanOnlyWhenLent");
+    return success({ readingStatus: null, ownership, loan: null });
   }
 
-  if (change.readingStatus === null) return fail("readingStatusRequired");
+  if (change.readingStatus === null) return failure("readingStatusRequired");
   const readingStatus = change.readingStatus ?? current.readingStatus ?? "pending";
 
   if (ownership !== "lent") {
-    if (change.loan) return fail("loanOnlyWhenLent");
-    return ok({ readingStatus, ownership, loan: null });
+    if (change.loan) return failure("loanOnlyWhenLent");
+    return success({ readingStatus, ownership, loan: null });
   }
 
   const loan = change.loan === undefined ? current.loan : lendTo(change.loan, current.loan, today);
-  if (!loan) return fail("loanRequired");
-  return ok({ readingStatus, ownership, loan });
+  if (!loan) return failure("loanRequired");
+  return success({ readingStatus, ownership, loan });
 }
 
 /** The new loan; a correction of who has the book keeps since when it's out. */
@@ -59,6 +58,3 @@ function lendTo(input: LoanInput | null, current: Loan | null, today: string): L
   if (!input) return null;
   return { to: input.to, since: input.since ?? current?.since ?? today };
 }
-
-const ok = (status: BookStatus): StatusChangeResult => ({ ok: true, status });
-const fail = (violation: StatusViolation): StatusChangeResult => ({ ok: false, violation });

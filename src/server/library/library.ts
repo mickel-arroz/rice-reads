@@ -94,7 +94,7 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
   return {
     async addBook(userId, { title, author, description, categories = [], ...change }) {
       const status = applyStatusChange(initialStatus, change, todayUtc());
-      if (!status.ok) return failure(status.violation);
+      if (!status.ok) return status;
       const row = await db.transaction(async (tx) => {
         const [inserted] = await tx
           .insert(books)
@@ -104,7 +104,7 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
             author,
             description: description ?? null,
             searchText: searchText(title, author),
-            ...statusColumns(status.status),
+            ...statusColumns(status.value),
           })
           .returning();
         if (categories.length > 0) {
@@ -129,13 +129,13 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
         const [current] = await tx.select().from(books).where(scope).for("update");
         if (!current) return failure("not-found");
         const status = applyStatusChange(toStatus(current), { readingStatus, ownership, loan }, todayUtc());
-        if (!status.ok) return failure(status.violation);
+        if (!status.ok) return status;
 
         const title = fields.title ?? current.title;
         const author = fields.author ?? current.author;
         const [updated] = await tx
           .update(books)
-          .set({ ...fields, ...statusColumns(status.status), searchText: searchText(title, author), updatedAt: new Date() })
+          .set({ ...fields, ...statusColumns(status.value), searchText: searchText(title, author), updatedAt: new Date() })
           .where(eq(books.id, current.id))
           .returning();
         if (categories) {

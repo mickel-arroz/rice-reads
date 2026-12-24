@@ -30,8 +30,8 @@ export function useCoverPicker() {
     setPreparing(true);
     const prepared = await prepareCoverFile(picked);
     setPreparing(false);
-    if (!prepared.ok) return setProblem(prepared.problem);
-    setPreview({ file: prepared.file, url: URL.createObjectURL(prepared.file) });
+    if (!prepared.ok) return setProblem(prepared.error);
+    setPreview({ file: prepared.value, url: URL.createObjectURL(prepared.value) });
   }
 
   return {

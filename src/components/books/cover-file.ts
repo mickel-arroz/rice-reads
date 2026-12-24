@@ -1,8 +1,7 @@
 import { coverLimits, sniffImageFormat, sniffLength } from "@/shared/covers";
+import { failure, success, type Outcome } from "@/shared/outcome";
 
 export type CoverFileProblem = "not-an-image" | "too-large" | "conversion-failed";
-
-export type PreparedCoverFile = { ok: true; file: File } | { ok: false; problem: CoverFileProblem };
 
 /** Converts a HEIC image to a JPEG blob. */
 export type HeicToJpeg = (heic: Blob) => Promise<Blob>;
@@ -16,9 +15,9 @@ export type HeicToJpeg = (heic: Blob) => Promise<Blob>;
 export async function prepareCoverFile(
   file: File,
   heicToJpeg: HeicToJpeg = convertHeicToJpeg,
-): Promise<PreparedCoverFile> {
+): Promise<Outcome<File, CoverFileProblem>> {
   const format = sniffImageFormat(new Uint8Array(await file.slice(0, sniffLength).arrayBuffer()));
-  if (!format) return { ok: false, problem: "not-an-image" };
+  if (!format) return failure("not-an-image");
 
   let upload = file;
   if (format === "heic") {
@@ -26,11 +25,11 @@ export async function prepareCoverFile(
       const jpeg = await heicToJpeg(file);
       upload = new File([jpeg], file.name.replace(/\.[^.]*$/, "") + ".jpg", { type: "image/jpeg" });
     } catch {
-      return { ok: false, problem: "conversion-failed" };
+      return failure("conversion-failed");
     }
   }
-  if (upload.size > coverLimits.maxBytes) return { ok: false, problem: "too-large" };
-  return { ok: true, file: upload };
+  if (upload.size > coverLimits.maxBytes) return failure("too-large");
+  return success(upload);
 }
 
 /** Loads the HEIC decoder (a few MB of WebAssembly) only when a HEIC photo is picked. */
