@@ -2,7 +2,6 @@
 
 import { HandHeart, Pencil, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
@@ -11,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { ownerships, readingStatuses, type Book, type Loan, type Ownership, type ReadingStatus } from "@/shared/books";
 
 import { useUpdateBook } from "./book-queries";
-import { LendBookDialog } from "./lend-book-dialog";
+import { LendBookDialog, useLendDialog } from "./lend-book-dialog";
 import { useFormatLoanDay } from "./loan-dates";
 
 /**
@@ -23,7 +22,7 @@ import { useFormatLoanDay } from "./loan-dates";
 export function BookStatusControls({ book, compact = false }: { book: Book; compact?: boolean }) {
   const t = useTranslations("BookStatus");
   const updateBook = useUpdateBook(book.id);
-  const [lending, setLending] = useState(false);
+  const lend = useLendDialog(updateBook, (loan) => ({ ownership: "lent", loan }));
   const guard = useOfflineGuard();
   // In a list row (`compact`) both selects share the row, each as wide as its value.
   const selectClass = cn(compact && "min-w-0 flex-auto");
@@ -56,7 +55,7 @@ export function BookStatusControls({ book, compact = false }: { book: Book; comp
           onChange={(event) => {
             const ownership = event.target.value as Ownership;
             // The select stays on the current value until the loan is saved.
-            if (ownership === "lent") setLending(true);
+            if (ownership === "lent") lend.show();
             else updateBook.mutate({ ownership });
           }}
         >
@@ -70,24 +69,13 @@ export function BookStatusControls({ book, compact = false }: { book: Book; comp
 
       {book.loan && <LoanLine book={{ ...book, loan: book.loan }} />}
 
-      {updateBook.isError && !lending && (
+      {lend.failed && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {t("saveError")}
         </p>
       )}
 
-      <LendBookDialog
-        title={book.title}
-        open={lending}
-        onOpenChange={(open) => {
-          if (open) updateBook.reset();
-          setLending(open);
-        }}
-        onLend={async (loan) => {
-          await updateBook.mutateAsync({ ownership: "lent", loan });
-          setLending(false);
-        }}
-      />
+      <LendBookDialog title={book.title} {...lend.dialog} />
     </div>
   );
 }
@@ -100,7 +88,7 @@ export function LoanLine({ book }: { book: Pick<Book, "id" | "title"> & { loan: 
   const t = useTranslations("BookStatus");
   const formatLoanDay = useFormatLoanDay();
   const updateBook = useUpdateBook(book.id);
-  const [editing, setEditing] = useState(false);
+  const correct = useLendDialog(updateBook, (loan) => ({ loan }));
   const guard = useOfflineGuard();
 
   return (
@@ -117,7 +105,7 @@ export function LoanLine({ book }: { book: Pick<Book, "id" | "title"> & { loan: 
             className="px-3 text-primary"
             {...guard(updateBook.isPending)}
             aria-label={t("editLoanLabel", { title: book.title })}
-            onClick={() => setEditing(true)}
+            onClick={correct.show}
           >
             <Pencil aria-hidden />
             {t("editLoan")}
@@ -135,24 +123,12 @@ export function LoanLine({ book }: { book: Pick<Book, "id" | "title"> & { loan: 
           </Button>
         </div>
       </div>
-      {updateBook.isError && !editing && (
+      {correct.failed && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {t("saveError")}
         </p>
       )}
-      <LendBookDialog
-        title={book.title}
-        loan={book.loan}
-        open={editing}
-        onOpenChange={(open) => {
-          if (open) updateBook.reset();
-          setEditing(open);
-        }}
-        onLend={async (loan) => {
-          await updateBook.mutateAsync({ loan });
-          setEditing(false);
-        }}
-      />
+      <LendBookDialog title={book.title} loan={book.loan} {...correct.dialog} />
     </div>
   );
 }

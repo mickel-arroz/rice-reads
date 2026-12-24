@@ -16,9 +16,38 @@ import {
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { bookLimits, loanToError, type Loan, type LoanInput, type LoanToError } from "@/shared/books";
+import { bookLimits, loanToError, type BookChanges, type Loan, type LoanInput, type LoanToError } from "@/shared/books";
 
+import type { useUpdateBook } from "./book-queries";
 import { localToday } from "./loan-dates";
+
+/**
+ * Wires a `LendBookDialog` to a book's update: `show` opens it on a clean
+ * slate, a saved loan (sent as `changes(loan)`) closes it, and `failed` says
+ * whether the update failed while the dialog, which shows its own error, is closed.
+ */
+export function useLendDialog(
+  updateBook: ReturnType<typeof useUpdateBook>,
+  changes: (loan: LoanInput) => BookChanges,
+) {
+  const [open, setOpen] = useState(false);
+  return {
+    show: () => {
+      updateBook.reset();
+      setOpen(true);
+    },
+    failed: updateBook.isError && !open,
+    /** Spread on the `LendBookDialog`. */
+    dialog: {
+      open,
+      onOpenChange: setOpen,
+      onLend: async (loan: LoanInput) => {
+        await updateBook.mutateAsync(changes(loan));
+        setOpen(false);
+      },
+    },
+  };
+}
 
 /**
  * Asks to whom a book is lent and since when: a new loan starts blank and
