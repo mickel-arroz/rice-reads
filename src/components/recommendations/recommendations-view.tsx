@@ -95,7 +95,9 @@ export function RecommendationsView() {
 
 /** The server's message for the AI being unavailable or failing, already in the user's language. */
 function errorMessage(error: Error): string | undefined {
-  const known = error instanceof ApiError && (error.status === 502 || error.status === 503);
+  const known =
+    error instanceof ApiError &&
+    (error.code === "RECOMMENDATIONS_UNAVAILABLE" || error.code === "RECOMMENDATIONS_FAILED");
   return known ? error.message : undefined;
 }
 
