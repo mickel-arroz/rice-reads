@@ -36,7 +36,8 @@ const serwist = new Serwist({
   runtimeCaching: [
     {
       // A Portada's URL never changes content: once seen, it is read from the
-      // cache. Opaque (status 0) answers count too: R2 images load cross-origin.
+      // cache. Opaque (status 0) answers count too: Vercel Blob (or R2) images
+      // load cross-origin.
       matcher: ({ url }) => isCoverImage(url),
       handler: new CacheFirst({
         cacheName: "covers",

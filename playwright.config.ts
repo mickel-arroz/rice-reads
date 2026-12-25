@@ -40,7 +40,7 @@ export default defineConfig({
       PGLITE_DATA_DIR: "memory://",
       BETTER_AUTH_SECRET: "e2e-only-secret-not-used-anywhere-else",
       BETTER_AUTH_URL: baseURL,
-      // Covers stay in memory and the app serves them at /api/covers/*: no R2.
+      // Covers stay in memory and the app serves them at /api/covers/*: no Blob store.
       COVER_STORAGE: "memory",
       // Recommendations come from the deterministic mock: no Gemini, no quota.
       RECOMMENDATION_PROVIDER: "mock",

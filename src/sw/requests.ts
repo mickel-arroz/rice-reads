@@ -7,8 +7,9 @@
 const COVER_KEY = /\/[^/]+\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/i;
 
 /**
- * A Portada image: in R2 (`<R2_PUBLIC_BASE_URL>/<key>`, any origin) or served
- * by the app (`/api/covers/<key>`). Its URL never changes content, so it can
+ * A Portada image, recognised by its key whatever the origin: in Vercel Blob
+ * (`https://<store>.public.blob.vercel-storage.com/<key>`), in R2
+ * (`<R2_PUBLIC_BASE_URL>/<key>`) or served by the app (`/api/covers/<key>`). Its URL never changes content, so it can
  * be cached for good. Never the upload endpoint `/api/books/:id/cover`.
  */
 export function isCoverImage(url: URL): boolean {

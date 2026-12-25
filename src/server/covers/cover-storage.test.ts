@@ -1,7 +1,12 @@
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { describe, expect, it } from "vitest";
 
-import { coverStorageFromEnv, createMemoryCoverStorage, createR2CoverStorage } from "./cover-storage";
+import {
+  coverStorageFromEnv,
+  createBlobCoverStorage,
+  createMemoryCoverStorage,
+  createR2CoverStorage,
+} from "./cover-storage";
 
 const webp = Buffer.from("RIFF....WEBPVP8 ");
 
@@ -49,10 +54,65 @@ describe("R2 cover storage", () => {
   });
 });
 
+describe("Vercel Blob cover storage", () => {
+  // A read-write token is `vercel_blob_rw_<storeId>_<secret>`.
+  const token = "vercel_blob_rw_AbCd1234EfGh5678_s3cr3t";
+
+  it("uploads public immutable WebP blobs under their key, deletes them and links to the store's public URL", async () => {
+    const calls: unknown[][] = [];
+    const storage = createBlobCoverStorage(
+      { token },
+      {
+        put: async (...args) => void calls.push(["put", ...args]),
+        del: async (...args) => void calls.push(["del", ...args]),
+      },
+    );
+
+    await storage.put("b/1.webp", webp);
+    await storage.delete("b/1.webp");
+
+    expect(calls).toEqual([
+      [
+        "put",
+        "b/1.webp",
+        webp,
+        {
+          access: "public",
+          contentType: "image/webp",
+          cacheControlMaxAge: 31536000,
+          addRandomSuffix: false,
+          token,
+        },
+      ],
+      ["del", "b/1.webp", { token }],
+    ]);
+    expect(storage.kind).toBe("blob");
+    expect(storage.urlOf("b/1.webp")).toBe("https://abcd1234efgh5678.public.blob.vercel-storage.com/b/1.webp");
+  });
+
+  it("rejects a token it can't read the store from", () => {
+    expect(() => createBlobCoverStorage({ token: "not-a-token" })).toThrow(/BLOB_READ_WRITE_TOKEN/);
+  });
+});
+
 describe("coverStorageFromEnv", () => {
   it("defaults to memory outside Vercel", () => {
     expect(coverStorageFromEnv({}).kind).toBe("memory");
     expect(coverStorageFromEnv({ COVER_STORAGE: "memory" }).kind).toBe("memory");
+  });
+
+  it("uses Vercel Blob when configured, and by default on Vercel", () => {
+    const token = "vercel_blob_rw_store123_secret";
+
+    expect(coverStorageFromEnv({ COVER_STORAGE: "blob", BLOB_READ_WRITE_TOKEN: token }).kind).toBe("blob");
+    const onVercel = coverStorageFromEnv({ VERCEL: "1", BLOB_READ_WRITE_TOKEN: token });
+    expect(onVercel.kind).toBe("blob");
+    expect(onVercel.urlOf("b/x.webp")).toBe("https://store123.public.blob.vercel-storage.com/b/x.webp");
+  });
+
+  it("fails without the Blob token instead of losing covers", () => {
+    expect(() => coverStorageFromEnv({ COVER_STORAGE: "blob" })).toThrow(/COVER_STORAGE=blob needs BLOB_READ_WRITE_TOKEN/);
+    expect(() => coverStorageFromEnv({ VERCEL: "1" })).toThrow(/BLOB_READ_WRITE_TOKEN/);
   });
 
   it("uses R2 when configured", () => {
@@ -76,7 +136,7 @@ describe("coverStorageFromEnv", () => {
   });
 
   it("refuses in-memory covers on Vercel, where they would vanish", () => {
-    expect(() => coverStorageFromEnv({ VERCEL: "1" })).toThrow(/COVER_STORAGE=r2/);
+    expect(() => coverStorageFromEnv({ VERCEL: "1", COVER_STORAGE: "memory" })).toThrow(/COVER_STORAGE=blob/);
   });
 
   it("rejects an unknown storage", () => {

@@ -7,6 +7,12 @@ const bookId = "6f1c2a8e-8d0f-4a51-9a3b-2f1e7c9d4b10";
 const uuid = "0b7e2c4d-1a9f-4e3b-8c6d-5f2a1b9e7d30";
 
 describe("isCoverImage", () => {
+  it("matches a Portada stored in Vercel Blob", () => {
+    expect(isCoverImage(new URL(`https://abcd1234efgh5678.public.blob.vercel-storage.com/${bookId}/${uuid}.webp`))).toBe(
+      true,
+    );
+  });
+
   it("matches a Portada stored in R2", () => {
     expect(isCoverImage(new URL(`https://covers.rice-reads.example/${bookId}/${uuid}.webp`))).toBe(true);
     expect(isCoverImage(new URL(`https://pub-abc123.r2.dev/${bookId}/${uuid}.webp`))).toBe(true);

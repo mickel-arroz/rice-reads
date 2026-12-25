@@ -16,5 +16,5 @@ caída; Neon se suspende pero despierta sola en la siguiente consulta.
 
 ## Consequences
 
-Neon no guarda archivos ni ofrece tiempo real: las portadas van a R2 (ADR 0003) y
+Neon no guarda archivos ni ofrece tiempo real: las portadas van a un almacenamiento de objetos (ADR 0003, ADR 0006) y
 la sincronización entre dispositivos se resuelve sin push (ADR 0004).
