@@ -1,0 +1,3 @@
+ALTER TABLE "books" ADD CONSTRAINT "books_wanted_has_no_reading_status" CHECK (("books"."ownership" = 'wanted') = ("books"."reading_status" is null));--> statement-breakpoint
+ALTER TABLE "books" ADD CONSTRAINT "books_loan_only_when_lent" CHECK (case when "books"."ownership" = 'lent' then "books"."lent_to" is not null and "books"."lent_since" is not null
+        else "books"."lent_to" is null and "books"."lent_since" is null end);

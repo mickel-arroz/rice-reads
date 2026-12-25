@@ -1,0 +1,212 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  /* Type: Hanken Grotesk for the interface, Literata (a typeface drawn for
+     reading books on screens) for headings and book titles. */
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-literata), ui-serif, Georgia, serif;
+  --font-serif: var(--font-literata), ui-serif, Georgia, serif;
+  /* Display size for the landing wordmark and big page titles. */
+  --text-display: clamp(3rem, 1.6rem + 7vw, 5.75rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.035em;
+  /* Book covers keep a small, physical corner whatever the card radius. */
+  --radius-cover: 3px;
+  --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
+  --color-shelf: var(--shelf);
+  --color-scrim: var(--scrim);
+  --shadow-book: var(--book-shadow);
+  --shadow-shelf: var(--shelf-shadow);
+  --shadow-press: var(--press-shadow);
+  /* The cloths a coverless book is bound in, and what is stamped on them. */
+  --color-cloth-1: var(--cloth-1);
+  --color-cloth-2: var(--cloth-2);
+  --color-cloth-3: var(--cloth-3);
+  --color-cloth-4: var(--cloth-4);
+  --color-cloth-5: var(--cloth-5);
+  --color-cloth-ink: var(--cloth-ink);
+  --color-crease: var(--crease);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/*
+ * "Cianotipo" — Rice Reads' visual direction (see README, "Dirección visual").
+ * A cyanotype is the cyan photographic print used for the first book ever
+ * illustrated with photographs: cool paper and cyan ink by day, the deep
+ * Prussian-blue ground of the print by night. Every text pair below keeps at
+ * least 4.5:1 contrast (checked in both themes).
+ */
+:root {
+  --background: #f3f8f8; /* Papel: cool white paper, never cream */
+  --foreground: #0f2c36; /* Tinta: blue-black ink */
+  --card: #fdfefe;
+  --card-foreground: #0f2c36;
+  --popover: #fdfefe;
+  --popover-foreground: #0f2c36;
+  --primary: #0a6a86; /* Cianotipo: the cyan of the print */
+  --primary-foreground: #f3fbfc;
+  --secondary: #e2eff0;
+  --secondary-foreground: #0f3a47;
+  --muted: #e8f1f2;
+  --muted-foreground: #4a6670;
+  --accent: #d3ece7; /* Agua: teal wash */
+  --accent-foreground: #145e52; /* Verdín: teal ink */
+  --destructive: #b42318;
+  --border: #d3e2e5;
+  --input: #6f939e; /* control outlines: >= 3:1 against paper and cards */
+  --ring: #0a8fb0;
+  --chart-1: #0a6a86;
+  --chart-2: #1c6b63;
+  --chart-3: #2a4f73;
+  --chart-4: #5ed0e5;
+  --chart-5: #a6e8d9;
+  --radius: 0.625rem;
+  --sidebar: #e9f2f3;
+  --sidebar-foreground: #0f2c36;
+  --sidebar-primary: #0a6a86;
+  --sidebar-primary-foreground: #f3fbfc;
+  --sidebar-accent: #d3ece7;
+  --sidebar-accent-foreground: #145e52;
+  --sidebar-border: #d3e2e5;
+  --sidebar-ring: #0a8fb0;
+  /* Shelf: the ledge books stand on and the shadow a book casts. */
+  --shelf: #c3d6db;
+  --book-shadow: 0 1px 1px rgb(15 44 54 / 0.12), 0 6px 14px -6px rgb(15 44 54 / 0.35);
+  /* Behind dialogs: Prussian blue, never grey. */
+  --scrim: rgb(10 34 48 / 0.4);
+  /* The shadow the shelf casts, and a pressed-in control's (ink-tinted, never grey). */
+  --shelf-shadow: 0 10px 18px -10px rgb(15 44 54 / 0.4);
+  --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(15 44 54 / 0.18);
+  /*
+   * Book cloth: cyanotype blues and teals, each with at least 4.5:1 contrast
+   * against the pale stamped ink. The same in both themes: a book is an object.
+   */
+  --cloth-1: #123f5a;
+  --cloth-2: #0e6b85;
+  --cloth-3: #1c6b63;
+  --cloth-4: #2a4f73;
+  --cloth-5: #256f69;
+  --cloth-ink: #eaf6f7;
+  /* The light on the cloth, and the dark fold of the spine. */
+  --cloth-sheen: radial-gradient(120% 70% at 85% 0%, rgb(255 255 255 / 0.16), transparent 60%);
+  --cloth-spine: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 6%, rgb(255 255 255 / 0.06) 6% 7%, transparent 7%);
+  /* The crease where a cover meets its spine, and the gilt bands across a spine. */
+  --crease: rgb(255 255 255 / 0.25);
+  --gilt-bands: linear-gradient(transparent 14%, rgb(255 255 255 / 0.28) 14% 16%, transparent 16% 80%, rgb(255 255 255 / 0.28) 80% 82%, transparent 82%);
+}
+
+.dark {
+  --background: #0a2230; /* Prusia: the cyanotype's ground */
+  --foreground: #e2f1f3;
+  --card: #0f2d3d;
+  --card-foreground: #e2f1f3;
+  --popover: #10303f;
+  --popover-foreground: #e2f1f3;
+  --primary: #5ed0e5;
+  --primary-foreground: #06232e;
+  --secondary: #163b4c;
+  --secondary-foreground: #e2f1f3;
+  --muted: #13364a;
+  --muted-foreground: #9dbdc6;
+  --accent: #164a4a;
+  --accent-foreground: #a6e8d9;
+  --destructive: #f97066;
+  --border: rgb(160 215 230 / 0.14);
+  --input: #5a8796;
+  --ring: #5ed0e5;
+  --chart-1: #5ed0e5;
+  --chart-2: #a6e8d9;
+  --chart-3: #7fa8d6;
+  --chart-4: #2f8fa8;
+  --chart-5: #1c6b63;
+  --sidebar: #081c28;
+  --sidebar-foreground: #e2f1f3;
+  --sidebar-primary: #5ed0e5;
+  --sidebar-primary-foreground: #06232e;
+  --sidebar-accent: #164a4a;
+  --sidebar-accent-foreground: #a6e8d9;
+  --sidebar-border: rgb(160 215 230 / 0.12);
+  --sidebar-ring: #5ed0e5;
+  --shelf: #1d4a5e;
+  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 8px 16px -6px rgb(0 0 0 / 0.6);
+  --scrim: rgb(2 12 18 / 0.6);
+  --shelf-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.6);
+  --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.35);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "kern", "liga", "calt";
+  }
+  html {
+    @apply font-sans;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 28%, transparent);
+  }
+}
+
+/* Bands of gilt across a cloth spine (the offline page's shelf). */
+@utility bg-gilt-bands {
+  background-image: var(--gilt-bands);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
