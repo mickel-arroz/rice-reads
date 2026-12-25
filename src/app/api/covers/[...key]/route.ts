@@ -4,8 +4,8 @@ import { getRuntime } from "@/server/runtime";
 
 /**
  * Serves Portada images kept in memory (`COVER_STORAGE=memory`: development
- * and E2E). Like a public R2 bucket, it needs no session: keys are random. With
- * R2 the browser loads covers from the bucket, so this answers 404.
+ * and E2E). Like a public Blob store, it needs no session: keys are random.
+ * With `blob` or `r2` the browser loads covers from the store, so this answers 404.
  */
 export async function GET(request: Request, { params }: RouteContext<"/api/covers/[...key]">) {
   const { key } = await params;

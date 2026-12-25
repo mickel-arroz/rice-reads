@@ -1,12 +1,13 @@
 import "server-only";
 
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { del, put } from "@vercel/blob";
 
 /**
- * Where Portada images live (ADR 0003). Objects are WebP and never change: a
+ * Where Portada images live (ADR 0006). Objects are WebP and never change: a
  * new upload always gets a new key, so their URLs can be cached forever.
  */
-export type CoverStorage = MemoryCoverStorage | R2CoverStorage;
+export type CoverStorage = MemoryCoverStorage | BlobCoverStorage | R2CoverStorage;
 
 type CoverStoragePort = {
   put(key: string, webp: Uint8Array): Promise<void>;
@@ -22,14 +23,20 @@ export type MemoryCoverStorage = CoverStoragePort & {
   read(key: string): Uint8Array<ArrayBuffer> | undefined;
 };
 
+/** Vercel Blob: the browser loads covers straight from the store's public URL. */
+export type BlobCoverStorage = CoverStoragePort & { kind: "blob" };
+
 /** Cloudflare R2: the browser loads covers straight from the bucket's public URL. */
 export type R2CoverStorage = CoverStoragePort & { kind: "r2" };
 
 /** Path under which the app serves in-memory covers (`/api/covers/[...key]`). */
 export const memoryCoverPath = "/api/covers/";
 
+/** How long a stored Portada may be cached: a year, as its URL never changes content. */
+const coverMaxAgeSeconds = 31_536_000;
+
 /** Cache-Control of every stored Portada. */
-export const coverCacheControl = "public, max-age=31536000, immutable";
+export const coverCacheControl = `public, max-age=${coverMaxAgeSeconds}, immutable`;
 
 export function createMemoryCoverStorage(): MemoryCoverStorage {
   const objects = new Map<string, Uint8Array<ArrayBuffer>>();
@@ -44,6 +51,43 @@ export function createMemoryCoverStorage(): MemoryCoverStorage {
     },
     urlOf: (key) => memoryCoverPath + key,
     read: (key) => objects.get(key),
+  };
+}
+
+export type BlobConfig = {
+  /** The store's read-write token, `vercel_blob_rw_<storeId>_<secret>` (`BLOB_READ_WRITE_TOKEN`). */
+  token: string;
+};
+
+/** The part of `@vercel/blob` the adapter uses, so tests can record its calls. */
+type BlobClient = {
+  put(...args: Parameters<typeof put>): Promise<unknown>;
+  del(...args: Parameters<typeof del>): Promise<void>;
+};
+
+/**
+ * Vercel Blob, public store. A blob's pathname is the cover's key (no random
+ * suffix: the key is already unique), so its URL follows from the key alone.
+ */
+export function createBlobCoverStorage({ token }: BlobConfig, client: BlobClient = { put, del }): BlobCoverStorage {
+  const storeId = /^vercel_blob_rw_([a-z0-9]+)_/i.exec(token)?.[1];
+  if (!storeId) throw new Error("BLOB_READ_WRITE_TOKEN isn't a Vercel Blob read-write token (vercel_blob_rw_…).");
+  const baseUrl = `https://${storeId.toLowerCase()}.public.blob.vercel-storage.com`;
+  return {
+    kind: "blob",
+    async put(key, webp) {
+      await client.put(key, Buffer.from(webp.buffer, webp.byteOffset, webp.byteLength), {
+        access: "public",
+        contentType: "image/webp",
+        cacheControlMaxAge: coverMaxAgeSeconds,
+        addRandomSuffix: false,
+        token,
+      });
+    },
+    async delete(key) {
+      await client.del(key, { token });
+    },
+    urlOf: (key) => `${baseUrl}/${key}`,
   };
 }
 
@@ -103,16 +147,24 @@ const r2Variables = {
 } as const satisfies Record<keyof R2Config, string>;
 
 /**
- * The storage chosen by `COVER_STORAGE`: `memory` (the default outside Vercel)
- * or `r2`, which needs every `R2_*` variable.
+ * The storage chosen by `COVER_STORAGE`: `memory` (the default outside Vercel),
+ * `blob` (the default on Vercel), which needs `BLOB_READ_WRITE_TOKEN`, or
+ * `r2`, which needs every `R2_*` variable.
  */
 export function coverStorageFromEnv(env: Partial<Record<string, string>>): CoverStorage {
-  const kind = env.COVER_STORAGE || (env.VERCEL ? "r2" : "memory");
+  const kind = env.COVER_STORAGE || (env.VERCEL ? "blob" : "memory");
   if (kind === "memory") {
-    if (env.VERCEL) throw new Error("Covers can't live in memory on Vercel: set COVER_STORAGE=r2 and the R2_* variables.");
+    if (env.VERCEL) {
+      throw new Error("Covers can't live in memory on Vercel: set COVER_STORAGE=blob and BLOB_READ_WRITE_TOKEN.");
+    }
     return createMemoryCoverStorage();
   }
-  if (kind !== "r2") throw new Error(`Unknown COVER_STORAGE "${kind}": use "memory" or "r2".`);
+  if (kind === "blob") {
+    const token = env.BLOB_READ_WRITE_TOKEN;
+    if (!token) throw new Error("COVER_STORAGE=blob needs BLOB_READ_WRITE_TOKEN (connect a Blob store to the Vercel project).");
+    return createBlobCoverStorage({ token });
+  }
+  if (kind !== "r2") throw new Error(`Unknown COVER_STORAGE "${kind}": use "memory", "blob" or "r2".`);
   const entries = Object.entries(r2Variables).map(([field, name]) => [field, env[name]] as const);
   const missing = entries.filter(([, value]) => !value).map(([field]) => r2Variables[field as keyof R2Config]);
   if (missing.length > 0) throw new Error(`COVER_STORAGE=r2 needs ${missing.join(", ")}.`);

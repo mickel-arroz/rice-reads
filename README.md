@@ -26,7 +26,7 @@ Capturas reales de la app (`pnpm build && pnpm screenshots`, ver
 - [Tailwind CSS](https://tailwindcss.com) y [shadcn/ui](https://ui.shadcn.com)
 - Postgres en [Neon](https://neon.tech) con [Drizzle](https://orm.drizzle.team)
 - [Better Auth](https://www.better-auth.com) (correo y contraseña, Google)
-- Portadas en WebP con [Sharp](https://sharp.pixelplumbing.com), guardadas en Cloudflare R2
+- Portadas en WebP con [Sharp](https://sharp.pixelplumbing.com), guardadas en [Vercel Blob](https://vercel.com/docs/vercel-blob)
 - Recomendaciones con Google AI Studio (Gemini)
 - [Vitest](https://vitest.dev), [Testing Library](https://testing-library.com) y
   [Playwright](https://playwright.dev)
@@ -223,7 +223,8 @@ arquitectura en [`docs/adr/`](docs/adr).
 
 ## Portadas
 
-Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2.md)).
+Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2.md),
+[ADR 0006](docs/adr/0006-portadas-en-vercel-blob.md)).
 
 - **Subida**: `PUT /api/books/:id/cover` con un `multipart/form-data` cuyo campo
   `cover` es la imagen (hasta 4 MB, `coverLimits` en `src/shared/covers.ts`).
@@ -236,19 +237,24 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   orientación EXIF, quita todos los metadatos, reduce a 800 px de ancho sin
   agrandar y guarda WebP de calidad fija.
 - **Almacenamiento**: el puerto `CoverStorage` (`src/server/covers/cover-storage.ts`)
-  tiene dos adaptadores, elegidos por `COVER_STORAGE`: `r2` (Cloudflare R2 con
-  `@aws-sdk/client-s3`) y `memory` (por defecto fuera de Vercel: desarrollo,
-  pruebas y E2E), cuyas imágenes sirve la app en `/api/covers/<clave>`. En la
+  tiene tres adaptadores, elegidos por `COVER_STORAGE`: `blob` (Vercel Blob con
+  `@vercel/blob`, store público; por defecto en Vercel), `memory` (por defecto
+  fuera de Vercel: desarrollo, pruebas y E2E), cuyas imágenes sirve la app en
+  `/api/covers/<clave>`, y `r2` (Cloudflare R2 con `@aws-sdk/client-s3`, sólo si
+  se configura). Con `blob`, la clave es el pathname del blob y la URL es
+  `https://<storeId>.public.blob.vercel-storage.com/<clave>`, con el `storeId`
+  sacado de `BLOB_READ_WRITE_TOKEN`; sin ese token el runtime no arranca y el BFF responde 500 desde la primera petición. En la
   base sólo se guarda la clave (`books.cover_key`); `toBook` la convierte en
   `coverUrl` con el adaptador. Las reglas viven en `Library.setCover`
   y `Library.removeCover`, que devuelven el libro actualizado.
 - **`GET /api/covers/<clave>`** (`src/app/api/covers/[...key]/route.ts`): sirve
   las imágenes del adaptador `memory` (desarrollo y E2E) como lo haría un bucket
   público: sin sesión (las claves son aleatorias), `image/webp` y caché
-  inmutable. Con `r2` responde 404: el navegador carga las portadas del bucket.
+  inmutable. Con `blob` o `r2` responde 404: el navegador carga las portadas del store.
 - **Claves inmutables**: cada subida usa una clave nueva, `<bookId>/<uuid>.webp`,
-  así que una URL de portada nunca cambia de contenido y se sirve con
-  `Cache-Control: public, max-age=31536000, immutable`. Reemplazar o quitar una
+  así que una URL de portada nunca cambia de contenido y se cachea un año
+  (`Cache-Control: public, max-age=31536000, immutable` con `memory` y `r2`;
+  Vercel Blob sólo admite el `max-age`, `cacheControlMaxAge`). Reemplazar o quitar una
   portada, o borrar su libro, borra la imagen anterior (si falla, se registra y
   queda huérfana, sin romper la petición).
 - **Navegador** (`src/components/books/`): `CoverEditor`, en la página del libro,
@@ -261,7 +267,31 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
 - **Pruebas**: las de integración usan Sharp real y el adaptador en memoria
   (`bff.coverStorage`, con `read(clave)` para comprobar qué quedó guardado).
 
-### Configurar R2 (producción)
+### Configurar Vercel Blob (producción, plan gratuito)
+
+Vercel Blob viene con el plan Hobby de Vercel: no pide tarjeta ni otra cuenta.
+
+1. En el panel de Vercel, abrir el proyecto de Rice Reads → pestaña **Storage**
+   → **Create Database** → **Blob** → **Continue**.
+2. Darle un nombre (p. ej. `rice-reads-covers`), elegir la región más cercana a
+   la de las funciones y acceso **Public** (las portadas se cargan con un
+   `<img>` sin sesión; sus claves son aleatorias). **Create**.
+3. En **Connect Project**, conectar el store al proyecto en los entornos
+   **Production** y **Preview** (y **Development** si se quiere probar en
+   local). Vercel crea sola la variable `BLOB_READ_WRITE_TOKEN`.
+4. `COVER_STORAGE` puede quedar sin definir: en Vercel vale `blob`. Si estaba en
+   `r2`, cambiarla a `blob` o borrarla, y quitar las `R2_*`.
+5. **Redeploy** del último deploy para que tome la variable. Si falta el token,
+   el runtime no arranca: el BFF responde 500 desde la primera petición y los
+   logs de la función muestran `COVER_STORAGE=blob needs BLOB_READ_WRITE_TOKEN`.
+6. Comprobar: subir, reemplazar y quitar una portada; en **Storage → el store →
+   Browser** debe aparecer la imagen nueva y desaparecer la anterior. El uso
+   está en **Usage → Blob** (si se acaba la cuota, Vercel avisa: no cobra).
+
+### Configurar R2 (alternativa, pide medio de pago)
+
+R2 pide registrar una tarjeta o PayPal para activarse, aunque no cobra dentro
+de sus 10 GB gratuitos.
 
 1. Cloudflare → R2 → **Create bucket** (p. ej. `rice-reads-covers`).
 2. En el bucket, **Settings → Custom Domains → Connect Domain** (recomendado:
@@ -336,8 +366,8 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   producción**. Qué guarda:
   - **Precaché**: los estáticos de Next, `public/` y la página `/~offline`, que se
     muestra al abrir sin conexión una página nunca visitada.
-  - **Portadas**: `CacheFirst` (500, un año) para toda URL `<bookId>/<uuid>.webp`, en R2 o
-    en `/api/covers/*` (`isCoverImage` en `src/sw/requests.ts`). Nunca
+  - **Portadas**: `CacheFirst` (500, un año) para toda URL `<bookId>/<uuid>.webp`, en Vercel
+    Blob (`*.public.blob.vercel-storage.com`), en R2 o en `/api/covers/*` (`isCoverImage` en `src/sw/requests.ts`). Nunca
     `/api/books/:id/cover`.
   - **BFF**: nunca (`NetworkOnly`, `isPrivateApi`): sus datos son del usuario.
   - **Páginas visitadas** (HTML y RSC) con `NetworkFirst` (`defaultCache` de Serwist).
@@ -494,7 +524,7 @@ Todas están documentadas en [`.env.example`](.env.example):
 | `PGLITE_DATA_DIR`                         | Carpeta de la base PGlite local (`.pglite` o `memory://`) |
 | `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`   | Sesiones de Better Auth (obligatorias en producción)    |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Inicio de sesión con Google (opcional)                  |
-| `COVER_STORAGE`, `R2_*`                   | Almacenamiento de portadas (`memory` o `r2`, ver [Portadas](#portadas)) |
+| `COVER_STORAGE`, `BLOB_READ_WRITE_TOKEN`, `R2_*` | Almacenamiento de portadas (`memory`, `blob` o `r2`, ver [Portadas](#portadas)) |
 | `RECOMMENDATION_PROVIDER`, `GEMINI_*`     | Proveedor de recomendaciones (`mock` o `gemini`)        |
 
 ## Pruebas

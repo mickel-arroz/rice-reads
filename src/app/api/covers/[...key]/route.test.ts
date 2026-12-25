@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { buildRuntime, setRuntime } from "@/server/runtime";
-import { createR2CoverStorage, type MemoryCoverStorage } from "@/server/covers/cover-storage";
+import { createBlobCoverStorage, type MemoryCoverStorage } from "@/server/covers/cover-storage";
 import { startTestBff, type TestBff } from "@test/bff";
 
 import { GET } from "./route";
@@ -35,12 +35,12 @@ describe("GET /api/covers/:key (in-memory covers)", () => {
     expect((await getCover("book-1/missing.webp")).status).toBe(404);
   });
 
-  it("answers 404 when covers live in R2, which serves them itself", async () => {
-    const r2 = createR2CoverStorage(
-      { accountId: "a", accessKeyId: "b", secretAccessKey: "c", bucket: "d", publicBaseUrl: "https://e" },
-      { send: async () => undefined },
+  it("answers 404 when covers live in Vercel Blob, which serves them itself", async () => {
+    const blob = createBlobCoverStorage(
+      { token: "vercel_blob_rw_store_secret" },
+      { put: async () => undefined, del: async () => undefined },
     );
-    setRuntime(buildRuntime(bff.db, {}, { coverStorage: r2 }));
+    setRuntime(buildRuntime(bff.db, {}, { coverStorage: blob }));
 
     expect((await getCover("book-1/abc.webp")).status).toBe(404);
   });
