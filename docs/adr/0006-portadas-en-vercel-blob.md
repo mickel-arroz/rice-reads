@@ -24,5 +24,7 @@ nueva, así que la URL es inmutable y se cachea un año (ADR 0005).
 
 La cuota gratuita de Vercel Blob es mucho menor que la de R2; con portadas WebP
 de 800 px (decenas de KB) alcanza para una biblioteca personal. En Vercel, sin
-`COVER_STORAGE` se usa `blob`, y un deploy sin `BLOB_READ_WRITE_TOKEN` falla al
-arrancar en vez de guardar las portadas en memoria y perderlas.
+`COVER_STORAGE` se usa `blob`, y sin `BLOB_READ_WRITE_TOKEN` el runtime no
+arranca (el BFF responde 500 desde la primera petición) en vez de guardar las
+portadas en memoria y perderlas. Vercel Blob sólo deja fijar el `max-age`, así
+que sus portadas no llevan `immutable`; el service worker las cachea igual un año.

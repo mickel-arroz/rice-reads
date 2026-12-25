@@ -243,7 +243,7 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   `/api/covers/<clave>`, y `r2` (Cloudflare R2 con `@aws-sdk/client-s3`, sólo si
   se configura). Con `blob`, la clave es el pathname del blob y la URL es
   `https://<storeId>.public.blob.vercel-storage.com/<clave>`, con el `storeId`
-  sacado de `BLOB_READ_WRITE_TOKEN`; sin ese token la app falla al arrancar. En la
+  sacado de `BLOB_READ_WRITE_TOKEN`; sin ese token el runtime no arranca y el BFF responde 500 desde la primera petición. En la
   base sólo se guarda la clave (`books.cover_key`); `toBook` la convierte en
   `coverUrl` con el adaptador. Las reglas viven en `Library.setCover`
   y `Library.removeCover`, que devuelven el libro actualizado.
@@ -252,8 +252,9 @@ Cada libro puede tener una Portada ([ADR 0003](docs/adr/0003-portadas-webp-en-r2
   público: sin sesión (las claves son aleatorias), `image/webp` y caché
   inmutable. Con `blob` o `r2` responde 404: el navegador carga las portadas del store.
 - **Claves inmutables**: cada subida usa una clave nueva, `<bookId>/<uuid>.webp`,
-  así que una URL de portada nunca cambia de contenido y se sirve con
-  `Cache-Control: public, max-age=31536000, immutable`. Reemplazar o quitar una
+  así que una URL de portada nunca cambia de contenido y se cachea un año
+  (`Cache-Control: public, max-age=31536000, immutable` con `memory` y `r2`;
+  Vercel Blob sólo admite el `max-age`, `cacheControlMaxAge`). Reemplazar o quitar una
   portada, o borrar su libro, borra la imagen anterior (si falla, se registra y
   queda huérfana, sin romper la petición).
 - **Navegador** (`src/components/books/`): `CoverEditor`, en la página del libro,
@@ -281,7 +282,8 @@ Vercel Blob viene con el plan Hobby de Vercel: no pide tarjeta ni otra cuenta.
 4. `COVER_STORAGE` puede quedar sin definir: en Vercel vale `blob`. Si estaba en
    `r2`, cambiarla a `blob` o borrarla, y quitar las `R2_*`.
 5. **Redeploy** del último deploy para que tome la variable. Si falta el token,
-   el deploy falla al arrancar con `COVER_STORAGE=blob needs BLOB_READ_WRITE_TOKEN`.
+   el runtime no arranca: el BFF responde 500 desde la primera petición y los
+   logs de la función muestran `COVER_STORAGE=blob needs BLOB_READ_WRITE_TOKEN`.
 6. Comprobar: subir, reemplazar y quitar una portada; en **Storage → el store →
    Browser** debe aparecer la imagen nueva y desaparecer la anterior. El uso
    está en **Usage → Blob** (si se acaba la cuota, Vercel avisa: no cobra).
