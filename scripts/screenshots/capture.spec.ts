@@ -83,3 +83,32 @@ test("README screenshots", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Pedro Páramo" })).toBeVisible();
   await capture(page, "recommendations-mobile-dark", "dark");
 });
+
+test("the image of a shared link", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 630 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  // The landing's name and shelf, set for the card. Centred: some apps crop it to a square.
+  await page.evaluate(() => {
+    const name = document.querySelector("h1")!.cloneNode(true) as HTMLElement;
+    name.style.cssText = "font-size:120px;line-height:1;text-align:center;margin:0";
+    const shelf = document.querySelector("main [aria-hidden] .shadow-shelf")!.parentElement!.cloneNode(true) as HTMLElement;
+    shelf.style.cssText = "width:1080px;margin:0 auto";
+    // The clone doesn't finish the entrance of the books.
+    for (const book of shelf.querySelectorAll<HTMLElement>("[style*=opacity]")) {
+      book.style.opacity = "1";
+      book.style.maxWidth = "196px";
+    }
+    const card = document.createElement("div");
+    card.className = "bg-background";
+    card.style.cssText =
+      "position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;justify-content:space-between;padding:52px 0 56px";
+    card.append(name, shelf);
+    document.body.append(card);
+  });
+  await page.waitForTimeout(400);
+  const png = await page.screenshot({ animations: "disabled" });
+  // Under 300 KB: WhatsApp leaves out heavier ones.
+  await sharp(png).jpeg({ quality: 88, mozjpeg: true }).toFile(join(process.cwd(), "src", "app", "opengraph-image.jpg"));
+});

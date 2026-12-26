@@ -486,6 +486,9 @@ estampada en oro de noche.
   encuadernación de tela ilustrada, con una de dieciocho escenas (`BindingScene`) y las letras en oro
   (tela y escena salen del título; sólo la inicial si mide menos de 6 rem) y los libros
   se apoyan en un estante (`bg-shelf`). El resto de la interfaz es sobrio.
+- **Al compartir un enlace** sale una tarjeta con título, descripción e imagen
+  (`openGraph` y `twitter` en `src/app/layout.tsx`, `src/app/opengraph-image.jpg`).
+  La imagen se vuelve a generar con `pnpm screenshots`.
 - **Radios por jerarquía**: portadas `rounded-cover` (3 px, objeto físico),
   controles `rounded-lg`, tarjetas y paneles `rounded-2xl`, chips `rounded-full`.
 - **Espaciado**: márgenes de página `px-4` / `md:px-10`, `gap-6`–`gap-8` entre

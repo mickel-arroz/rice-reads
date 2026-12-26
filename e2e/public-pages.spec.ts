@@ -45,3 +45,22 @@ test("the About page is reachable from the header and links to the author", asyn
     "https://portfolio-mickel-arroz.vercel.app/",
   );
 });
+
+test("a shared link has its card: title, description and a large image", async ({ request, baseURL }) => {
+  // Without a language, as the apps that draw the card ask for it.
+  const html = await (await request.get("/", { headers: { "user-agent": "WhatsApp/2.24", "accept-language": "" } })).text();
+  const head = html.slice(0, html.indexOf("</head>"));
+  const meta = (name: string) =>
+    head.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)"`))?.[1];
+
+  expect(meta("og:title")).toBe("Rice Reads: tu biblioteca, siempre contigo");
+  expect(meta("og:description")).toMatch(/^Tu biblioteca personal/);
+  expect(meta("og:locale")).toBe("es_ES");
+  expect(meta("twitter:card")).toBe("summary_large_image");
+  expect(meta("twitter:image")).toBeTruthy();
+
+  const image = new URL(meta("og:image")!);
+  const response = await request.get(new URL(image.pathname + image.search, baseURL).href);
+  expect(response.headers()["content-type"]).toBe("image/jpeg");
+  expect((await response.body()).length).toBeLessThan(300_000);
+});

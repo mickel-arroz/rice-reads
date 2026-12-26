@@ -29,10 +29,14 @@ const ysabeau = Ysabeau_Office({ variable: "--font-title", subsets: ["latin"], s
 export const instant = false;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("Metadata");
+  const [t, locale] = await Promise.all([getTranslations("Metadata"), getLocale()]);
+  const share = { title: t("shareTitle"), description: t("description") };
   return {
     title: "Rice Reads",
     description: t("description"),
+    // The card of a shared link. Its image is `opengraph-image.jpg`, next to this file.
+    openGraph: { ...share, type: "website", siteName: "Rice Reads", locale: locale === "es" ? "es_ES" : "en_US" },
+    twitter: { ...share, card: "summary_large_image" },
     // Opened from the home screen, iOS shows it without browser chrome.
     appleWebApp: { capable: true, title: "Rice Reads", statusBarStyle: "default" },
   };
