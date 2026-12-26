@@ -15,6 +15,17 @@ test.describe("theme", () => {
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
   });
 
+  test("the browser's own colour follows the theme chosen in the app", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.goto("/");
+    const colour = page.locator('meta[name="theme-color"]');
+    await expect(colour).toHaveCount(1);
+    await expect(colour).toHaveAttribute("content", "#d9cbb8");
+
+    await page.getByRole("button", { name: /modo claro y oscuro|light and dark mode/ }).click();
+    await expect(colour).toHaveAttribute("content", "#100f0f");
+  });
+
   test("the toggle switches light and dark and the choice survives a reload", async ({
     page,
   }) => {

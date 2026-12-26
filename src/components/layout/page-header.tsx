@@ -33,11 +33,11 @@ export function PageHeader({
 }
 
 /** Its place while the page is on its way. */
-export function PageHeaderSkeleton({ lead = true }: { lead?: boolean }) {
+export function PageHeaderSkeleton() {
   return (
     <div className="flex flex-col gap-3 py-1">
       <Skeleton className="h-8 w-56 md:h-10 md:w-72" />
-      {lead && <Skeleton className="h-4 w-64 md:w-96" />}
+      <Skeleton className="h-4 w-64 md:w-96" />
     </div>
   );
 }

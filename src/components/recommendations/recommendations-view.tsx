@@ -22,6 +22,10 @@ import { normalizeText } from "@/shared/text";
 
 import { recommendationsQuery } from "./recommendation-queries";
 
+/** One under another; two columns where there is room, for the lines not to run too long. */
+const rowsClass = "grid gap-x-12 lg:grid-cols-2";
+const rowClass = "border-b py-6 first:pt-0 lg:nth-2:pt-0";
+
 /**
  * Asks for recommendations on demand and lists them; each one can be added as
  * a wanted book in one tap. Without read books it explains what's missing.
@@ -78,9 +82,9 @@ export function RecommendationsView() {
           {data.length === 0 ? (
             <p className="border-l-2 border-input py-1 pl-4 text-pretty text-muted-foreground">{t("noneNew")}</p>
           ) : (
-            <ul className="flex flex-col divide-y border-b">
+            <ul className={rowsClass}>
               {data.map((recommendation, index) => (
-                <li key={normalizeText(recommendation.title)} className="py-6 first:pt-0">
+                <li key={normalizeText(recommendation.title)} className={rowClass}>
                   <RecommendationItem recommendation={recommendation} index={index} books={books.data} />
                 </li>
               ))}
@@ -159,9 +163,9 @@ function Asking() {
   return (
     <div className="flex flex-col gap-6">
       <LoadingStatus>{t("asking")}</LoadingStatus>
-      <ul aria-hidden className="flex flex-col divide-y">
+      <ul aria-hidden className={rowsClass}>
         {[0, 1, 2].map((index) => (
-          <li key={index} className="flex gap-4 py-6 first:pt-0 sm:gap-6">
+          <li key={index} className={`${rowClass} flex gap-4 sm:gap-6`}>
             <Skeleton
               delay={index * 150}
               className="aspect-2/3 w-18 shrink-0 rounded-cover border-2 border-dashed border-primary/40 bg-primary/5 sm:w-24"

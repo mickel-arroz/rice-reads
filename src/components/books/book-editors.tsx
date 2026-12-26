@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/page-header";
+import { pageClass } from "@/components/layout/page-width";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Book } from "@/shared/books";
 
@@ -14,7 +15,6 @@ import { bookHref } from "./book-panel-url";
 import { BookForm, bookFormValues, emptyBookValues } from "./book-form";
 import { useAddBook, useReplaceCover, useUpdateBook } from "./book-queries";
 import { CoverChooser } from "./cover-chooser";
-import { LibrarySubpage } from "./library-subpage";
 import { useCoverPicker } from "./use-cover-picker";
 
 /**
@@ -32,8 +32,8 @@ export function NewBook() {
   const [defaultValues] = useState(emptyBookValues);
 
   return (
-    <LibrarySubpage>
-      <PageHeader title={t("newTitle")} />
+    <div className={`${pageClass} gap-6`}>
+      <PageHeader title={t("newTitle")} lead={t("newLead")} />
       <BookForm
         defaultValues={defaultValues}
         cancel={<Link href="/library" className={buttonVariants({ variant: "outline", size: "touch" })}>{t("cancel")}</Link>}
@@ -48,7 +48,7 @@ export function NewBook() {
           router.push(bookHref(added.id));
         }}
       />
-    </LibrarySubpage>
+    </div>
   );
 }
 

@@ -54,9 +54,11 @@
     "projectBody": "Rice Reads brings together your books with their reading status, your loans, your wish list and your collections. AI sums up each book without spoiling it and, from what you've read and how you rated it, suggests the next one. It installs on your phone, speaks Spanish and English, and lets you look up the books you've already opened even without a connection.",
     "projectBuild": "It is an open-source personal project, built with Next.js, React, TypeScript and PostgreSQL. You can see <code>the code on GitHub</code>.",
     "authorTitle": "Who made it",
-    "bio": "I'm Mickel Arroz, a software development professional in Caracas, Venezuela. I'm passionate about programming, technology and personal growth, and I never stop learning.",
-    "work": "I work as a Software Engineer at Avila Tek, building accessible interfaces centred on user experience for enterprise clients, Mercantil Seguros among them. With them, the team won the Fintech Americas 2026 Gold Award for Customer Experience. Before that I was at PwC Venezuela.",
-    "background": "I studied Computer Engineering at Universidad Católica Andrés Bello (UCAB) and completed Full Stack Open, by the University of Helsinki. I was also a volunteer teacher at Fe y Alegría.",
+    "bio": "I'm Mickel Arroz, from Caracas, Venezuela, and reading is one of my hobbies. I'm always finding books I want, and for a long time I wrote them down by hand in Notion.",
+    "why": "The trouble is that I forgot them, mixed them up or lost them, and I never knew for sure whether I had already bought one. Rice Reads was born from that need: a place with my own account where I can easily see all the books I have and the ones I want.",
+    "recommend": "I also wanted AI to take my reading and my tastes into account to recommend what to read next and what to add to my library. It is a personal, open-source project, made to feed my love of reading and, hopefully, yours too.",
+    "leavesTitle": "Autumn leaves",
+    "leavesBody": "They fall behind every page. Choose how you want them on this device.",
     "linksTitle": "Links",
     "github": "GitHub",
     "linkedin": "LinkedIn",
@@ -105,8 +107,7 @@
     "clearFilters": "Clear filters and search",
     "books": "Books",
     "moreError": "More books couldn't be loaded.",
-    "moreOffline": "Without a connection you only see the books you had already loaded.",
-    "back": "Back to the library"
+    "moreOffline": "Without a connection you only see the books you had already loaded."
   },
   "LibraryFilters": {
     "search": "Search your library",
@@ -167,6 +168,7 @@
   },
   "BookForm": {
     "newTitle": "Add book",
+    "newLead": "The title and the author are enough; you can fill in the rest later.",
     "editTitle": "Edit book",
     "title": "Title",
     "author": "Author",
@@ -332,6 +334,22 @@
     "pageBody": "Only pages you have already visited open offline. Go back to your library, or try again once you are connected.",
     "goToLibrary": "Go to my library",
     "retry": "Try again"
+  },
+  "NotFound": {
+    "title": "This page does not exist",
+    "body": "The address may have a mistake, or the page is no longer here.",
+    "home": "Back to the start"
+  },
+  "UnexpectedError": {
+    "title": "Something went wrong",
+    "body": "This page could not be shown. Try again; if it still fails, go back to the start.",
+    "retry": "Try again",
+    "home": "Back to the start"
+  },
+  "Leaves": {
+    "falling": "Falling",
+    "still": "Still",
+    "hidden": "Hidden"
   },
   "Toasts": {
     "bookAdded": "\"{title}\" is in your library.",

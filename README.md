@@ -481,7 +481,7 @@ estampada en oro de noche.
   del botón principal), teñidas de Tinta. Las telas de
   encuadernación son `--cloth-1`…`--cloth-5` con su tinta `--cloth-ink` (iguales en
   los dos temas: un libro es un objeto). Los colores que viven fuera del CSS (el
-  `themeColor` del navegador, el manifest, los íconos) salen de
+  color de la barra del navegador, que pone `ThemeColor`, el manifest, los íconos) salen de
   `src/lib/brand-colors.ts`, que una prueba compara con `globals.css`. Texto ≥ 4.5:1
   y bordes de controles (`input`) ≥ 3:1 en los dos temas.
 - **Lo memorable es el libro**: `BookCover` sin portada dibuja una
@@ -515,7 +515,10 @@ estampada en oro de noche.
   las estrellas salen aunque estén vacías y el estado va al pie. Va sobre una superficie suave
   (`bookCardClass`), separada de las demás por espacio y sin líneas, y bajo el cursor crece un poco, y la portada algo más.
 - **Hojas de otoño**: `FallingLeaves` deja caer hojas sobre el fondo, detrás de todo,
-  en los dos temas. Se detienen con un diálogo abierto y con `prefers-reduced-motion`.
+  en los dos temas. Se detienen con un diálogo abierto, con `prefers-reduced-motion` y desde
+  "Acerca de" (`LeavesPicker`, cookie `LEAVES`), que también las oculta.
+- **Ancho**: todas las páginas usan `pageClass`, tan ancho como el contenido de la cabecera; el texto
+  largo se limita dentro. Solo los formularios de entrar y crear cuenta son una tarjeta estrecha.
 - **Movimiento**: además de las hojas, un solo momento orquestado (los libros asentándose en el
   estante de la portada, `LandingShelf`) y movimientos que responden a una acción
   (el panel de filtros que se despliega, las recomendaciones que llegan, diálogos y

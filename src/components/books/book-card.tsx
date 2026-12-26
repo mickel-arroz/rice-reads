@@ -10,7 +10,7 @@ import { OwnershipSelect, ReadingStatusSelect } from "./book-status-controls";
 export const bookCardClass = "flex h-full gap-4 rounded-2xl bg-card/85 px-3 py-4.5";
 
 /** The space that sets the cards of a list apart: air, never a line. */
-export const bookGridClass = "grid gap-4 md:gap-5";
+export const bookGridClass = "grid grid-cols-1 gap-4 md:gap-5";
 
 /** Under the pointer the whole card grows a little, over its neighbours, and the book a little more. */
 const hoverClass =

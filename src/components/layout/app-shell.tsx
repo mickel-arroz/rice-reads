@@ -8,6 +8,7 @@ import { Preferences } from "@/components/preferences/preferences";
 
 import { BackToTop } from "./back-to-top";
 import { FallingLeaves } from "./falling-leaves";
+import type { LeavesMode } from "./leaves-cookie";
 import { AboutLink, BottomNav, HeaderNav } from "./main-nav";
 import { Toaster } from "./toaster";
 
@@ -41,12 +42,20 @@ function Brand({ href }: { href: string }) {
  * bottom. Page content goes in `children`. The brand leads to the library
  * once signed in, as the landing is only for visitors.
  */
-export function AppShell({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
+export function AppShell({
+  signedIn,
+  leaves,
+  children,
+}: {
+  signedIn: boolean;
+  leaves: LeavesMode;
+  children: ReactNode;
+}) {
   const t = useTranslations("Shell");
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <FallingLeaves />
+      <FallingLeaves initially={leaves} />
       <a
         href="#content"
         className="sr-only z-50 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -58,7 +67,8 @@ export function AppShell({ signedIn, children }: { signedIn: boolean; children: 
         <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 md:h-16 md:gap-3 md:px-8 lg:gap-6">
           <Brand href={signedIn ? "/library" : "/"} />
           <HeaderNav signedIn={signedIn} className="hidden h-full md:block" />
-          <div className="ml-auto flex items-center md:gap-1 max-md:-mr-2">
+          {/* Below 360 px the buttons are narrower: at full width the last one wouldn't fit. */}
+          <div className="ml-auto flex items-center md:gap-1 max-md:-mr-2 max-[359px]:[&_:is(a,button)]:w-9 max-[359px]:[&_:is(a,button)]:px-0">
             <AboutLink />
             <Preferences />
             {signedIn && <SignOutButton />}

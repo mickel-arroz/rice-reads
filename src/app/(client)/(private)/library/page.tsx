@@ -4,12 +4,16 @@ import { getTranslations } from "next-intl/server";
 
 import { LibraryView } from "@/components/books/library-view";
 import { PageHeader } from "@/components/layout/page-header";
+import { pageClass } from "@/components/layout/page-width";
 import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { buttonVariants } from "@/components/ui/button";
+import { titled } from "@/i18n/page-title";
 import { requireUser } from "@/lib/current-user";
 
 // Private pages read the session before rendering, so they block on the server.
 export const instant = false;
+
+export const generateMetadata = titled("Library.title");
 
 export default async function LibraryPage() {
   const [user, t, tLoans, tCollections] = await Promise.all([
@@ -20,7 +24,7 @@ export default async function LibraryPage() {
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[76rem] flex-col gap-6">
+    <div className={`${pageClass} gap-6`}>
       <PageHeader
         title={t("title")}
         lead={t("greeting", { name: user.name })}

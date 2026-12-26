@@ -247,6 +247,11 @@
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* In full tone: stopped by the rule above, it would stay half faded. */
+  [data-slot="skeleton"] {
+    animation: none !important;
+  }
 }
 
 /*
@@ -357,9 +362,29 @@
   }
 }
 
-/* Still, in mid-air: under a dialog (its blur would be redrawn at every frame) and for whoever asks for less motion. */
-body:has([data-slot="dialog-overlay"]) :is(.leaf, .leaf > svg) {
+/* Still, in mid-air: under a dialog (its blur would be redrawn at every frame), when stopped in "About" and for whoever asks for less motion. */
+:is(body:has([data-slot="dialog-overlay"]), [data-leaves="still"]) :is(.leaf, .leaf > svg) {
   animation-play-state: paused;
+}
+
+/* The leaves of the sample in "About": they sway only while that choice is on or under the pointer. */
+.leaf-sample {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: leaf-sample 2.4s ease-in-out infinite alternate paused;
+}
+:has(> input:checked) .leaf-sample,
+label:hover .leaf-sample {
+  animation-play-state: running;
+}
+
+@keyframes leaf-sample {
+  from {
+    transform: translate(-2px, -2px) rotate(-14deg);
+  }
+  to {
+    transform: translate(2px, 3px) rotate(14deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
 
 import { LandingShelf } from "./landing-shelf";
+import { pageClass } from "./page-width";
 
 const features = [
   { key: "catalog", icon: Library },
@@ -18,7 +19,7 @@ export function Landing() {
   const t = useTranslations("Landing");
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-16 md:gap-24 md:py-6">
+    <div className={`${pageClass} gap-16 md:gap-24 md:py-6`}>
       <section className="flex flex-col gap-10 md:gap-14">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end lg:gap-14">
           <div className="flex flex-col gap-5">
