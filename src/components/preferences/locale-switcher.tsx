@@ -22,7 +22,8 @@ export function LocaleSwitcher() {
       variant="ghost"
       size="touch"
       className="px-3 text-sm font-medium"
-      aria-label={t("switchTo", { language: localeNames[other] })}
+      // Starts with the code shown on a phone, so voice control finds the button by what it reads.
+      aria-label={`${other.toUpperCase()}: ${t("switchTo", { language: localeNames[other] })}`}
       disabled={isPending}
       onClick={() => startTransition(() => setLocale(other))}
     >

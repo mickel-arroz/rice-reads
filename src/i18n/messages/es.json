@@ -54,9 +54,11 @@
     "projectBody": "Rice Reads reúne tus libros con su estado de lectura, tus préstamos, tus deseados y tus colecciones. La IA resume cada libro sin destriparlo y, a partir de lo que leíste y de las notas que le pusiste, propone el siguiente. Se instala en el móvil, está en español e inglés, y deja consultar los libros ya abiertos aunque no haya conexión.",
     "projectBuild": "Es un proyecto personal de código abierto, hecho con Next.js, React, TypeScript y PostgreSQL. Puedes ver <code>el código en GitHub</code>.",
     "authorTitle": "Quién la hizo",
-    "bio": "Soy Mickel Arroz, profesional del desarrollo de software en Caracas, Venezuela. Me apasionan la programación, la tecnología y el crecimiento personal, y no dejo de aprender.",
-    "work": "Trabajo como Software Engineer en Avila Tek, donde desarrollo interfaces accesibles y centradas en la experiencia de usuario para clientes empresariales, entre ellos Mercantil Seguros. Con ellos, el equipo obtuvo el Gold Award de Fintech Americas 2026 en Experiencia del Cliente. Antes formé parte de PwC Venezuela.",
-    "background": "Me formé en Ingeniería en Informática en la Universidad Católica Andrés Bello (UCAB) y completé Full Stack Open, de la Universidad de Helsinki. También fui profesor voluntario en Fe y Alegría.",
+    "bio": "Soy Mickel Arroz, de Caracas, Venezuela, y leer es uno de mis pasatiempos. Siempre encuentro libros que quiero, y durante mucho tiempo los anoté a mano en Notion.",
+    "why": "El problema es que se me olvidaban, se mezclaban o se perdían, y nunca sabía con certeza si ya había comprado alguno. De esa necesidad nació Rice Reads: un sitio con mi propia cuenta donde ver fácilmente todos los libros que tengo y los que quiero.",
+    "recommend": "También quería que la IA tuviera en cuenta mis lecturas y mis gustos para recomendarme qué leer después y qué sumar a mi biblioteca. Es un proyecto personal y de código abierto, hecho para alimentar mi afición a la lectura y, ojalá, también la tuya.",
+    "leavesTitle": "Hojas de otoño",
+    "leavesBody": "Caen por detrás de todas las páginas. Elige cómo las quieres en este dispositivo.",
     "linksTitle": "Enlaces",
     "github": "GitHub",
     "linkedin": "LinkedIn",
@@ -105,8 +107,7 @@
     "clearFilters": "Quitar filtros y búsqueda",
     "books": "Libros",
     "moreError": "No se pudieron cargar más libros.",
-    "moreOffline": "Sin conexión solo se ven los libros que ya habías cargado.",
-    "back": "Volver a la biblioteca"
+    "moreOffline": "Sin conexión solo se ven los libros que ya habías cargado."
   },
   "LibraryFilters": {
     "search": "Buscar en tu biblioteca",
@@ -167,6 +168,7 @@
   },
   "BookForm": {
     "newTitle": "Añadir libro",
+    "newLead": "Con el título y el autor basta; lo demás puedes completarlo después.",
     "editTitle": "Editar libro",
     "title": "Título",
     "author": "Autor",
@@ -332,6 +334,22 @@
     "pageBody": "Sólo se pueden abrir sin conexión las páginas que ya visitaste. Vuelve a tu biblioteca o inténtalo de nuevo cuando tengas conexión.",
     "goToLibrary": "Ir a mi biblioteca",
     "retry": "Reintentar"
+  },
+  "NotFound": {
+    "title": "Esta página no existe",
+    "body": "Puede que la dirección tenga un error o que la página ya no esté.",
+    "home": "Volver al inicio"
+  },
+  "UnexpectedError": {
+    "title": "Algo ha fallado",
+    "body": "No se pudo mostrar esta página. Inténtalo de nuevo; si sigue igual, vuelve al inicio.",
+    "retry": "Reintentar",
+    "home": "Volver al inicio"
+  },
+  "Leaves": {
+    "falling": "Animadas",
+    "still": "Paradas",
+    "hidden": "Ocultas"
   },
   "Toasts": {
     "bookAdded": "\"{title}\" está en tu biblioteca.",

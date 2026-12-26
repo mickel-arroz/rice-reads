@@ -6,7 +6,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { MotionProvider } from "@/components/layout/motion-provider";
 import { ThemeProvider } from "@/components/preferences/theme-provider";
-import { brandColors } from "@/lib/brand-colors";
 
 import "./globals.css";
 
@@ -32,7 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const [t, locale] = await Promise.all([getTranslations("Metadata"), getLocale()]);
   const share = { title: t("shareTitle"), description: t("description") };
   return {
-    title: "Rice Reads",
+    // Each page says its own (`titled`); the landing keeps the bare name.
+    title: { default: "Rice Reads", template: "%s · Rice Reads" },
     description: t("description"),
     // The card of a shared link. Its image is `opengraph-image.jpg`, next to this file.
     openGraph: { ...share, type: "website", siteName: "Rice Reads", locale: locale === "es" ? "es_ES" : "en_US" },
@@ -43,12 +43,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
+  // `ThemeColor` sets the browser's colour: it follows the theme chosen in the app.
   viewportFit: "cover",
-  // The page's ground (--background) in each theme.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: brandColors.paper },
-    { media: "(prefers-color-scheme: dark)", color: brandColors.night },
-  ],
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

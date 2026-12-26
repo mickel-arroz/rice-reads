@@ -83,6 +83,24 @@ test("a reader opens a book in the panel, goes back, finishes it, rates it and g
   await expect(page.getByRole("combobox", { name: 'Posesión de "La sombra del viento"' })).toHaveText("Deseado");
 });
 
+test("the library and a book's panel fit on a 320 px screen", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "320 px is a mobile width");
+  await page.setViewportSize({ width: 320, height: 640 });
+  await readerWith(page, [{ title: "Rayuela", author: "Julio Cortázar" }]);
+  const { books } = await (await page.request.get("/api/books")).json();
+  expect((await page.request.patch(`/api/books/${books[0].id}`, { data: { readingStatus: "read" } })).ok()).toBe(true);
+  await page.reload();
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+  await expect(titles(page)).toHaveCount(1);
+  expect(await width()).toBe(320);
+
+  await page.getByRole("link", { name: "Rayuela" }).click();
+  const panel = page.getByRole("dialog", { name: "Rayuela", exact: true });
+  await panel.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)));
+  const lastStar = (await panel.getByRole("radio", { name: "5 de 5 estrellas", exact: true }).boundingBox())!;
+  expect(lastStar.x + lastStar.width).toBeLessThanOrEqual(320);
+});
+
 test("the landing is for visitors only: a reader goes straight to the library", async ({ page }) => {
   await readerWith(page, []);
   await page.goto("/");

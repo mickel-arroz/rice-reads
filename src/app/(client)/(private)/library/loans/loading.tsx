@@ -1,12 +1,12 @@
-import { LibrarySubpage } from "@/components/books/library-subpage";
 import { LoansSkeleton } from "@/components/books/loans-view";
 import { PageHeaderSkeleton } from "@/components/layout/page-header";
+import { pageClass } from "@/components/layout/page-width";
 
 export default function Loading() {
   return (
-    <LibrarySubpage>
+    <div className={`${pageClass} gap-6`}>
       <PageHeaderSkeleton />
       <LoansSkeleton />
-    </LibrarySubpage>
+    </div>
   );
 }

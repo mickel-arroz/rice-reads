@@ -19,7 +19,7 @@ import { LoanLine } from "./book-status-controls";
 /** The lent books, the longest out first: just a filter and an order of the library. */
 const lentBooks = booksQuery({ ownerships: ["lent"], sort: "lent" });
 
-const listClass = `${bookGridClass} lg:grid-cols-2`;
+const listClass = `${bookGridClass} sm:grid-cols-2 xl:grid-cols-3`;
 
 /** The user's lent books with who has each one and since when, and a way to correct or end each loan. */
 export function LoansView() {

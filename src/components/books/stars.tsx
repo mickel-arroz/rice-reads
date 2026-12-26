@@ -14,7 +14,7 @@ function RatingStar({ position, stars, className }: { position: number; stars: n
   const filled = Math.min(Math.max(stars - position + 1, 0), 1);
   return (
     <span aria-hidden data-filled={filled} className={cn("relative block size-4", className)}>
-      <Star className="size-full opacity-45" />
+      <Star className="size-full opacity-85" />
       {filled > 0 && <Star className={cn("absolute inset-0 size-full fill-current", filled < 1 && "[clip-path:inset(0_50%_0_0)]")} />}
     </span>
   );
@@ -31,6 +31,12 @@ export function Stars({ stars, className }: { stars: StarCount | null; className
     </span>
   );
 }
+
+/**
+ * Among other facts, each star takes 48 px (24 for each half, for the finger), or an even share of the
+ * width where that doesn't fit. The margin keeps the first one, 24 px wide, in line with the text.
+ */
+const inlineCells = "[--cell:min(3rem,(100cqw-0.75rem)/4.5)] ml-[calc((1.5rem-var(--cell))/2)]";
 
 /**
  * Picks from half a star to five: radio buttons over the halves of five stars,
@@ -60,11 +66,11 @@ export function StarPicker({
   // What the pointer is over, drawn before it is chosen.
   const [preview, setPreview] = useState<StarCount | null>(null);
   return (
-    <fieldset disabled={disabled} {...described} aria-describedby={error ? errorId : described["aria-describedby"]}>
+    <fieldset disabled={disabled} className={inline ? "@container w-full" : undefined} {...described} aria-describedby={error ? errorId : described["aria-describedby"]}>
       <legend className={inline ? "sr-only" : "mb-1 text-sm font-medium"}>{legend}</legend>
-      <div className={cn("flex w-fit text-gilt", inline ? "-ml-1.5" : "-ml-2")} onPointerLeave={() => setPreview(null)}>
+      <div className={cn("flex w-fit text-gilt", inline ? inlineCells : "-ml-2")} onPointerLeave={() => setPreview(null)}>
         {wholeStars.map((position) => (
-          <div key={position} className={cn("relative flex items-center justify-center", inline ? "h-11 w-9" : "size-12")}>
+          <div key={position} className={cn("relative flex items-center justify-center", inline ? "h-11 w-(--cell)" : "size-12")}>
             <RatingStar position={position} stars={preview ?? value ?? 0} className={inline ? "size-6" : "size-8"} />
             {starValues
               .filter((stars) => Math.ceil(stars) === position)

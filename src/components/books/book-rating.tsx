@@ -25,9 +25,12 @@ export function BookStars({ book }: { book: Book }) {
       title={t("rateOf", { title: book.title })}
       {...guard()}
       onClick={() => promptRating(book)}
-      className="relative z-10 -ml-1.5 flex h-5.5 items-center self-start rounded-md px-1.5 transition-colors outline-none hover:bg-primary/15 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none"
+      // Taller than what it shows, for the finger: the margins give the extra height back.
+      className="group/stars relative z-10 -my-1.5 -ml-1.5 flex h-8.5 items-center self-start outline-none disabled:pointer-events-none"
     >
-      {stars}
+      <span className="flex h-5.5 items-center rounded-md px-1.5 transition-colors group-hover/stars:bg-primary/15 group-focus-visible/stars:ring-3 group-focus-visible/stars:ring-ring/50">
+        {stars}
+      </span>
       <span className="sr-only">{t("rateOf", { title: book.title })}</span>
     </button>
   );
