@@ -13,7 +13,7 @@ import { NavLink } from "./nav-link";
  * colour change.
  */
 const linkBase =
-  "relative flex items-center font-medium text-muted-foreground transition-colors outline-none hover:text-foreground hover:before:opacity-45 focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary before:absolute before:top-0 before:left-1/2 before:w-4 before:-translate-x-1/2 before:bg-gilt before:opacity-0 before:transition-opacity before:[clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)] aria-[current=page]:before:opacity-100 aria-[current=page]:hover:before:opacity-100";
+  "relative flex items-center font-medium text-muted-foreground transition-colors outline-none hover:text-foreground hover:before:scale-y-100 hover:before:opacity-45 focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current=page]:text-primary before:absolute before:top-0 before:left-1/2 before:w-4 before:-translate-x-1/2 before:bg-gilt before:origin-top before:scale-y-0 before:opacity-0 before:transition-[opacity,scale] before:duration-300 before:ease-page before:[clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)] aria-[current=page]:before:scale-y-100 aria-[current=page]:before:opacity-100 aria-[current=page]:hover:before:opacity-100";
 
 /** Mobile: a bar fixed to the bottom of the screen, within thumb reach. */
 export function BottomNav({ className }: { className?: string }) {

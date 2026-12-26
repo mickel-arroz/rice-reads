@@ -4,7 +4,7 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { BookCollections } from "@/components/collections/book-collections";
 import { QueryView } from "@/components/layout/query-view";
@@ -16,6 +16,7 @@ import { isNotFound } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
 
 import { EditBookForm } from "./book-editors";
+import { flyHome, flyToPanel } from "./book-flight";
 import { bookQuery, findLoadedBook } from "./book-queries";
 import { BookRating } from "./book-rating";
 import { LoanLine, OwnershipSelect, ReadingStatusSelect } from "./book-status-controls";
@@ -41,6 +42,19 @@ export function BookPanel() {
   }
   if (!id && editing) setEditing(false);
   const popup = useRef<HTMLDivElement>(null);
+  const lastId = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const last = lastId.current;
+    lastId.current = id;
+    if (!id) {
+      if (last) flyHome(last);
+      return;
+    }
+    if (last) return;
+    // The panel is drawn a beat after the page asks for it.
+    const frame = requestAnimationFrame(() => flyToPanel(id));
+    return () => cancelAnimationFrame(frame);
+  }, [id]);
 
   return (
     <Dialog
@@ -50,13 +64,13 @@ export function BookPanel() {
       disablePointerDismissal={editing}
     >
       <DialogPortal>
-        <DialogOverlay className="duration-200" />
+        <DialogOverlay className="duration-300 data-closed:duration-200" />
         <DialogPrimitive.Popup
           ref={popup}
           // The panel itself: no button looks chosen before the user touches anything.
           initialFocus={popup}
           data-slot="book-panel"
-          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl shadow-scrim outline-none transition-transform duration-200 ease-page data-ending-style:translate-x-full data-starting-style:translate-x-full sm:max-w-2xl sm:border-l"
+          className="fixed inset-y-0 right-0 z-50 flex w-full flex-col bg-background shadow-2xl shadow-scrim outline-none transition-transform duration-300 ease-page data-ending-style:translate-x-full data-ending-style:duration-200 data-starting-style:translate-x-full sm:max-w-2xl sm:border-l"
         >
           {shownId && <PanelContent key={shownId} id={shownId} editing={editing} setEditing={setEditing} />}
         </DialogPrimitive.Popup>

@@ -50,35 +50,52 @@ const sampleLeaves = [
 /** Falling, with the wind's trail over each leaf; still, without it; or only the gaps they leave. */
 function LeavesSample({ mode }: { mode: LeavesMode }) {
   return (
-    <svg viewBox="0 0 120 80" aria-hidden className="block w-full">
-      {sampleLeaves.map(({ shape, colour, x, y, scale, turn }, index) => (
-        <g key={index}>
-          {mode === "falling" && (
+    <span aria-hidden className="@container relative block">
+      <svg viewBox="0 0 120 80" className="block w-full">
+        {sampleLeaves.map(({ shape, x, y, scale, turn }, index) =>
+          mode === "falling" ? (
             <path
+              key={index}
               d={`M${x - 14} ${y - 26}q12 3 6 11t6 7`}
               fill="none"
               strokeWidth="1.2"
               strokeLinecap="round"
               className="stroke-muted-foreground/45"
             />
-          )}
-          <g className={mode === "falling" ? "leaf-sample" : undefined} style={{ animationDelay: `${index * -0.7}s` }}>
-            <path
-              d={leafShapes[shape]}
-              transform={`translate(${x} ${y}) rotate(${turn}) scale(${scale}) translate(-16 -16)`}
-              {...(mode === "hidden"
-                ? {
-                    fill: "none",
-                    strokeWidth: 1.2,
-                    strokeDasharray: "3 2.5",
-                    vectorEffect: "non-scaling-stroke",
-                    className: "stroke-muted-foreground/50",
-                  }
-                : { fill: `var(--leaf-${colour})` })}
-            />
-          </g>
-        </g>
-      ))}
-    </svg>
+          ) : (
+            mode === "hidden" && (
+              <path
+                key={index}
+                d={leafShapes[shape]}
+                transform={`translate(${x} ${y}) rotate(${turn}) scale(${scale}) translate(-16 -16)`}
+                fill="none"
+                strokeWidth="1.2"
+                strokeDasharray="3 2.5"
+                vectorEffect="non-scaling-stroke"
+                className="stroke-muted-foreground/50"
+              />
+            )
+          ),
+        )}
+      </svg>
+      {/* Out of the drawing, for the graphics card to move them (see `FallingLeaves`). */}
+      {mode !== "hidden" &&
+        sampleLeaves.map(({ shape, colour, x, y, scale, turn }, index) => (
+          <span
+            key={index}
+            className={mode === "falling" ? "leaf-sample" : "absolute"}
+            style={{
+              left: `${((x - 16 * scale) / 120) * 100}%`,
+              top: `${((y - 16 * scale) / 80) * 100}%`,
+              width: `${((32 * scale) / 120) * 100}%`,
+              animationDelay: `${index * -0.7}s`,
+            }}
+          >
+            <svg viewBox="0 0 32 32" className="block w-full overflow-visible" style={{ rotate: `${turn}deg` }}>
+              <path d={leafShapes[shape]} fill={`var(--leaf-${colour})`} />
+            </svg>
+          </span>
+        ))}
+    </span>
   );
 }

@@ -54,9 +54,12 @@ export function FallingLeaves({ initially }: { initially: LeavesMode }) {
     >
       {leaves.map(({ shape, style }, index) => (
         <span key={index} className={index < countOnMobile ? "leaf" : "leaf max-md:hidden"} style={style}>
-          <svg viewBox="0 0 32 32">
-            <path d={leafShapes[shape]} fill="currentColor" />
-          </svg>
+          {/* It sways, and not the svg inside: the graphics card can't move an svg on its own, and the page would be redrawn at every frame. */}
+          <span>
+            <svg viewBox="0 0 32 32">
+              <path d={leafShapes[shape]} fill="currentColor" />
+            </svg>
+          </span>
         </span>
       ))}
     </div>

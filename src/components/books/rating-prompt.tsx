@@ -53,7 +53,12 @@ export function RatingPrompt({ children }: { children: ReactNode }) {
       {children}
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
         {/* Wide enough for its three buttons in one row. */}
-        <DialogContent showCloseButton={false} className="sm:max-w-[34rem]">
+        <DialogContent
+          showCloseButton={false}
+          className="sm:max-w-[34rem]"
+          // It lets the gilt on the cover be seen first (`gildCover`).
+          late={asked?.justFinished && asked.book.readingStatus === "read"}
+        >
           <DialogHeader>
             <DialogTitle>{t("question", { title: asked?.book.title ?? "" })}</DialogTitle>
             <DialogDescription>{t("why")}</DialogDescription>

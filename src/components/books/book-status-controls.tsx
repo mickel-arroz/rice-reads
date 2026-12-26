@@ -49,6 +49,7 @@ export function ReadingStatusSelect({ book }: { book: Book }) {
         aria-label={t("readingStatusOf", { title: book.title })}
         options={readingStatuses.map((value) => ({ value, label: t(`readingStatuses.${value}`) }))}
         value={book.readingStatus}
+        marked={updateBook.isSuccess}
         {...guard(updateBook.isPending)}
         onChange={(readingStatus) => updateBook.mutate({ readingStatus })}
       />

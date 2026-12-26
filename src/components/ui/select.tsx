@@ -27,6 +27,7 @@ export function Select<Value extends string>({
   variant = "field",
   icon: Icon,
   shown,
+  marked = false,
   className,
   ...trigger
 }: {
@@ -37,6 +38,8 @@ export function Select<Value extends string>({
   icon?: LucideIcon;
   /** What the closed select says, if it can say more than the option's label. */
   shown?: string;
+  /** Whether its value was just saved: the icon says so, once. */
+  marked?: boolean;
 } & Omit<ComponentProps<"button">, "value" | "onChange">) {
   return (
     <SelectPrimitive.Root
@@ -56,7 +59,7 @@ export function Select<Value extends string>({
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
-          {Icon && <Icon aria-hidden className="size-4 shrink-0 text-muted-foreground" />}
+          {Icon && <Icon key={value} aria-hidden className={cn("size-4 shrink-0 text-muted-foreground", marked && "animate-mark")} />}
           <SelectPrimitive.Value className="truncate">{shown}</SelectPrimitive.Value>
         </span>
         <SelectPrimitive.Icon className="shrink-0 text-muted-foreground transition-transform data-popup-open:rotate-180">

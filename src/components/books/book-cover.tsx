@@ -20,7 +20,7 @@ export function BookCover({
   className,
   style,
 }: {
-  book: Pick<Book, "title" | "coverUrl"> & { author?: string };
+  book: Pick<Book, "title" | "coverUrl"> & { id?: string; author?: string };
   alt?: string;
   className?: string;
   style?: CSSProperties;
@@ -32,6 +32,8 @@ export function BookCover({
   return (
     <div
       aria-hidden={alt === undefined}
+      // Which book it is, for its cover to fly to the panel (`book-flight.ts`).
+      data-book-cover={book.id}
       style={style}
       className={cn(
         "relative aspect-2/3 overflow-hidden rounded-cover shadow-book ring-1 ring-foreground/10",
