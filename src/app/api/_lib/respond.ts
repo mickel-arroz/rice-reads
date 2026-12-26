@@ -1,6 +1,6 @@
 import type { CoverImageFailure } from "@/server/covers/cover-image";
 import type { NameTaken } from "@/server/library/collections";
-import type { NotFound } from "@/server/library/library";
+import type { InvalidCursor, NotFound } from "@/server/library/library";
 import type { RecommendationsFailure } from "@/server/recommendations/recommendations";
 import type { ApiErrorCode } from "@/shared/api-errors";
 import type { StatusViolation } from "@/shared/book-status";
@@ -9,11 +9,12 @@ import type { Outcome } from "@/shared/outcome";
 import { apiError } from "./errors";
 
 /** Every failure code the backend returns. */
-type DomainFailure = NotFound | StatusViolation | NameTaken | RecommendationsFailure | CoverImageFailure;
+type DomainFailure = NotFound | InvalidCursor | StatusViolation | NameTaken | RecommendationsFailure | CoverImageFailure;
 
 /** The one place that turns a backend failure into the BFF's error code. */
 const apiErrorByFailure = {
   "not-found": "NOT_FOUND",
+  "invalid-cursor": "INVALID_INPUT",
   wantedHasNoReadingStatus: "INVALID_STATUS",
   readingStatusRequired: "INVALID_STATUS",
   loanRequired: "INVALID_STATUS",

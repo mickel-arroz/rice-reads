@@ -107,7 +107,7 @@ describe("GET /api/books", () => {
 
     const response = await listBooks(headers);
 
-    expect(await response.json()).toEqual({ books: [] });
+    expect(await response.json()).toEqual({ books: [], total: 0, libraryTotal: 0, nextCursor: null });
   });
 
   it("responds 401 without a session", async () => {

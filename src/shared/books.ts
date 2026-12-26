@@ -86,3 +86,25 @@ export type Book = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** The most books one batch (`limit`) can ask for. */
+export const maxBookPageSize = 100;
+
+/** Which part of a list a client asks for: up to `limit` books (all by default) after `cursor`. */
+export const bookPageRequestSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(maxBookPageSize).optional(),
+  /** The `nextCursor` of the previous batch, as it came. */
+  cursor: z.string().min(1).max(4000).optional(),
+});
+export type BookPageRequest = z.output<typeof bookPageRequestSchema>;
+
+/** A batch of a user's books, with the totals the batch alone can't tell. */
+export type BookPage = {
+  books: Book[];
+  /** How many books match the search and filters, in every batch. */
+  total: number;
+  /** How many books the user has, whatever the filters. */
+  libraryTotal: number;
+  /** Asks for the next batch; null on the last one. */
+  nextCursor: string | null;
+};
