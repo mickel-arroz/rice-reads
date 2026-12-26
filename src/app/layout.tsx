@@ -1,6 +1,6 @@
 import { SerwistProvider } from "@serwist/turbopack/react";
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, Literata } from "next/font/google";
+import { Instrument_Sans, Ysabeau_Office } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
@@ -12,16 +12,18 @@ import "./globals.css";
 
 // Self-hosted by next/font at build time: no font request leaves the app, so
 // the PWA keeps its typography offline. See "Dirección visual" in the README.
-const hanken = Hanken_Grotesk({
-  variable: "--font-hanken",
-  subsets: ["latin"],
-});
-
-const literata = Literata({
-  variable: "--font-literata",
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument-sans",
   subsets: ["latin"],
   style: ["normal", "italic"],
-  axes: ["opsz"],
+});
+
+// The "Office" cut of Ysabeau: the same letters with lining figures, for the
+// numbers in the titles of a series.
+const ysabeau = Ysabeau_Office({
+  variable: "--font-ysabeau",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
 });
 
 // Every page is rendered in the visitor's language, read from a cookie or the
@@ -57,7 +59,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={locale}
       // next-themes sets the `dark` class before hydration.
       suppressHydrationWarning
-      className={`${hanken.variable} ${literata.variable} h-full antialiased`}
+      className={`${instrumentSans.variable} ${ysabeau.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         {/*

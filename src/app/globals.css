@@ -9,9 +9,9 @@
   --color-foreground: var(--foreground);
   /* Type: Hanken Grotesk for the interface, Literata (a typeface drawn for
      reading books on screens) for headings and book titles. */
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-literata), ui-serif, Georgia, serif;
-  --font-serif: var(--font-literata), ui-serif, Georgia, serif;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-ysabeau), var(--font-instrument-sans), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-ysabeau), var(--font-instrument-sans), ui-sans-serif, sans-serif;
   /* Display size for the landing wordmark and big page titles. */
   --text-display: clamp(3rem, 1.6rem + 7vw, 5.75rem);
   --text-display--line-height: 0.95;
@@ -169,6 +169,13 @@
   }
   ::selection {
     background: color-mix(in oklab, var(--primary) 28%, transparent);
+  }
+}
+
+@layer components {
+  /* Ysabeau has small lowercase letters: this brings titles up to the size of the text next to them. */
+  .font-heading {
+    font-size-adjust: 0.485;
   }
 }
 

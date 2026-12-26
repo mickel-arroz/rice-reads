@@ -2,7 +2,7 @@ import { cn } from "cn";
 import type { ReactNode } from "react";
 
 /**
- * The top of every app screen: a Literata title, an optional lead line and
+ * The top of every app screen: a large title, an optional lead line and
  * the screen's actions (right on wide screens, below on narrow ones). New
  * screens use it so titles keep one size and rhythm across the app.
  */
