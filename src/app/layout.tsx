@@ -4,7 +4,6 @@ import { Instrument_Sans, Ysabeau_Office } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 
-import { MotionProvider } from "@/components/layout/motion-provider";
 import { ThemeProvider } from "@/components/preferences/theme-provider";
 
 import "./globals.css";
@@ -70,7 +69,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           <ThemeProvider>
             <NextIntlClientProvider>
-              <MotionProvider>{children}</MotionProvider>
+              {children}
             </NextIntlClientProvider>
           </ThemeProvider>
         </SerwistProvider>

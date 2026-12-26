@@ -5,9 +5,6 @@ import { renderWithIntl } from "@test/render-with-intl";
 
 import { BackToTop } from "./back-to-top";
 
-const reducedMotion = vi.hoisted(() => ({ value: false }));
-vi.mock("motion/react", () => ({ useReducedMotion: () => reducedMotion.value }));
-
 const scrollTo = vi.fn();
 function scrollPageTo(y: number) {
   Object.defineProperty(window, "scrollY", { value: y, configurable: true });
@@ -18,7 +15,6 @@ beforeEach(() => vi.stubGlobal("scrollTo", scrollTo));
 afterEach(() => {
   scrollPageTo(0);
   scrollTo.mockReset();
-  reducedMotion.value = false;
   vi.unstubAllGlobals();
 });
 
@@ -38,7 +34,7 @@ describe("BackToTop", () => {
     [false, "smooth"],
     [true, "auto"],
   ])("scrolls to the top (reduced motion: %s)", (reduced, behavior) => {
-    reducedMotion.value = reduced;
+    vi.stubGlobal("matchMedia", () => ({ matches: reduced }));
     renderWithIntl(<BackToTop />);
     scrollPageTo(5000);
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowUp } from "lucide-react";
-import { useReducedMotion } from "motion/react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -15,7 +14,6 @@ import { cn } from "@/lib/utils";
  */
 export function BackToTop() {
   const t = useTranslations("Shell");
-  const reducedMotion = useReducedMotion();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -26,6 +24,7 @@ export function BackToTop() {
   }, []);
 
   function goToTop() {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById("content")?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
   }

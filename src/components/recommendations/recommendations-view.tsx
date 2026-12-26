@@ -3,14 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { BookCheck, BookHeart, CircleAlert, Library, RefreshCw, Sparkles } from "lucide-react";
 import Link from "next/link";
-import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
+import type { CSSProperties } from "react";
 
 import { BookCover } from "@/components/books/book-cover";
 import { BookLink } from "@/components/books/book-link";
 import { booksQuery, useAddBook } from "@/components/books/book-queries";
 import { EmptyState } from "@/components/layout/empty-state";
-import { settle } from "@/components/layout/motion-provider";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
@@ -235,12 +234,7 @@ function RecommendationItem({
 
   return (
     // The answer arrives as books set down one after another (no movement with reduced motion).
-    <motion.article
-      className="flex gap-4 sm:gap-6"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: settle, delay: index * 0.08 }}
-    >
+    <article className="animate-settle flex gap-4 sm:gap-6" style={{ "--wait": `${index * 80}ms` } as CSSProperties}>
       {/* No Portada yet: the binding Rice Reads gives any book without one. */}
       <BookCover book={{ title, author, coverUrl: null }} className="w-18 shrink-0 self-start sm:w-24" />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -278,6 +272,6 @@ function RecommendationItem({
           )}
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

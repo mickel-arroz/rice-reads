@@ -302,6 +302,21 @@
 }
 
 /*
+ * Something that arrives and settles in its place, like a book set down. It starts `--rise` lower
+ * and waits `--wait`; with reduced motion it is simply there.
+ */
+@utility animate-settle {
+  animation: settle var(--settle-time, 500ms) var(--ease-page) var(--wait, 0ms) backwards;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 var(--rise, 8px);
+  }
+}
+
+/*
  * Autumn leaves blown across the page's ground, behind everything (FallingLeaves).
  * Only transforms move, so the browser never repaints the page for them.
  */
@@ -313,13 +328,13 @@
   animation: leaf-fall var(--fall) linear var(--delay) infinite;
 }
 
-.leaf > svg {
+.leaf > span {
   display: block;
   width: var(--size);
   height: var(--size);
   animation:
-    leaf-sway var(--sway) ease-in-out var(--delay) infinite alternate,
-    leaf-tumble calc(var(--sway) * 1.7) ease-in-out var(--delay) infinite alternate;
+    leaf-sway calc(var(--sway) * 20) ease-in-out var(--delay) infinite,
+    leaf-tumble calc(var(--sway) * 34) ease-in-out var(--delay) infinite;
 }
 
 /* Gusts: the wind carries each leaf in two pushes, not in a straight line. */
@@ -341,12 +356,16 @@
   }
 }
 
+/*
+ * Twenty swings of `--sway` in each cycle, and not one: the browser wakes the page at the end of
+ * every cycle, and 96 short ones never let it rest.
+ */
 @keyframes leaf-sway {
-  from {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% {
     translate: -1.25rem 0;
     rotate: -48deg;
   }
-  to {
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% {
     translate: 1.25rem 0.5rem;
     rotate: 42deg;
   }
@@ -354,23 +373,22 @@
 
 /* Never quite edge-on, where a leaf would vanish. */
 @keyframes leaf-tumble {
-  from {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% {
     transform: rotate3d(0.4, 1, 0, -55deg);
   }
-  to {
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% {
     transform: rotate3d(0.4, 1, 0, 60deg);
   }
 }
 
 /* Still, in mid-air: under a dialog (its blur would be redrawn at every frame), when stopped in "About" and for whoever asks for less motion. */
-:is(body:has([data-slot="dialog-overlay"]), [data-leaves="still"]) :is(.leaf, .leaf > svg) {
+:is(body:has([data-slot="dialog-overlay"]), [data-leaves="still"]) :is(.leaf, .leaf > span) {
   animation-play-state: paused;
 }
 
 /* The leaves of the sample in "About": they sway only while that choice is on or under the pointer. */
 .leaf-sample {
-  transform-box: fill-box;
-  transform-origin: center;
+  position: absolute;
   animation: leaf-sample 2.4s ease-in-out infinite alternate paused;
 }
 :has(> input:checked) .leaf-sample,
@@ -378,12 +396,13 @@ label:hover .leaf-sample {
   animation-play-state: running;
 }
 
+/* In hundredths of the sample's width. */
 @keyframes leaf-sample {
   from {
-    transform: translate(-2px, -2px) rotate(-14deg);
+    transform: translate(-1.67cqw, -1.67cqw) rotate(-14deg);
   }
   to {
-    transform: translate(2px, 3px) rotate(14deg);
+    transform: translate(1.67cqw, 2.5cqw) rotate(14deg);
   }
 }
 
@@ -394,7 +413,7 @@ label:hover .leaf-sample {
     animation-delay: var(--delay) !important;
     animation-play-state: paused;
   }
-  .leaf > svg {
+  .leaf > span {
     animation: none;
     rotate: 28deg;
   }

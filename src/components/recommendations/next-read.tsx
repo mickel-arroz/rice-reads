@@ -1,14 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useIsRestoring, useQuery } from "@tanstack/react-query";
 import { BookPlus, RefreshCw, Sparkles } from "lucide-react";
-import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import { BookCover } from "@/components/books/book-cover";
 import { BookLink } from "@/components/books/book-link";
-import { settle } from "@/components/layout/motion-provider";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
 import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +23,9 @@ import { nextReadQuery, useAddNextRead, useChooseNextRead, useIsChoosingNextRead
 export function NextRead() {
   const { data: nextRead, isLoading } = useQuery(nextReadQuery);
   const choosing = useIsChoosingNextRead();
-  if (isLoading) return <NextReadSkeleton />;
+  // What the device saved is still being read: gone for that instant, it would make the page jump twice.
+  const restoring = useIsRestoring();
+  if (isLoading || restoring) return <NextReadSkeleton />;
   if (!nextRead) return null;
   if (choosing || nextRead.status === "thinking") return <Choosing nextRead={nextRead} />;
   if (nextRead.status === "ready") return <Chosen nextRead={nextRead} />;
@@ -69,13 +69,7 @@ function Chosen({ nextRead }: { nextRead: Extract<NextReadData, { status: "ready
 
   return (
     <Slip nextRead={nextRead}>
-      <motion.div
-        key={shown.title}
-        className="flex gap-4"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: settle }}
-      >
+      <div key={shown.title} className="animate-settle flex gap-4">
         <BookCover book={shown} className="w-22 shrink-0 self-start sm:w-32" />
         <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:gap-8">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -117,7 +111,7 @@ function Chosen({ nextRead }: { nextRead: Extract<NextReadData, { status: "ready
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
     </Slip>
   );
 }
