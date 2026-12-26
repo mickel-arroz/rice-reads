@@ -1,17 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Controller, useForm, useWatch, type FieldError } from "react-hook-form";
+import { useForm, useWatch, type FieldError } from "react-hook-form";
 import { z } from "zod";
 
 import { useOfflineGuard } from "@/components/offline/offline-guard";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   bookLimits,
   loanToError,
@@ -23,7 +21,6 @@ import {
 } from "@/shared/books";
 
 import { BookStatusFields } from "./book-status-fields";
-import { CategoryPicker } from "./category-picker";
 import { localToday } from "./loan-dates";
 
 /**
@@ -53,7 +50,7 @@ const bookFormSchema = newBookSchema
     }),
   );
 
-/** What the form edits: every field filled in (blank description = none). */
+/** What the form edits: every field filled in. */
 export type BookFormValues = z.input<typeof bookFormSchema>;
 
 /** A new book's form: no text yet, pending and in my library. */
@@ -61,8 +58,6 @@ export function emptyBookValues(): BookFormValues {
   return {
     title: "",
     author: "",
-    description: "",
-    categories: [],
     ownership: "owned",
     readingStatus: "pending",
     loanTo: "",
@@ -71,12 +66,10 @@ export function emptyBookValues(): BookFormValues {
 }
 
 /** The form's values for an existing book. */
-export function bookFormValues({ title, author, description, categories, readingStatus, ownership, loan }: Book): BookFormValues {
+export function bookFormValues({ title, author, readingStatus, ownership, loan }: Book): BookFormValues {
   return {
     title,
     author,
-    description: description ?? "",
-    categories,
     ownership,
     readingStatus: readingStatus ?? "pending",
     loanTo: loan?.to ?? "",
@@ -85,8 +78,8 @@ export function bookFormValues({ title, author, description, categories, reading
 }
 
 /**
- * The add and edit form of a book: its text, its status (ownership, reading
- * status and loan) and its categories, validated like the BFF does. `aside`
+ * The add and edit form of a book: its text and its status (ownership,
+ * reading status and loan), validated like the BFF does. `aside`
  * renders beside the fields from `sm` (above them on a phone) with the title
  * and author as typed: the new-book form puts its cover there.
  * `onSubmit` receives the parsed book and should throw if saving fails; the
@@ -94,12 +87,13 @@ export function bookFormValues({ title, author, description, categories, reading
  */
 export function BookForm({
   defaultValues,
-  cancelHref,
+  cancel,
   aside,
   onSubmit,
 }: {
   defaultValues: BookFormValues;
-  cancelHref: string;
+  /** The way out without saving, beside the save button. */
+  cancel: ReactNode;
   aside?: (typed: { title: string; author: string }) => ReactNode;
   onSubmit: (book: NewBook) => Promise<void>;
 }) {
@@ -142,20 +136,6 @@ export function BookForm({
         loanToError={errors.loanTo ? loanToError(loanTo) : null}
       />
 
-      <FormField
-        label={t("description")}
-        optional={t("optional")}
-        error={textError(errors.description, null, bookLimits.description)}
-      >
-        {(field) => <Textarea {...field} {...register("description")} rows={4} />}
-      </FormField>
-
-      <Controller
-        control={control}
-        name="categories"
-        render={({ field }) => <CategoryPicker value={field.value ?? []} onChange={field.onChange} />}
-      />
-
       {errors.root && (
         <p role="alert" className="text-sm font-medium text-destructive">
           {errors.root.message}
@@ -163,9 +143,7 @@ export function BookForm({
       )}
 
       <div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
-        <Link href={cancelHref} className={buttonVariants({ variant: "outline", size: "touch" })}>
-          {t("cancel")}
-        </Link>
+        {cancel}
         <Button type="submit" size="touch" {...guard(isSubmitting)}>
           {t("save")}
         </Button>
@@ -189,11 +167,11 @@ export function BookForm({
   /** The translated message of a text field's error, if any. */
   function textError(
     error: FieldError | undefined,
-    requiredKey: "titleRequired" | "authorRequired" | null,
+    requiredKey: "titleRequired" | "authorRequired",
     max: number,
   ): string | undefined {
     if (!error) return undefined;
     if (error.type === "too_big") return t("errors.tooLong", { max });
-    return requiredKey ? t(`errors.${requiredKey}`) : undefined;
+    return t(`errors.${requiredKey}`);
   }
 }

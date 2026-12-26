@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
+import { getCurrentUser } from "@/lib/current-user";
 
-export default function ClientLayout({ children }: LayoutProps<"/">) {
-  return <AppShell>{children}</AppShell>;
+export default async function ClientLayout({ children }: LayoutProps<"/">) {
+  return <AppShell signedIn={Boolean(await getCurrentUser())}>{children}</AppShell>;
 }

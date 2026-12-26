@@ -31,7 +31,7 @@ export function BookCover({
       {book.coverUrl ? (
         // A plain <img>: covers are already optimized WebP, served with long-lived caching.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={book.coverUrl} alt={alt ?? ""} decoding="async" className="size-full object-cover" />
+        <img src={book.coverUrl} alt={alt ?? ""} loading="lazy" decoding="async" className="size-full object-cover" />
       ) : (
         <CoverPlaceholder title={book.title} author={book.author} />
       )}

@@ -8,7 +8,7 @@ import { Toaster as Sonner } from "sonner";
 /**
  * Where the app confirms that a change was saved. A toast is a slip of the
  * app's paper with the cyan ribbon bookmark of the navigation hanging from its
- * top edge: "this is where you are now". On a phone it sits above the bottom bar.
+ * top edge: "this is where you are now". It never covers the corner's controls.
  */
 export function Toaster() {
   const t = useTranslations("Shell");
@@ -17,9 +17,10 @@ export function Toaster() {
     <Sonner
       theme={resolvedTheme === "dark" ? "dark" : "light"}
       position="bottom-right"
-      offset={{ bottom: "1.5rem", right: "1.5rem" }}
-      // Above the bottom navigation (4rem) and the phone's home indicator.
-      mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 5rem)", left: "1rem", right: "1rem" }}
+      // Above the "back to top" button and, on a phone, also the bottom
+      // navigation (4rem) and the home indicator.
+      offset={{ bottom: "5rem", right: "1.5rem" }}
+      mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 8.5rem)", left: "1rem", right: "1rem" }}
       containerAriaLabel={t("notifications")}
       icons={{ success: <BookCheck aria-hidden className="size-5 text-primary" /> }}
       toastOptions={{

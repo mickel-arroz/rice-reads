@@ -3,6 +3,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { useHydrated } from "@/components/query/use-hydrated";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -28,7 +29,8 @@ export function QueryView<T>({
   children: (data: T) => ReactNode;
 }) {
   const { data, isPending, refetch } = query;
-  if (isPending) {
+  const hydrated = useHydrated();
+  if (isPending || !hydrated) {
     return (
       <p role="status" className="text-muted-foreground">
         {loading}

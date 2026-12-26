@@ -11,8 +11,8 @@ export function Preferences({ className }: { className?: string }) {
 
   return (
     <div role="group" aria-label={t("preferences")} className={cn("flex items-center gap-1", className)}>
-      <ThemeToggle />
       <LocaleSwitcher />
+      <ThemeToggle />
     </div>
   );
 }

@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-import { categoryCodes, type CategoryCode } from "./categories";
-
 // The book contract shared by the backend, the BFF and the forms: what a client
 // may send (validated with these schemas on both sides) and what it gets back.
 
@@ -12,7 +10,7 @@ export const ownerships = ["wanted", "owned", "lent", "sold"] as const;
 export type Ownership = (typeof ownerships)[number];
 
 /** Maximum lengths of a book's text fields, after trimming. */
-export const bookLimits = { title: 200, author: 150, description: 2000, lentTo: 100 } as const;
+export const bookLimits = { title: 200, author: 150, lentTo: 100, ratingComment: 1000 } as const;
 
 const requiredText = (max: number) => z.string().trim().min(1).max(max);
 
@@ -37,19 +35,6 @@ export function loanToError(to: string): LoanToError | null {
 export const newBookSchema = z.object({
   title: requiredText(bookLimits.title),
   author: requiredText(bookLimits.author),
-  /** Blank or null means no description. */
-  description: z
-    .string()
-    .trim()
-    .max(bookLimits.description)
-    .nullish()
-    .transform((value) => (value === undefined ? undefined : value || null)),
-  /** Thema codes; duplicates are ignored, an unknown code is invalid. */
-  categories: z
-    .array(z.enum(categoryCodes))
-    .max(categoryCodes.length)
-    .optional()
-    .transform((codes) => (codes ? [...new Set(codes)] : undefined)),
   /**
    * The status fields; a missing one keeps its value (on a new book: pending,
    * in my library, no loan). The backend checks how they combine with
@@ -62,8 +47,30 @@ export const newBookSchema = z.object({
 export type NewBook = z.output<typeof newBookSchema>;
 export type NewBookInput = z.input<typeof newBookSchema>;
 
-/** The fields a client sends to edit a book: any subset of a new book's. */
-export const bookChangesSchema = newBookSchema.partial();
+/** The stars a finished book can get. */
+export const starValues = [1, 2, 3, 4, 5] as const;
+export type Stars = (typeof starValues)[number];
+
+/** The user's rating of a finished book and, if they want, why. */
+export const ratingSchema = z.object({
+  stars: z.literal(starValues),
+  /** Blank or null means no comment. */
+  comment: z
+    .string()
+    .trim()
+    .max(bookLimits.ratingComment)
+    .nullish()
+    .transform((value) => value || null),
+});
+export type Rating = z.output<typeof ratingSchema>;
+
+/** Whether a book can be rated: only one the user finished or gave up on. */
+export function canBeRated(readingStatus: ReadingStatus | null): boolean {
+  return readingStatus === "read" || readingStatus === "abandoned";
+}
+
+/** The fields a client sends to edit a book: any subset of a new book's, and its rating (null removes it). */
+export const bookChangesSchema = newBookSchema.partial().extend({ rating: ratingSchema.nullable().optional() });
 export type BookChanges = z.output<typeof bookChangesSchema>;
 
 /** Who has a lent book and since when (a `YYYY-MM-DD` date). */
@@ -74,15 +81,18 @@ export type Book = {
   id: string;
   title: string;
   author: string;
-  description: string | null;
-  /** Sorted by code. */
-  categories: CategoryCode[];
   /** Null for a wanted book. */
   readingStatus: ReadingStatus | null;
   ownership: Ownership;
   /** Set only while the book is lent. */
   loan: Loan | null;
   coverUrl: string | null;
+  /** The Resumen IA: one short paragraph the AI writes. Null until it has. */
+  summary: string | null;
+  /** The AI is writing the summary right now. */
+  summaryPending: boolean;
+  /** Null unless the book is read or abandoned and the user rated it. */
+  rating: Rating | null;
   createdAt: string;
   updatedAt: string;
 };

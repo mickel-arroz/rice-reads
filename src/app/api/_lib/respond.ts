@@ -1,6 +1,7 @@
 import type { CoverImageFailure } from "@/server/covers/cover-image";
 import type { NameTaken } from "@/server/library/collections";
-import type { InvalidCursor, NotFound } from "@/server/library/library";
+import type { InvalidCursor, NotFound, RatingViolation } from "@/server/library/library";
+import type { SummaryFailure } from "@/server/recommendations/book-summaries";
 import type { RecommendationsFailure } from "@/server/recommendations/recommendations";
 import type { ApiErrorCode } from "@/shared/api-errors";
 import type { StatusViolation } from "@/shared/book-status";
@@ -9,7 +10,15 @@ import type { Outcome } from "@/shared/outcome";
 import { apiError } from "./errors";
 
 /** Every failure code the backend returns. */
-type DomainFailure = NotFound | InvalidCursor | StatusViolation | NameTaken | RecommendationsFailure | CoverImageFailure;
+type DomainFailure =
+  | NotFound
+  | InvalidCursor
+  | StatusViolation
+  | RatingViolation
+  | NameTaken
+  | RecommendationsFailure
+  | SummaryFailure
+  | CoverImageFailure;
 
 /** The one place that turns a backend failure into the BFF's error code. */
 const apiErrorByFailure = {
@@ -19,10 +28,12 @@ const apiErrorByFailure = {
   readingStatusRequired: "INVALID_STATUS",
   loanRequired: "INVALID_STATUS",
   loanOnlyWhenLent: "INVALID_STATUS",
+  ratingOnlyWhenFinished: "INVALID_STATUS",
   "name-taken": "COLLECTION_NAME_TAKEN",
   "no-history": "NO_READING_HISTORY",
   unavailable: "RECOMMENDATIONS_UNAVAILABLE",
   failed: "RECOMMENDATIONS_FAILED",
+  "unknown-book": "BOOK_UNKNOWN_TO_AI",
   "too-large": "FILE_TOO_LARGE",
   "not-an-image": "UNSUPPORTED_IMAGE",
 } as const satisfies Record<DomainFailure, ApiErrorCode>;

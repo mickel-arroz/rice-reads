@@ -1,4 +1,4 @@
-import { House, Info, Library, Sparkles, type LucideIcon } from "lucide-react";
+import { Library, Sparkles, type LucideIcon } from "lucide-react";
 
 import type messages from "@/i18n/messages/es.json";
 
@@ -10,13 +10,11 @@ export type NavItem = {
 };
 
 /**
- * The app's main destinations, in order. The bottom bar (mobile) and the
- * sidebar (desktop) both render this list. Keep it short: the bottom bar has
- * room for about five items at 360 px.
+ * The app's main destinations, in order. The header (desktop) and the bottom
+ * bar (mobile) both render this list. "About" isn't one of them: it sits among
+ * the header's quieter controls.
  */
 export const navItems: readonly NavItem[] = [
-  { href: "/", label: "home", icon: House },
   { href: "/library", label: "library", icon: Library },
   { href: "/recommendations", label: "recommendations", icon: Sparkles },
-  { href: "/about", label: "about", icon: Info },
 ];

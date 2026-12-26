@@ -6,10 +6,10 @@
     "skipToContent": "Saltar al contenido",
     "navigation": "Navegación principal",
     "preferences": "Preferencias",
-    "notifications": "Avisos"
+    "notifications": "Avisos",
+    "backToTop": "Volver arriba"
   },
   "Nav": {
-    "home": "Inicio",
     "library": "Biblioteca",
     "about": "Acerca de",
     "recommendations": "Descubrir"
@@ -23,13 +23,12 @@
   "Landing": {
     "title": "Tu biblioteca, siempre contigo",
     "lead": "Rice Reads es tu biblioteca personal: cataloga tus libros, sigue tus lecturas y préstamos, agrúpalos en colecciones y descubre qué leer después con recomendaciones de IA.",
-    "register": "Crear cuenta",
     "login": "Entrar",
     "featuresTitle": "Qué puedes hacer",
     "features": {
       "catalog": {
         "title": "Cataloga tus libros",
-        "body": "Título, autor, categorías, descripción y portada, desde el móvil."
+        "body": "Con el título y el autor basta: la portada la pones tú y el resumen lo escribe la IA."
       },
       "track": {
         "title": "Sigue tus lecturas",
@@ -47,9 +46,14 @@
   },
   "About": {
     "title": "Acerca de Rice Reads",
-    "project": "Rice Reads es un proyecto personal de código abierto: una biblioteca instalable en el móvil, en español e inglés, con modo claro y oscuro.",
+    "project": "Una biblioteca personal para saber qué libros tienes, cuáles has leído, a quién se los prestaste y qué leer después.",
+    "projectTitle": "El proyecto",
+    "projectBody": "Rice Reads reúne tus libros con su estado de lectura, tus préstamos, tus deseados y tus colecciones. La IA resume cada libro sin destriparlo y, a partir de lo que leíste y de las notas que le pusiste, propone el siguiente. Se instala en el móvil, está en español e inglés, y deja consultar los libros ya abiertos aunque no haya conexión.",
+    "projectBuild": "Es un proyecto personal de código abierto, hecho con Next.js, React, TypeScript y PostgreSQL. Puedes ver <code>el código en GitHub</code>.",
     "authorTitle": "Quién la hizo",
-    "bio": "Soy Mickel Arroz, estudiante de Ingeniería Informática en la Universidad Católica Andrés Bello (UCAB), en Caracas, Venezuela. Me apasionan la programación y la experiencia de usuario, y trabajo sobre todo con TypeScript, React, Next.js y Node.js. Me esfuerzo por mejorar cada día y superar nuevos retos.",
+    "bio": "Soy Mickel Arroz, profesional del desarrollo de software en Caracas, Venezuela. Me apasionan la programación, la tecnología y el crecimiento personal, y no dejo de aprender.",
+    "work": "Trabajo como Software Engineer en Avila Tek, donde desarrollo interfaces accesibles y centradas en la experiencia de usuario para clientes empresariales, entre ellos Mercantil Seguros. Con ellos, el equipo obtuvo el Gold Award de Fintech Americas 2026 en Experiencia del Cliente. Antes formé parte de PwC Venezuela.",
+    "background": "Me formé en Ingeniería en Informática en la Universidad Católica Andrés Bello (UCAB) y completé Full Stack Open, de la Universidad de Helsinki. También fui profesor voluntario en Fe y Alegría.",
     "linksTitle": "Enlaces",
     "github": "GitHub",
     "linkedin": "LinkedIn",
@@ -92,25 +96,25 @@
     "loadError": "No se pudieron cargar tus libros.",
     "retry": "Reintentar",
     "count": "{count, plural, one {# libro} other {# libros}}",
-    "matches": "{count, plural, =0 {Ningún libro coincide} one {# libro coincide} other {# libros coinciden}}",
+    "matches": "{count, plural, =0 {Ningún libro coincide} other {# de {total} libros}}",
     "noResultsTitle": "Ningún libro coincide",
     "noResultsBody": "Prueba con otras palabras o quita algún filtro.",
-    "clearFilters": "Quitar filtros y búsqueda"
+    "clearFilters": "Quitar filtros y búsqueda",
+    "books": "Libros",
+    "moreError": "No se pudieron cargar más libros.",
+    "moreOffline": "Sin conexión solo se ven los libros que ya habías cargado.",
+    "back": "Volver a la biblioteca"
   },
   "LibraryFilters": {
     "search": "Buscar en tu biblioteca",
     "searchPlaceholder": "Buscar por título o autor",
     "filters": "Filtros",
-    "activeCount": "{count, plural, one {# activo} other {# activos}}",
     "panel": "Filtros de la biblioteca",
     "readingStatus": "Estado de lectura",
     "ownership": "Posesión",
-    "categories": "Categorías",
-    "categoriesHint": "una o varias",
     "author": "Autor",
     "anyAuthor": "Cualquier autor",
     "done": "Ver resultados",
-    "sortLabel": "Ordenar por",
     "sorts": {
       "newest": "Más recientes",
       "title": "Título (A-Z)",
@@ -120,16 +124,14 @@
     "remove": "Quitar filtro: {filter}",
     "clearAll": "Limpiar todo",
     "clearSearch": "Borrar la búsqueda",
-    "allCategories": "Ver las {count} categorías",
     "collections": "Colecciones",
-    "someCollection": "Colección"
+    "someCollection": "Colección",
+    "filtersActive": "Filtros, {count, plural, one {# activo} other {# activos}}",
+    "sortedBy": "Ordenar por: {sort}"
   },
   "Book": {
-    "backToLibrary": "Volver a la biblioteca",
     "edit": "Editar",
     "delete": "Borrar",
-    "categories": "Categorías",
-    "description": "Descripción",
     "addedOn": "Añadido el {date, date, long}",
     "loading": "Cargando el libro…",
     "loadError": "No se pudo cargar el libro.",
@@ -138,17 +140,16 @@
     "deleteBody": "Se quitará de tu biblioteca. Esta acción no se puede deshacer.",
     "deleteCancel": "Cancelar",
     "deleteConfirm": "Borrar",
-    "deleteError": "No se pudo borrar el libro. Inténtalo de nuevo."
+    "deleteError": "No se pudo borrar el libro. Inténtalo de nuevo.",
+    "panel": "Detalles del libro",
+    "close": "Cerrar",
+    "retry": "Reintentar"
   },
   "BookForm": {
     "newTitle": "Añadir libro",
     "editTitle": "Editar libro",
     "title": "Título",
     "author": "Autor",
-    "description": "Descripción",
-    "optional": "opcional",
-    "categories": "Categorías",
-    "categoriesHint": "Elige una o varias.",
     "save": "Guardar",
     "cancel": "Cancelar",
     "saveError": "No se pudo guardar el libro. Inténtalo de nuevo.",
@@ -288,36 +289,15 @@
     "discard": "Quitar imagen",
     "savedWithoutCover": "El libro se guardó, pero la portada no. Vuelve a elegirla aquí."
   },
-  "Categories": {
-    "A": "Artes",
-    "C": "Lengua y lingüística",
-    "D": "Biografías, literatura y estudios literarios",
-    "F": "Ficción",
-    "G": "Consulta, información y materias interdisciplinares",
-    "J": "Sociedad y ciencias sociales",
-    "K": "Economía, finanzas, empresa y gestión",
-    "L": "Derecho",
-    "M": "Medicina, enfermería, veterinaria",
-    "N": "Historia y arqueología",
-    "P": "Matemáticas y ciencias",
-    "Q": "Filosofía y religión",
-    "R": "Ciencias de la Tierra, geografía, medioambiente, planificación",
-    "S": "Deportes y actividades de ocio al aire libre",
-    "T": "Tecnología, ingeniería, agricultura, procesos industriales",
-    "U": "Computación y tecnología de la información",
-    "V": "Salud, relaciones y desarrollo personal",
-    "W": "Estilos de vida, aficiones y ocio",
-    "X": "Novela gráfica, cómics, manga, dibujos animados",
-    "Y": "Infantil, juvenil y educativo"
-  },
   "ApiErrors": {
     "INVALID_INPUT": "Revisa los datos: hay campos que faltan o no son válidos.",
     "UNAUTHORIZED": "Inicia sesión para continuar.",
     "NOT_FOUND": "No encontramos lo que buscas.",
-    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura y uno prestado necesita saber a quién.",
+    "INVALID_STATUS": "Ese cambio no es posible: un libro deseado no tiene estado de lectura, uno prestado necesita saber a quién y solo se valora un libro leído o abandonado.",
     "NO_READING_HISTORY": "Para recomendarte libros necesitamos tu historial de lectura: marca como leídos los libros que ya leíste.",
     "RECOMMENDATIONS_UNAVAILABLE": "La IA no está disponible ahora mismo o se agotó la cuota. Inténtalo de nuevo más tarde.",
     "RECOMMENDATIONS_FAILED": "La IA respondió algo que no pudimos usar. Inténtalo de nuevo en un momento.",
+    "BOOK_UNKNOWN_TO_AI": "La IA no reconoce este libro. Revisa el título y el autor.",
     "FILE_TOO_LARGE": "El archivo pesa demasiado: el máximo son 4 MB.",
     "UNSUPPORTED_IMAGE": "Ese archivo no es una imagen que podamos usar. Prueba con JPEG, PNG o WebP.",
     "COLLECTION_NAME_TAKEN": "Ya tienes una colección con ese nombre."
@@ -341,6 +321,47 @@
     "coverRemoved": "Portada quitada.",
     "collectionCreated": "Colección «{name}» creada.",
     "collectionRenamed": "Colección renombrada.",
-    "collectionDeleted": "Colección borrada."
+    "collectionDeleted": "Colección borrada.",
+    "ratingSaved": "Valoración guardada."
+  },
+  "Rating": {
+    "title": "Tu valoración",
+    "question": "¿Qué te pareció «{title}»?",
+    "why": "Tu nota y tu comentario ayudan a la IA a elegir tu siguiente lectura.",
+    "yourStars": "Tu nota",
+    "stars": "{count, plural, one {# de 5 estrellas} other {# de 5 estrellas}}",
+    "starsRequired": "Elige de una a cinco estrellas.",
+    "comment": "¿Por qué esa nota?",
+    "optional": "opcional",
+    "save": "Guardar valoración",
+    "notNow": "Ahora no",
+    "cancel": "Cancelar",
+    "remove": "Quitar valoración",
+    "saveError": "No se pudo guardar la valoración. Inténtalo de nuevo.",
+    "rate": "Valorar este libro",
+    "edit": "Editar"
+  },
+  "BookSummary": {
+    "title": "Resumen IA",
+    "writing": "La IA está escribiendo el resumen…",
+    "none": "Este libro aún no tiene resumen.",
+    "write": "Escribir resumen",
+    "retry": "Reintentar",
+    "error": "No se pudo escribir el resumen. Inténtalo de nuevo."
+  },
+  "NextRead": {
+    "title": "Siguiente lectura",
+    "quoted": "«{title}»",
+    "afterReading": "Para cuando termines {titles}.",
+    "afterFinished": "Después de «{title}».",
+    "owned": "Lo tienes pendiente en tu biblioteca",
+    "wanted": "Está en tus deseados",
+    "add": "Agregar a biblioteca",
+    "adding": "Agregando…",
+    "addError": "No se pudo agregar. Inténtalo de nuevo.",
+    "choosing": "Eligiendo tu siguiente lectura…",
+    "failed": "La IA no pudo elegir tu siguiente lectura.",
+    "retry": "Reintentar",
+    "choose": "Elegir siguiente lectura"
   }
 }

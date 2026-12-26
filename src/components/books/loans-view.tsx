@@ -2,7 +2,6 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { HandHeart } from "lucide-react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { EmptyState } from "@/components/layout/empty-state";
@@ -10,6 +9,7 @@ import { QueryView } from "@/components/layout/query-view";
 import type { Book, Loan } from "@/shared/books";
 
 import { BookCover } from "./book-cover";
+import { BookLink } from "./book-link";
 import { booksQuery } from "./book-queries";
 import { LoanLine } from "./book-status-controls";
 
@@ -50,12 +50,12 @@ function LoanCard({ book }: { book: Book & { loan: Loan } }) {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-heading text-lg leading-tight font-semibold tracking-tight">
-            <Link
-              href={`/library/${book.id}`}
+            <BookLink
+              id={book.id}
               className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {book.title}
-            </Link>
+            </BookLink>
           </h2>
           <p className="truncate text-sm text-muted-foreground italic">{book.author}</p>
         </div>

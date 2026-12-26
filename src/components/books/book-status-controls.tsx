@@ -21,7 +21,7 @@ import { useFormatLoanDay } from "./loan-dates";
  */
 export function BookStatusControls({ book, compact = false }: { book: Book; compact?: boolean }) {
   const t = useTranslations("BookStatus");
-  const updateBook = useUpdateBook(book.id);
+  const updateBook = useUpdateBook(book);
   const lend = useLendDialog(updateBook, (loan) => ({ ownership: "lent", loan }));
   const guard = useOfflineGuard();
   // In a list row (`compact`) both selects share the row, each as wide as its value.
@@ -87,7 +87,7 @@ export function BookStatusControls({ book, compact = false }: { book: Book; comp
 export function LoanLine({ book }: { book: Pick<Book, "id" | "title"> & { loan: Loan } }) {
   const t = useTranslations("BookStatus");
   const formatLoanDay = useFormatLoanDay();
-  const updateBook = useUpdateBook(book.id);
+  const updateBook = useUpdateBook(book);
   const correct = useLendDialog(updateBook, (loan) => ({ loan }));
   const guard = useOfflineGuard();
 

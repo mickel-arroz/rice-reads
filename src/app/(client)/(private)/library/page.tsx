@@ -2,7 +2,6 @@ import { BookPlus, HandHeart, Library } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LibraryView } from "@/components/books/library-view";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequiresConnectionLink } from "@/components/offline/offline-guard";
@@ -21,7 +20,7 @@ export default async function LibraryPage() {
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-[76rem] flex-col gap-6">
       <PageHeader
         title={t("title")}
         lead={t("greeting", { name: user.name })}
@@ -47,9 +46,6 @@ export default async function LibraryPage() {
         }
       />
       <LibraryView />
-      <div className="mt-4 border-t pt-6">
-        <SignOutButton />
-      </div>
     </div>
   );
 }

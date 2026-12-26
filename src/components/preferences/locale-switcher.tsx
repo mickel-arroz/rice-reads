@@ -21,13 +21,19 @@ export function LocaleSwitcher() {
     <Button
       variant="ghost"
       size="touch"
-      className="px-3"
+      className="px-3 text-sm font-medium"
       aria-label={t("switchTo", { language: localeNames[other] })}
       disabled={isPending}
       onClick={() => startTransition(() => setLocale(other))}
     >
-      <Languages />
-      <span lang={other}>{localeNames[other]}</span>
+      <Languages className="max-md:hidden" />
+      {/* On a phone the header has room for the code only. */}
+      <span lang={other} aria-hidden className="md:hidden">
+        {other.toUpperCase()}
+      </span>
+      <span lang={other} className="max-md:hidden">
+        {localeNames[other]}
+      </span>
     </Button>
   );
 }

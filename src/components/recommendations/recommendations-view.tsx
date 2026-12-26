@@ -7,8 +7,8 @@ import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { booksQuery, useAddBook } from "@/components/books/book-queries";
-import { CategoryList } from "@/components/books/category-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { settle } from "@/components/layout/motion-provider";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
@@ -205,11 +205,11 @@ function RecommendationItem({
   const t = useTranslations("Recommendations");
   const addBook = useAddBook();
   const guard = useOfflineGuard();
-  const { title, author, categories, synopsis } = recommendation;
+  const { title, author, synopsis } = recommendation;
   const added = addBook.data ?? books?.find((book) => normalizeText(book.title) === normalizeText(title));
 
   const accept = () =>
-    addBook.mutate({ title, author, categories, description: synopsis, ownership: "wanted" });
+    addBook.mutate({ title, author, ownership: "wanted" });
 
   return (
     // The answer arrives as books set down one after another (no movement with reduced motion).
@@ -226,18 +226,17 @@ function RecommendationItem({
           <h2 className="font-heading text-xl leading-snug font-semibold tracking-tight text-balance">{title}</h2>
           <p className="text-sm text-muted-foreground italic">{t("by", { author })}</p>
         </div>
-        <CategoryList codes={categories} />
         <p className="max-w-prose leading-relaxed text-pretty">{synopsis}</p>
         <div className="mt-1">
           {added ? (
-            <Link
-              href={`/library/${added.id}`}
+            <BookLink
+              id={added.id}
               aria-label={t("addedLabel", { title })}
               className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3 text-primary" })}
             >
               <BookCheck aria-hidden />
               {t("added")}
-            </Link>
+            </BookLink>
           ) : (
             <Button
               variant="outline"

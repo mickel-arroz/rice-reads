@@ -6,10 +6,10 @@
     "skipToContent": "Skip to content",
     "navigation": "Main navigation",
     "preferences": "Preferences",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "backToTop": "Back to top"
   },
   "Nav": {
-    "home": "Home",
     "library": "Library",
     "about": "About",
     "recommendations": "Discover"
@@ -23,13 +23,12 @@
   "Landing": {
     "title": "Your library, always with you",
     "lead": "Rice Reads is your personal library: catalog your books, track your reading and loans, group them into collections and discover what to read next with AI recommendations.",
-    "register": "Sign up",
     "login": "Log in",
     "featuresTitle": "What you can do",
     "features": {
       "catalog": {
         "title": "Catalog your books",
-        "body": "Title, author, categories, description and cover, right from your phone."
+        "body": "A title and an author are enough: you add the cover and AI writes the summary."
       },
       "track": {
         "title": "Track your reading",
@@ -47,9 +46,14 @@
   },
   "About": {
     "title": "About Rice Reads",
-    "project": "Rice Reads is an open-source personal project: a library you can install on your phone, in Spanish and English, with light and dark mode.",
+    "project": "A personal library to know which books you have, which ones you've read, who borrowed them and what to read next.",
+    "projectTitle": "The project",
+    "projectBody": "Rice Reads brings together your books with their reading status, your loans, your wish list and your collections. AI sums up each book without spoiling it and, from what you've read and how you rated it, suggests the next one. It installs on your phone, speaks Spanish and English, and lets you look up the books you've already opened even without a connection.",
+    "projectBuild": "It is an open-source personal project, built with Next.js, React, TypeScript and PostgreSQL. You can see <code>the code on GitHub</code>.",
     "authorTitle": "Who made it",
-    "bio": "I'm Mickel Arroz, a Computer Engineering student at Universidad Católica Andrés Bello (UCAB) in Caracas, Venezuela. I'm passionate about programming and user experience, and I mostly work with TypeScript, React, Next.js and Node.js. I strive to improve every day and take on new challenges.",
+    "bio": "I'm Mickel Arroz, a software development professional in Caracas, Venezuela. I'm passionate about programming, technology and personal growth, and I never stop learning.",
+    "work": "I work as a Software Engineer at Avila Tek, building accessible interfaces centred on user experience for enterprise clients, Mercantil Seguros among them. With them, the team won the Fintech Americas 2026 Gold Award for Customer Experience. Before that I was at PwC Venezuela.",
+    "background": "I studied Computer Engineering at Universidad Católica Andrés Bello (UCAB) and completed Full Stack Open, by the University of Helsinki. I was also a volunteer teacher at Fe y Alegría.",
     "linksTitle": "Links",
     "github": "GitHub",
     "linkedin": "LinkedIn",
@@ -92,25 +96,25 @@
     "loadError": "Your books couldn't be loaded.",
     "retry": "Try again",
     "count": "{count, plural, one {# book} other {# books}}",
-    "matches": "{count, plural, =0 {No books match} one {# book matches} other {# books match}}",
+    "matches": "{count, plural, =0 {No books match} other {# of {total} books}}",
     "noResultsTitle": "No books match",
     "noResultsBody": "Try other words or remove a filter.",
-    "clearFilters": "Clear filters and search"
+    "clearFilters": "Clear filters and search",
+    "books": "Books",
+    "moreError": "More books couldn't be loaded.",
+    "moreOffline": "Without a connection you only see the books you had already loaded.",
+    "back": "Back to the library"
   },
   "LibraryFilters": {
     "search": "Search your library",
     "searchPlaceholder": "Search by title or author",
     "filters": "Filters",
-    "activeCount": "{count, plural, one {# active} other {# active}}",
     "panel": "Library filters",
     "readingStatus": "Reading status",
     "ownership": "Ownership",
-    "categories": "Categories",
-    "categoriesHint": "one or more",
     "author": "Author",
     "anyAuthor": "Any author",
     "done": "Show results",
-    "sortLabel": "Sort by",
     "sorts": {
       "newest": "Newest",
       "title": "Title (A-Z)",
@@ -120,16 +124,14 @@
     "remove": "Remove filter: {filter}",
     "clearAll": "Clear all",
     "clearSearch": "Clear the search",
-    "allCategories": "See all {count} categories",
     "collections": "Collections",
-    "someCollection": "Collection"
+    "someCollection": "Collection",
+    "filtersActive": "Filters, {count, plural, one {# active} other {# active}}",
+    "sortedBy": "Sort by: {sort}"
   },
   "Book": {
-    "backToLibrary": "Back to the library",
     "edit": "Edit",
     "delete": "Delete",
-    "categories": "Categories",
-    "description": "Description",
     "addedOn": "Added on {date, date, long}",
     "loading": "Loading the book…",
     "loadError": "The book couldn't be loaded.",
@@ -138,17 +140,16 @@
     "deleteBody": "It will be removed from your library. This can't be undone.",
     "deleteCancel": "Cancel",
     "deleteConfirm": "Delete",
-    "deleteError": "The book couldn't be deleted. Please try again."
+    "deleteError": "The book couldn't be deleted. Please try again.",
+    "panel": "Book details",
+    "close": "Close",
+    "retry": "Try again"
   },
   "BookForm": {
     "newTitle": "Add book",
     "editTitle": "Edit book",
     "title": "Title",
     "author": "Author",
-    "description": "Description",
-    "optional": "optional",
-    "categories": "Categories",
-    "categoriesHint": "Pick one or more.",
     "save": "Save",
     "cancel": "Cancel",
     "saveError": "The book couldn't be saved. Please try again.",
@@ -288,36 +289,15 @@
     "discard": "Remove image",
     "savedWithoutCover": "The book was saved, but its cover wasn’t. Pick it again here."
   },
-  "Categories": {
-    "A": "The Arts",
-    "C": "Language and Linguistics",
-    "D": "Biography, Literature and Literary studies",
-    "F": "Fiction",
-    "G": "Reference, Information and Interdisciplinary subjects",
-    "J": "Society and Social Sciences",
-    "K": "Economics, Finance, Business and Management",
-    "L": "Law",
-    "M": "Medicine and Nursing",
-    "N": "History and Archaeology",
-    "P": "Mathematics and Science",
-    "Q": "Philosophy and Religion",
-    "R": "Earth Sciences, Geography, Environment, Planning",
-    "S": "Sports and Active outdoor recreation",
-    "T": "Technology, Engineering, Agriculture, Industrial processes",
-    "U": "Computing and Information Technology",
-    "V": "Health, Relationships and Personal development",
-    "W": "Lifestyle, Hobbies and Leisure",
-    "X": "Graphic novels, Comic books, Manga, Cartoons",
-    "Y": "Children's, Teenage and Educational"
-  },
   "ApiErrors": {
     "INVALID_INPUT": "Check the data: some fields are missing or invalid.",
     "UNAUTHORIZED": "Log in to continue.",
     "NOT_FOUND": "We couldn't find what you're looking for.",
-    "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status and a lent one needs to say who has it.",
+    "INVALID_STATUS": "That change isn't possible: a wanted book has no reading status, a lent one needs to know to whom, and only a read or abandoned book can be rated.",
     "NO_READING_HISTORY": "To recommend books we need your reading history: mark the books you've already read as read.",
     "RECOMMENDATIONS_UNAVAILABLE": "The AI isn't available right now or the quota ran out. Try again later.",
     "RECOMMENDATIONS_FAILED": "The AI answered something we couldn't use. Try again in a moment.",
+    "BOOK_UNKNOWN_TO_AI": "The AI doesn't recognise this book. Check the title and the author.",
     "FILE_TOO_LARGE": "The file is too big: the limit is 4 MB.",
     "UNSUPPORTED_IMAGE": "That file isn't an image we can use. Try a JPEG, PNG or WebP.",
     "COLLECTION_NAME_TAKEN": "You already have a collection with that name."
@@ -341,6 +321,47 @@
     "coverRemoved": "Cover removed.",
     "collectionCreated": "Collection “{name}” created.",
     "collectionRenamed": "Collection renamed.",
-    "collectionDeleted": "Collection deleted."
+    "collectionDeleted": "Collection deleted.",
+    "ratingSaved": "Rating saved."
+  },
+  "Rating": {
+    "title": "Your rating",
+    "question": "What did you think of “{title}”?",
+    "why": "Your stars and your comment help the AI choose your next read.",
+    "yourStars": "Your stars",
+    "stars": "{count, plural, one {# of 5 stars} other {# of 5 stars}}",
+    "starsRequired": "Choose one to five stars.",
+    "comment": "Why that rating?",
+    "optional": "optional",
+    "save": "Save rating",
+    "notNow": "Not now",
+    "cancel": "Cancel",
+    "remove": "Remove rating",
+    "saveError": "The rating couldn't be saved. Please try again.",
+    "rate": "Rate this book",
+    "edit": "Edit"
+  },
+  "BookSummary": {
+    "title": "AI summary",
+    "writing": "The AI is writing the summary…",
+    "none": "This book has no summary yet.",
+    "write": "Write summary",
+    "retry": "Try again",
+    "error": "The summary couldn't be written. Please try again."
+  },
+  "NextRead": {
+    "title": "Next read",
+    "quoted": "“{title}”",
+    "afterReading": "For when you finish {titles}.",
+    "afterFinished": "After “{title}”.",
+    "owned": "It's waiting in your library",
+    "wanted": "It's on your wish list",
+    "add": "Add to library",
+    "adding": "Adding…",
+    "addError": "It couldn't be added. Please try again.",
+    "choosing": "Choosing your next read…",
+    "failed": "The AI couldn't choose your next read.",
+    "retry": "Try again",
+    "choose": "Choose next read"
   }
 }

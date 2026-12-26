@@ -1,7 +1,6 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { ConfirmDestructive } from "@/components/layout/confirm-destructive";
@@ -10,10 +9,9 @@ import type { Book } from "@/shared/books";
 
 import { useDeleteBook } from "./book-queries";
 
-/** Deletes a book after the user confirms it, then returns to the library. */
-export function DeleteBookButton({ book }: { book: Pick<Book, "id" | "title"> }) {
+/** Deletes a book after the user confirms it, then calls `onDeleted`. */
+export function DeleteBookButton({ book, onDeleted }: { book: Pick<Book, "id" | "title">; onDeleted: () => void }) {
   const t = useTranslations("Book");
-  const router = useRouter();
   const deleteBook = useDeleteBook(book.id);
 
   return (
@@ -31,7 +29,7 @@ export function DeleteBookButton({ book }: { book: Pick<Book, "id" | "title"> })
       confirm={t("deleteConfirm")}
       errorText={t("deleteError")}
       mutation={deleteBook}
-      onConfirm={() => deleteBook.mutate(undefined, { onSuccess: () => router.replace("/library") })}
+      onConfirm={() => deleteBook.mutate(undefined, { onSuccess: onDeleted })}
     />
   );
 }
