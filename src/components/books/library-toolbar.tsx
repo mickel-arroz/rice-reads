@@ -4,11 +4,19 @@ import { Menu } from "@base-ui/react/menu";
 import { Popover } from "@base-ui/react/popover";
 import { ArrowDownWideNarrow, Check, Search, SlidersHorizontal, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 import { Button } from "@/components/ui/button";
 import { popupClass, popupItemClass } from "@/components/ui/popup";
-import { activeFilterCount, bookFilterLimits, bookSorts, type BookFilters, type BookSort } from "@/shared/book-filters";
+import {
+  activeFilterCount,
+  bookFilterLimits,
+  criterionOf,
+  sortCriteria,
+  type BookFilters,
+  type SortCriterion,
+  type UserBookSort,
+} from "@/shared/book-filters";
 
 import type { ListFacet } from "./filter-facets";
 import { FilterPanel, type SetFilters } from "./filter-panel";
@@ -35,10 +43,8 @@ export function LibraryToolbar({
 }) {
   const t = useTranslations("LibraryFilters");
   const bar = useRef<HTMLDivElement>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [text, setText] = useSearchText(filters.q ?? "", setFilters);
   const count = activeFilterCount(filters);
-  const sort = filters.sort ?? "newest";
 
   return (
     <div
@@ -66,7 +72,7 @@ export function LibraryToolbar({
 
       <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
 
-      <Popover.Root open={filtersOpen} onOpenChange={setFiltersOpen}>
+      <Popover.Root>
         <Popover.Trigger
           render={<Button variant="ghost" size="icon-touch" className="relative" />}
           aria-label={count > 0 ? t("filtersActive", { count }) : t("filters")}
@@ -85,48 +91,92 @@ export function LibraryToolbar({
           <Popover.Positioner anchor={bar} align="end" sideOffset={8} collisionPadding={16} className="z-40">
             <Popover.Popup
               aria-label={t("panel")}
-              className={`${popupClass} max-h-(--available-height) w-(--anchor-width) max-w-xl overflow-y-auto overscroll-contain`}
+              className={`${popupClass} max-h-(--available-height) w-(--anchor-width) max-w-88 overflow-y-auto overscroll-contain`}
             >
-              <FilterPanel facets={facets} filters={filters} setFilters={setFilters} onDone={() => setFiltersOpen(false)} />
+              <FilterPanel facets={facets} filters={filters} setFilters={setFilters} />
+              {/* For a screen reader on a phone, which has no Escape key nor an "outside" to tap. */}
+              <Popover.Close className="sr-only">{t("done")}</Popover.Close>
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
 
-      <Menu.Root modal={false}>
-        <Menu.Trigger
-          render={<Button variant="ghost" size="icon-touch" className="relative" />}
-          aria-label={t("sortedBy", { sort: t(`sorts.${sort === "lent" ? "newest" : sort}`) })}
-        >
-          <ArrowDownWideNarrow aria-hidden />
-          {sort !== "newest" && <span aria-hidden className={`${markClass} top-2 right-2 size-2`} />}
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner anchor={bar} align="end" sideOffset={8} collisionPadding={16} className="z-40">
-            <Menu.Popup className={`${popupClass} min-w-56 p-1.5`}>
-              <Menu.RadioGroup
-                value={sort}
-                onValueChange={(value: BookSort) => setFilters((current) => ({ ...current, sort: value }))}
-              >
-                {bookSorts.map((option) => (
-                  <Menu.RadioItem
-                    key={option}
-                    value={option}
-                    closeOnClick
-                    className={`${popupItemClass} data-checked:font-medium data-checked:text-primary`}
-                  >
-                    {t(`sorts.${option}`)}
-                    <Menu.RadioItemIndicator>
-                      <Check aria-hidden className="size-4" />
-                    </Menu.RadioItemIndicator>
-                  </Menu.RadioItem>
-                ))}
-              </Menu.RadioGroup>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+      <SortMenu
+        // The loans order isn't one of the user's: only the loans page asks for it.
+        sort={!filters.sort || filters.sort === "lent" ? "newest" : filters.sort}
+        onSort={(sort) => setFilters((current) => ({ ...current, sort }))}
+        anchor={bar}
+      />
     </div>
+  );
+}
+
+/**
+ * The order in two steps: what to order by, which leaves the menu open, and
+ * in which direction, said in that criterion's own words.
+ */
+function SortMenu({
+  sort,
+  onSort,
+  anchor,
+}: {
+  sort: UserBookSort;
+  onSort: (sort: UserBookSort) => void;
+  anchor: RefObject<HTMLElement | null>;
+}) {
+  const t = useTranslations("LibraryFilters");
+  const criterion = criterionOf(sort);
+
+  return (
+    <Menu.Root modal={false}>
+      <Menu.Trigger
+        render={<Button variant="ghost" size="icon-touch" className="relative" />}
+        aria-label={t("sortedBy", { sort: `${t(`sortCriteria.${criterion}`)}, ${t(`sorts.${sort}`)}` })}
+      >
+        <ArrowDownWideNarrow aria-hidden />
+        {sort !== "newest" && <span aria-hidden className={`${markClass} top-2 right-2 size-2`} />}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner anchor={anchor} align="end" sideOffset={8} collisionPadding={16} className="z-40">
+          <Menu.Popup className={`${popupClass} max-h-(--available-height) min-w-56 overflow-y-auto p-1.5`}>
+            <Menu.RadioGroup
+              aria-label={t("sortBy")}
+              value={criterion}
+              onValueChange={(value: SortCriterion) => onSort(sortCriteria[value][0])}
+            >
+              {(Object.keys(sortCriteria) as SortCriterion[]).map((option) => (
+                <SortOption key={option} value={option}>
+                  {t(`sortCriteria.${option}`)}
+                </SortOption>
+              ))}
+            </Menu.RadioGroup>
+            <Menu.Separator className="mx-1.5 my-1.5 h-px bg-border" />
+            <Menu.RadioGroup aria-label={t("sortDirection")} value={sort} onValueChange={onSort}>
+              {sortCriteria[criterion].map((option) => (
+                <SortOption key={option} value={option} closeOnClick>
+                  {t(`sorts.${option}`)}
+                </SortOption>
+              ))}
+            </Menu.RadioGroup>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+function SortOption({ value, closeOnClick, children }: { value: string; closeOnClick?: boolean; children: string }) {
+  return (
+    <Menu.RadioItem
+      value={value}
+      closeOnClick={closeOnClick}
+      className={`${popupItemClass} text-sm data-checked:font-medium data-checked:text-primary pointer-fine:min-h-9`}
+    >
+      {children}
+      <Menu.RadioItemIndicator>
+        <Check aria-hidden className="size-4" />
+      </Menu.RadioItemIndicator>
+    </Menu.RadioItem>
   );
 }
 

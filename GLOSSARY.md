@@ -38,8 +38,9 @@ Un libro deseado no tiene estado de lectura.
 _Avoid_: Estatus, progreso
 
 **Posesión**:
-Si el usuario tiene el libro: deseado, en mi biblioteca, prestado o vendido. Es
-independiente del estado de lectura: un libro leído puede estar prestado o vendido.
+Si el usuario tiene el libro: deseado, en mi biblioteca, prestado o ya no lo tengo
+(vendido, regalado o perdido; `sold` en el código). Es independiente del estado de
+lectura: un libro leído puede estar prestado o ya no tenerse.
 _Avoid_: Estatus, disponibilidad, estado (a secas)
 
 **Libro deseado**:

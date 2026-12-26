@@ -3,11 +3,14 @@
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/components/ui/button";
 import type { BookFilters } from "@/shared/book-filters";
 
 import type { ListFacet } from "./filter-facets";
 import type { SetFilters } from "./filter-panel";
+
+/** Slim to the eye, but a tap lands on it from a bit above and below too (as far as the next row). */
+const slimClass =
+  "relative inline-flex h-7 max-w-full cursor-pointer items-center text-[0.8125rem] font-medium transition-colors outline-none after:absolute after:inset-x-0 after:-inset-y-1 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /** The active filters as tags that remove themselves on tap, plus "clear all". */
 export function ActiveFilters({
@@ -31,35 +34,38 @@ export function ActiveFilters({
         remove: () => setFilters((current) => facet.toggle(current, value, false)),
       })),
     ),
-    ...(filters.author
-      ? [{ key: "author", label: filters.author, remove: () => setFilters((current) => ({ ...current, author: undefined })) }]
-      : []),
+    ...(filters.authors ?? []).map((author) => ({
+      key: `author-${author}`,
+      label: author,
+      remove: () =>
+        setFilters((current) => ({ ...current, authors: current.authors?.filter((other) => other !== author) })),
+    })),
   ];
 
   if (tags.length === 0 && !filters.q) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2">
       {tags.length > 0 && (
         <ul aria-label={t("active")} className="contents">
           {tags.map(({ key, label, remove }) => (
-            <li key={key}>
+            <li key={key} className="flex max-w-full">
               <button
                 type="button"
                 onClick={remove}
                 aria-label={t("remove", { filter: label })}
-                className="inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full bg-accent py-1.5 pr-2.5 pl-3.5 text-sm font-medium text-accent-foreground transition-colors outline-none hover:bg-accent/70 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={`${slimClass} gap-1 rounded-full bg-accent pr-2 pl-2.5 text-accent-foreground hover:bg-accent/70`}
               >
                 <span className="truncate">{label}</span>
-                <X aria-hidden className="size-4 shrink-0" />
+                <X aria-hidden className="size-3.5 shrink-0 opacity-70" />
               </button>
             </li>
           ))}
         </ul>
       )}
-      <Button variant="ghost" size="touch" className="px-3 text-primary" onClick={onClearAll}>
+      <button type="button" onClick={onClearAll} className={`${slimClass} rounded-md px-1.5 text-primary hover:underline`}>
         {t("clearAll")}
-      </Button>
+      </button>
     </div>
   );
 }

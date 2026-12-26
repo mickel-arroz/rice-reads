@@ -115,16 +115,30 @@
     "panel": "Library filters",
     "readingStatus": "Reading status",
     "ownership": "Ownership",
-    "author": "Author",
+    "author": "Authors",
     "anyAuthor": "Any author",
     "noAuthor": "No author matches.",
-    "clearAuthor": "Clear the author",
+    "clearAuthor": "Clear the authors",
+    "chosenAuthors": "{count, plural, one {# author} other {# authors}}",
     "showAuthors": "Show the authors",
     "done": "Show results",
+    "sortBy": "Sort by",
+    "sortDirection": "Direction",
+    "sortCriteria": {
+      "added": "Date added",
+      "title": "Title",
+      "author": "Author",
+      "rating": "Rating"
+    },
     "sorts": {
-      "newest": "Newest",
-      "title": "Title (A-Z)",
-      "author": "Author (A-Z)"
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "title": "A-Z",
+      "title-desc": "Z-A",
+      "author": "A-Z",
+      "author-desc": "Z-A",
+      "rating": "Most stars first",
+      "rating-asc": "Fewest stars first"
     },
     "active": "Active filters",
     "remove": "Remove filter: {filter}",
@@ -183,7 +197,7 @@
       "wanted": "Wanted",
       "owned": "In my library",
       "lent": "Lent",
-      "sold": "Sold"
+      "sold": "No longer mine"
     },
     "loan": "{name} has it since {since}",
     "return": "Returned",

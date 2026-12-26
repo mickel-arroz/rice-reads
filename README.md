@@ -189,9 +189,11 @@ arquitectura en [`docs/adr/`](docs/adr).
   (`bookFiltersSchema`, `BookFilters`) y es el mismo en la URL de `/library`, en
   `GET /api/books` y en `Library.listBooks(userId, filters)`. Parámetros: `q`
   (palabras que deben estar todas en título o autor, sin acentos ni mayúsculas,
-  vía `search_text`), `status`, `ownership` y `collection` (ids de
-  Colecciones; repetibles: basta con uno de los valores), `author` (sin mayúsculas ni acentos: "julio cortazar" encuentra
-  "Julio Cortázar") y `sort` (`newest` por defecto, `title`, `author`; título y
+  vía `search_text`), `status`, `ownership`, `collection` (ids de
+  Colecciones) y `author` (sin mayúsculas ni acentos: "julio cortazar" encuentra
+  "Julio Cortázar"), los cuatro repetibles: basta con uno de los valores; y `sort` (`newest` por defecto, `title`, `author`, `rating` y sus inversos
+  `oldest`, `title-desc`, `author-desc`, `rating-asc`; los libros sin valorar
+  van siempre al final; título y
   autor se ordenan con `compareText`, sin importar acentos; y `lent`, el de los
   préstamos). Los filtros se combinan con Y; un valor inválido da 400
   `INVALID_INPUT` en el BFF y se descarta en la URL (`readBookFilters`). La

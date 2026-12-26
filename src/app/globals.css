@@ -250,36 +250,45 @@
 }
 
 /*
- * Scrollbars as slim as a phone's: just the thumb, without arrows or track.
- * Phones and tablets keep their own, which already look like this.
+ * Only the page shows its scrollbar, as slim as a phone's: just the thumb, without
+ * arrows or track. What scrolls inside it (dialogs, panels, menus, fields) hides its own.
+ * On phones and tablets the page keeps the system one, which already looks like this.
  */
 @layer base {
+  :not(html) {
+    scrollbar-width: none;
+  }
+  /* Safari before 18.2 doesn't know the property. */
+  :not(html)::-webkit-scrollbar {
+    display: none;
+  }
+
   @media (hover: hover) and (pointer: fine) {
-    ::-webkit-scrollbar {
+    html::-webkit-scrollbar {
       width: 10px;
       height: 10px;
     }
-    ::-webkit-scrollbar-button {
+    html::-webkit-scrollbar-button {
       display: none;
     }
-    ::-webkit-scrollbar-track,
-    ::-webkit-scrollbar-corner {
+    html::-webkit-scrollbar-track,
+    html::-webkit-scrollbar-corner {
       background: transparent;
     }
-    ::-webkit-scrollbar-thumb {
+    html::-webkit-scrollbar-thumb {
       /* The transparent border leaves a 4 px thumb in an area that is still easy to grab. */
       border: 3px solid transparent;
       border-radius: 9999px;
       background: color-mix(in oklab, var(--foreground) 32%, transparent) padding-box;
     }
-    ::-webkit-scrollbar-thumb:hover {
+    html::-webkit-scrollbar-thumb:hover {
       border-width: 2px;
       background-color: color-mix(in oklab, var(--foreground) 55%, transparent);
     }
 
     /* Firefox has no such pseudo-elements. Set together, these would win over them in Chrome. */
     @supports not selector(::-webkit-scrollbar) {
-      * {
+      html {
         scrollbar-width: thin;
         scrollbar-color: color-mix(in oklab, var(--foreground) 32%, transparent) transparent;
       }

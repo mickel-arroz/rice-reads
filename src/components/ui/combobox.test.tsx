@@ -5,19 +5,21 @@ import { expect, it } from "vitest";
 import { Combobox } from "./combobox";
 
 function Authors() {
-  const [author, setAuthor] = useState<string | null>(null);
+  const [authors, setAuthors] = useState<string[]>([]);
   return (
     <label>
       Autor
       <Combobox
         options={["Gabriel García Márquez", "Juan Rulfo", "Julio Cortázar"]}
-        value={author}
-        onChange={setAuthor}
+        value={authors}
+        onChange={setAuthors}
+        placeholder="Cualquiera"
+        summary={`${authors.length} autores`}
         emptyText="Nada"
         clearLabel="Quitar"
         openLabel="Abrir"
       />
-      <output>{author ?? "ninguno"}</output>
+      <output data-testid="chosen">{authors.join(", ") || "ninguno"}</output>
     </label>
   );
 }
@@ -30,7 +32,7 @@ function open() {
   return input;
 }
 
-it("finds an option by any of its words, without accents, and clears it", async () => {
+it("finds an option by any of its words, without accents, and chooses several", async () => {
   render(<Authors />);
   const input = open();
 
@@ -39,11 +41,17 @@ it("finds an option by any of its words, without accents, and clears it", async 
   expect(option).toHaveTextContent("Gabriel García Márquez");
   expect(others).toHaveLength(0);
   fireEvent.click(option);
-  expect(input).toHaveValue("Gabriel García Márquez");
-  expect(screen.getByRole("status")).toHaveTextContent("Gabriel García Márquez");
+  expect(screen.getByTestId("chosen")).toHaveTextContent("Gabriel García Márquez");
+
+  // The list stays open for the next one.
+  fireEvent.change(input, { target: { value: "rulfo" } });
+  fireEvent.click(await screen.findByRole("option", { name: "Juan Rulfo" }));
+  expect(screen.getByTestId("chosen")).toHaveTextContent("Gabriel García Márquez, Juan Rulfo");
+  expect(input).toHaveAttribute("placeholder", "2 autores");
 
   fireEvent.click(screen.getByRole("button", { name: "Quitar" }));
   expect(input).toHaveValue("");
+  expect(input).toHaveAttribute("placeholder", "Cualquiera");
   expect(screen.getByText("ninguno")).toBeInTheDocument();
 });
 

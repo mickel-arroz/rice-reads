@@ -6,6 +6,7 @@ import { z } from "zod";
 export const readingStatuses = ["pending", "reading", "read", "abandoned"] as const;
 export type ReadingStatus = (typeof readingStatuses)[number];
 
+/** `sold` is any book the user no longer has: sold, given away or lost. */
 export const ownerships = ["wanted", "owned", "lent", "sold"] as const;
 export type Ownership = (typeof ownerships)[number];
 
