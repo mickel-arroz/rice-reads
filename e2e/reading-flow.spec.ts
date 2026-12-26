@@ -62,6 +62,16 @@ test("a reader opens a book in the panel, goes back, finishes it, rates it and g
   await question.getByRole("textbox", { name: /Por qué esa nota/ }).fill("Se lee en cualquier orden.");
   await question.getByRole("button", { name: "Guardar valoración" }).click();
   await expect(panel.getByRole("radio", { name: "4,5 de 5 estrellas" })).toBeChecked();
+  // Rated already, the dialog also offers to take the rating off: its three buttons fit inside.
+  await panel.getByRole("button", { name: /comentario/i }).click();
+  await question.evaluate((dialog) => Promise.all(dialog.getAnimations().map((animation) => animation.finished)));
+  const box = (await question.boundingBox())!;
+  for (const name of ["Quitar valoración", "Cancelar", "Guardar valoración"]) {
+    const button = (await question.getByRole("button", { name }).boundingBox())!;
+    expect(button.x).toBeGreaterThanOrEqual(box.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width);
+  }
+  await question.getByRole("button", { name: "Cancelar" }).click();
   await panel.getByRole("button", { name: "Cerrar" }).click();
 
   // Nothing left to read at home nor wanted: a new book, one tap from the wish list.

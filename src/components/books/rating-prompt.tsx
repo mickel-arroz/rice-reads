@@ -52,7 +52,8 @@ export function RatingPrompt({ children }: { children: ReactNode }) {
     <RatingPromptContext value={prompt}>
       {children}
       <Dialog open={open} onOpenChange={(next) => !next && close()}>
-        <DialogContent showCloseButton={false}>
+        {/* Wide enough for its three buttons in one row. */}
+        <DialogContent showCloseButton={false} className="sm:max-w-[34rem]">
           <DialogHeader>
             <DialogTitle>{t("question", { title: asked?.book.title ?? "" })}</DialogTitle>
             <DialogDescription>{t("why")}</DialogDescription>
