@@ -7,11 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* Type: Hanken Grotesk for the interface, Literata (a typeface drawn for
-     reading books on screens) for headings and book titles. */
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-literata), ui-serif, Georgia, serif;
-  --font-serif: var(--font-literata), ui-serif, Georgia, serif;
+  /* Type: Instrument Sans for the interface, Ysabeau Office for headings and book titles. */
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-title), var(--font-body), ui-sans-serif, sans-serif;
   /* Display size for the landing wordmark and big page titles. */
   --text-display: clamp(3rem, 1.6rem + 7vw, 5.75rem);
   --text-display--line-height: 0.95;
@@ -19,6 +17,9 @@
   /* Book covers keep a small, physical corner whatever the card radius. */
   --radius-cover: 3px;
   --ease-page: cubic-bezier(0.22, 1, 0.36, 1);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
+  --color-gilt: var(--gilt);
   --color-shelf: var(--shelf);
   --color-scrim: var(--scrim);
   --shadow-book: var(--book-shadow);
@@ -30,16 +31,10 @@
   --color-cloth-3: var(--cloth-3);
   --color-cloth-4: var(--cloth-4);
   --color-cloth-5: var(--cloth-5);
+  --color-cloth-6: var(--cloth-6);
+  --color-cloth-7: var(--cloth-7);
   --color-cloth-ink: var(--cloth-ink);
   --color-crease: var(--crease);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
@@ -71,106 +66,135 @@
 }
 
 /*
- * "Cianotipo" — Rice Reads' visual direction (see README, "Dirección visual").
- * A cyanotype is the cyan photographic print used for the first book ever
- * illustrated with photographs: cool paper and cyan ink by day, the deep
- * Prussian-blue ground of the print by night. Every text pair below keeps at
- * least 4.5:1 contrast (checked in both themes).
+ * "Tela y oro" — Rice Reads' visual direction (see README, "Dirección visual").
+ * A bound book: an autumn day (oat, chestnut ink, russet leaves and ochre), matte black
+ * cloth stamped in gold by night. Every text pair below
+ * keeps at least 4.5:1 contrast (checked in both themes).
  */
 :root {
-  --background: #f3f8f8; /* Papel: cool white paper, never cream */
-  --foreground: #0f2c36; /* Tinta: blue-black ink */
-  --card: #fdfefe;
-  --card-foreground: #0f2c36;
-  --popover: #fdfefe;
-  --popover-foreground: #0f2c36;
-  --primary: #0a6a86; /* Cianotipo: the cyan of the print */
-  --primary-foreground: #f3fbfc;
-  --secondary: #e2eff0;
-  --secondary-foreground: #0f3a47;
-  --muted: #e8f1f2;
-  --muted-foreground: #4a6670;
-  --accent: #d3ece7; /* Agua: teal wash */
-  --accent-foreground: #145e52; /* Verdín: teal ink */
-  --destructive: #b42318;
-  --border: #d3e2e5;
-  --input: #6f939e; /* control outlines: >= 3:1 against paper and cards */
-  --ring: #0a8fb0;
-  --chart-1: #0a6a86;
-  --chart-2: #1c6b63;
-  --chart-3: #2a4f73;
-  --chart-4: #5ed0e5;
-  --chart-5: #a6e8d9;
+  --background: #d9cbb8; /* Avena: a dimmed oat, easy on the eyes */
+  --foreground: #2a1c14; /* Castaña: dark chestnut ink */
+  --card: #e4d8c7;
+  --card-foreground: #2a1c14;
+  --popover: #e8ddcd;
+  --popover-foreground: #2a1c14;
+  --primary: #7a3216; /* Hoja: the russet of a dry leaf */
+  --primary-foreground: #f8eadb;
+  /* The main button: a russet leaf by day, gold by night. */
+  --action: #87391b;
+  --action-foreground: #f8eadb;
+  --secondary: #cabaa3;
+  --secondary-foreground: #2a1c14;
+  --muted: #cfc0ab;
+  --muted-foreground: #574330;
+  --accent: #dfbd85; /* pale amber */
+  --accent-foreground: #5a2a0b;
+  --destructive: #961b12;
+  --border: #c2b099;
+  --input: #7a634c; /* control outlines: >= 3:1 against paper and cards */
+  --ring: #9a4f22;
+  --chart-1: #87391b;
+  --chart-2: #b8740f;
+  --chart-3: #6d2a35;
+  --chart-4: #66682c;
+  --chart-5: #3c6646;
+  /* The falling leaves (FallingLeaves). */
+  --leaf-red: #a34a26;
+  --leaf-ochre: #b57a24;
+  --leaf-wine: #7d3428;
+  --leaf-moss: #7a7234;
+  --leaf-opacity: 0.32;
   --radius: 0.625rem;
-  --sidebar: #e9f2f3;
-  --sidebar-foreground: #0f2c36;
-  --sidebar-primary: #0a6a86;
-  --sidebar-primary-foreground: #f3fbfc;
-  --sidebar-accent: #d3ece7;
-  --sidebar-accent-foreground: #145e52;
-  --sidebar-border: #d3e2e5;
-  --sidebar-ring: #0a8fb0;
+  /* Gilt: the gold stamped on a binding, for the reader's own marks (stars, the ribbon). */
+  --gilt: #8a5206;
   /* Shelf: the ledge books stand on and the shadow a book casts. */
-  --shelf: #c3d6db;
-  --book-shadow: 0 1px 1px rgb(15 44 54 / 0.12), 0 6px 14px -6px rgb(15 44 54 / 0.35);
-  /* Behind dialogs: Prussian blue, never grey. */
-  --scrim: rgb(10 34 48 / 0.4);
-  /* The shadow the shelf casts, and a pressed-in control's (ink-tinted, never grey). */
-  --shelf-shadow: 0 10px 18px -10px rgb(15 44 54 / 0.4);
-  --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(15 44 54 / 0.18);
+  --shelf: #a9824f;
+  --book-shadow: 0 1px 1px rgb(28 25 23 / 0.12), 0 6px 14px -6px rgb(28 25 23 / 0.35);
+  /* Behind dialogs. */
+  --scrim: rgb(24 20 16 / 0.42);
+  /* The shadow the shelf casts, and a pressed-in control's (ink-tinted). */
+  --shelf-shadow: 0 10px 18px -10px rgb(28 25 23 / 0.4);
+  --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 1px 2px rgb(28 25 23 / 0.2);
   /*
-   * Book cloth: cyanotype blues and teals, each with at least 4.5:1 contrast
+   * Book cloth: ink blue, petrol, green, aubergine, oxblood, tobacco and black, each with at least 4.5:1 contrast
    * against the pale stamped ink. The same in both themes: a book is an object.
    */
-  --cloth-1: #123f5a;
-  --cloth-2: #0e6b85;
-  --cloth-3: #1c6b63;
-  --cloth-4: #2a4f73;
-  --cloth-5: #256f69;
-  --cloth-ink: #eaf6f7;
+  --cloth-1: #2c3b56;
+  --cloth-2: #1f4c4e;
+  --cloth-3: #35523a;
+  --cloth-4: #4c3049;
+  --cloth-5: #6f2a30;
+  --cloth-6: #654124;
+  --cloth-7: #26221f;
+  /* The second ink printed on each. */
+  --cloth-1-ink: #d2775a;
+  --cloth-2-ink: #d98f4e;
+  --cloth-3-ink: #cf7a45;
+  --cloth-4-ink: #d5806f;
+  --cloth-5-ink: #dd9a58;
+  --cloth-6-ink: #cd6a42;
+  --cloth-7-ink: #b8503a;
+  --cloth-ink: #ecd6a4;
   /* The light on the cloth, and the dark fold of the spine. */
   --cloth-sheen: radial-gradient(120% 70% at 85% 0%, rgb(255 255 255 / 0.16), transparent 60%);
-  --cloth-spine: linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 6%, rgb(255 255 255 / 0.06) 6% 7%, transparent 7%);
+  --cloth-spine: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.42) 0,
+    rgb(255 255 255 / 0.1) 3%,
+    rgb(0 0 0 / 0.1) 5.5%,
+    rgb(0 0 0 / 0.42) 7.5%,
+    rgb(255 255 255 / 0.13) 9%,
+    transparent 12%,
+    transparent 94%,
+    rgb(0 0 0 / 0.2) 100%
+  );
+  /* Gold foil: `--cloth-ink` with the light passing over it. */
+  --foil-light: #f8e7ba;
+  --foil-deep: #dbb566;
+  /* The threads of the cloth. */
+  --cloth-weave:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.045) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px);
   /* The crease where a cover meets its spine, and the gilt bands across a spine. */
   --crease: rgb(255 255 255 / 0.25);
   --gilt-bands: linear-gradient(transparent 14%, rgb(255 255 255 / 0.28) 14% 16%, transparent 16% 80%, rgb(255 255 255 / 0.28) 80% 82%, transparent 82%);
 }
 
 .dark {
-  --background: #0a2230; /* Prusia: the cyanotype's ground */
-  --foreground: #e2f1f3;
-  --card: #0f2d3d;
-  --card-foreground: #e2f1f3;
-  --popover: #10303f;
-  --popover-foreground: #e2f1f3;
-  --primary: #5ed0e5;
-  --primary-foreground: #06232e;
-  --secondary: #163b4c;
-  --secondary-foreground: #e2f1f3;
-  --muted: #13364a;
-  --muted-foreground: #9dbdc6;
-  --accent: #164a4a;
-  --accent-foreground: #a6e8d9;
+  --background: #100f0f; /* Tela negra: matte, almost black */
+  --foreground: #f6f0e6;
+  --card: #1d1b1a;
+  --card-foreground: #f6f0e6;
+  --popover: #242120;
+  --popover-foreground: #f6f0e6;
+  --primary: #eab54e;
+  --primary-foreground: #1d1404;
+  --action: #eab54e;
+  --action-foreground: #1d1404;
+  --secondary: #322d29;
+  --secondary-foreground: #f6f0e6;
+  --muted: #2a2623;
+  --muted-foreground: #b8aea2;
+  --accent: #3b2e15;
+  --accent-foreground: #f5d089;
   --destructive: #f97066;
-  --border: rgb(160 215 230 / 0.14);
-  --input: #5a8796;
-  --ring: #5ed0e5;
-  --chart-1: #5ed0e5;
-  --chart-2: #a6e8d9;
-  --chart-3: #7fa8d6;
-  --chart-4: #2f8fa8;
-  --chart-5: #1c6b63;
-  --sidebar: #081c28;
-  --sidebar-foreground: #e2f1f3;
-  --sidebar-primary: #5ed0e5;
-  --sidebar-primary-foreground: #06232e;
-  --sidebar-accent: #164a4a;
-  --sidebar-accent-foreground: #a6e8d9;
-  --sidebar-border: rgb(160 215 230 / 0.12);
-  --sidebar-ring: #5ed0e5;
-  --shelf: #1d4a5e;
+  --border: rgb(255 232 196 / 0.13);
+  --input: #8b8073;
+  --ring: #eab54e;
+  --chart-1: #eab54e;
+  --chart-2: #d9705f;
+  --chart-3: #7f9fc9;
+  --chart-4: #b8862b;
+  --chart-5: #8fb08a;
+  --gilt: #eab54e;
+  --leaf-red: #8f4a24;
+  --leaf-ochre: #a87b2c;
+  --leaf-wine: #6b3322;
+  --leaf-moss: #5f5828;
+  --leaf-opacity: 0.42;
+  --shelf: #4a3d2a;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.3), 0 8px 16px -6px rgb(0 0 0 / 0.6);
-  --scrim: rgb(2 12 18 / 0.6);
+  --scrim: rgb(0 0 0 / 0.6);
   --shelf-shadow: 0 10px 18px -10px rgb(0 0 0 / 0.6);
   --press-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(0 0 0 / 0.35);
 }
@@ -186,6 +210,9 @@
   html {
     @apply font-sans;
   }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
   h1,
   h2,
   h3 {
@@ -196,7 +223,18 @@
   }
 }
 
+@layer components {
+  /* Ysabeau has small lowercase letters: this brings titles up to the size of the text next to them. */
+  .font-heading {
+    font-size-adjust: 0.485;
+  }
+}
+
 /* Bands of gilt across a cloth spine (the offline page's shelf). */
+@utility bg-foil {
+  background-image: linear-gradient(125deg, var(--foil-light), var(--foil-deep) 45%, var(--foil-light) 70%, var(--foil-deep));
+}
+
 @utility bg-gilt-bands {
   background-image: var(--gilt-bands);
 }
@@ -208,5 +246,122 @@
     animation-duration: 0.01ms !important;
     animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Scrollbars as slim as a phone's: just the thumb, without arrows or track.
+ * Phones and tablets keep their own, which already look like this.
+ */
+@layer base {
+  @media (hover: hover) and (pointer: fine) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      /* The transparent border leaves a 4 px thumb in an area that is still easy to grab. */
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      background: color-mix(in oklab, var(--foreground) 32%, transparent) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      border-width: 2px;
+      background-color: color-mix(in oklab, var(--foreground) 55%, transparent);
+    }
+
+    /* Firefox has no such pseudo-elements. Set together, these would win over them in Chrome. */
+    @supports not selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in oklab, var(--foreground) 32%, transparent) transparent;
+      }
+    }
+  }
+}
+
+/*
+ * Autumn leaves blown across the page's ground, behind everything (FallingLeaves).
+ * Only transforms move, so the browser never repaints the page for them.
+ */
+.leaf {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  opacity: var(--leaf-opacity);
+  animation: leaf-fall var(--fall) linear var(--delay) infinite;
+}
+
+.leaf > svg {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  animation:
+    leaf-sway var(--sway) ease-in-out var(--delay) infinite alternate,
+    leaf-tumble calc(var(--sway) * 1.7) ease-in-out var(--delay) infinite alternate;
+}
+
+/* Gusts: the wind carries each leaf in two pushes, not in a straight line. */
+@keyframes leaf-fall {
+  from {
+    transform: translate3d(0, -10vh, 0);
+  }
+  30% {
+    transform: translate3d(calc(var(--drift) * 0.12), 28vh, 0);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift) * 0.55), 48vh, 0);
+  }
+  72% {
+    transform: translate3d(calc(var(--drift) * 0.64), 78vh, 0);
+  }
+  to {
+    transform: translate3d(var(--drift), 110vh, 0);
+  }
+}
+
+@keyframes leaf-sway {
+  from {
+    translate: -1.25rem 0;
+    rotate: -48deg;
+  }
+  to {
+    translate: 1.25rem 0.5rem;
+    rotate: 42deg;
+  }
+}
+
+/* Never quite edge-on, where a leaf would vanish. */
+@keyframes leaf-tumble {
+  from {
+    transform: rotate3d(0.4, 1, 0, -55deg);
+  }
+  to {
+    transform: rotate3d(0.4, 1, 0, 60deg);
+  }
+}
+
+/* Still, in mid-air: under a dialog (its blur would be redrawn at every frame) and for whoever asks for less motion. */
+body:has([data-slot="dialog-overlay"]) :is(.leaf, .leaf > svg) {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf {
+    /* Its real length and delay, against the rule above: paused, that is what keeps it in mid-air. */
+    animation-duration: var(--fall) !important;
+    animation-delay: var(--delay) !important;
+    animation-play-state: paused;
+  }
+  .leaf > svg {
+    animation: none;
+    rotate: 28deg;
   }
 }

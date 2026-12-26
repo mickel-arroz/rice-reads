@@ -2,7 +2,6 @@ import { BookPlus, HandHeart, Library } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { SignOutButton } from "@/components/auth/sign-out-button";
 import { LibraryView } from "@/components/books/library-view";
 import { PageHeader } from "@/components/layout/page-header";
 import { RequiresConnectionLink } from "@/components/offline/offline-guard";
@@ -21,18 +20,18 @@ export default async function LibraryPage() {
   ]);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
+    <div className="mx-auto flex w-full max-w-[76rem] flex-col gap-6">
       <PageHeader
         title={t("title")}
         lead={t("greeting", { name: user.name })}
         actions={
           <>
-            {/* On a phone "Add book" leads, full width; the two lists follow as quieter links. */}
-            <Link href="/library/collections" className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3" })}>
+            {/* In the header on a wide screen. On a phone "Add book" leads, full width; these follow. */}
+            <Link href="/library/collections" className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3 lg:hidden" })}>
               <Library aria-hidden />
               {tCollections("link")}
             </Link>
-            <Link href="/library/loans" className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3" })}>
+            <Link href="/library/loans" className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3 lg:hidden" })}>
               <HandHeart aria-hidden />
               {tLoans("link")}
             </Link>
@@ -47,9 +46,6 @@ export default async function LibraryPage() {
         }
       />
       <LibraryView />
-      <div className="mt-4 border-t pt-6">
-        <SignOutButton />
-      </div>
     </div>
   );
 }

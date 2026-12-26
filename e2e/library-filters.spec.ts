@@ -19,10 +19,10 @@ async function readerWithBooks(page: Page) {
   await expect(page).toHaveURL("/library");
 
   const books = [
-    { title: "Cien años de soledad", author: "Gabriel García Márquez", readingStatus: "read", categories: ["F"] },
-    { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading", categories: ["F"] },
-    { title: "Historias de cronopios", author: "Julio Cortázar", readingStatus: "read", categories: ["F"] },
-    { title: "Ébano", author: "Ryszard Kapuściński", readingStatus: "read", categories: ["N"] },
+    { title: "Cien años de soledad", author: "Gabriel García Márquez", readingStatus: "read" },
+    { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading" },
+    { title: "Historias de cronopios", author: "Julio Cortázar", readingStatus: "read" },
+    { title: "Ébano", author: "Ryszard Kapuściński", readingStatus: "read" },
   ];
   for (const book of books) {
     const response = await page.request.post("/api/books", { data: book });
@@ -47,25 +47,28 @@ test("a reader searches, combines filters, sorts and clears everything from the 
   await main.getByRole("searchbox", { name: "Buscar en tu biblioteca" }).fill("");
   await expect(titles(page)).toHaveCount(4);
 
-  // Read fiction books, in the filter panel.
+  // Books read and at home, in the filters that drop down from the bar.
   await main.getByRole("button", { name: "Filtros" }).click();
-  const panel = main.getByRole("region", { name: "Filtros de la biblioteca" });
+  const panel = page.getByRole("dialog", { name: "Filtros de la biblioteca" });
   await panel.getByRole("group", { name: "Estado de lectura" }).getByRole("checkbox", { name: "Leído" }).check();
-  await panel.getByRole("checkbox", { name: "Ficción" }).check();
+  await panel.getByRole("checkbox", { name: "En mi biblioteca" }).check();
   await panel.getByRole("button", { name: "Ver resultados" }).click();
   await expect(panel).toBeHidden();
-  await expect(titles(page)).toHaveText(["Historias de cronopios", "Cien años de soledad"]);
-  await expect(main.getByRole("button", { name: /Filtros 2 activos/ })).toBeVisible();
+  await expect(titles(page)).toHaveText(["Ébano", "Historias de cronopios", "Cien años de soledad"]);
+  await expect(main.getByRole("button", { name: /Filtros, 2 activos/ })).toBeVisible();
 
   // Sorted by title, and the filters survive a reload because they live in the URL.
-  await main.getByRole("combobox", { name: "Ordenar por" }).selectOption({ label: "Título (A-Z)" });
-  await expect(titles(page)).toHaveText(["Cien años de soledad", "Historias de cronopios"]);
+  await main.getByRole("button", { name: /^Ordenar/ }).click();
+  await page.getByRole("menuitemradio", { name: "Título (A-Z)" }).click();
+  await expect(titles(page)).toHaveText(["Cien años de soledad", "Ébano", "Historias de cronopios"]);
   await page.reload();
-  await expect(titles(page)).toHaveText(["Cien años de soledad", "Historias de cronopios"]);
+  await expect(titles(page)).toHaveText(["Cien años de soledad", "Ébano", "Historias de cronopios"]);
 
   // An author on top of the rest; then remove one filter from its tag.
-  await main.getByRole("button", { name: "Filtros" }).click();
-  await panel.getByRole("combobox", { name: "Autor" }).selectOption("Julio Cortázar");
+  await main.getByRole("button", { name: /^Filtros/ }).click();
+  await panel.getByRole("combobox", { name: "Autor" }).fill("cortazar");
+  await expect(page.getByRole("option")).toHaveText(["Julio Cortázar"]);
+  await page.getByRole("option", { name: "Julio Cortázar" }).click();
   await panel.getByRole("button", { name: "Ver resultados" }).click();
   await expect(titles(page)).toHaveText(["Historias de cronopios"]);
   await main.getByRole("button", { name: "Quitar filtro: Leído" }).click();

@@ -1,7 +1,7 @@
 import { cn } from "cn";
 
 /**
- * Spines on a shelf, by height, width and colour token (the cyanotype cloths
+ * Spines on a shelf, by height, width and colour token (the book cloths
  * of `BookCover`); `null` is the gap of the missing book.
  */
 const spines = [

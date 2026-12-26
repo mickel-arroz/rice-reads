@@ -4,7 +4,7 @@ test.use({ locale: "es-ES" });
 
 const MIN_TOUCH_TARGET = 44;
 
-test("the navigation sits at the bottom on mobile and on the side on desktop", async ({
+test("the navigation sits at the bottom on mobile and in the header on desktop", async ({
   page,
   isMobile,
 }) => {
@@ -19,20 +19,19 @@ test("the navigation sits at the bottom on mobile and on the side on desktop", a
     expect(Math.round(box.y + box.height)).toBeGreaterThanOrEqual(viewport.height - 1);
     expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
   } else {
-    expect(box.x + box.width).toBeLessThan(viewport.width / 3);
-    expect(box.height).toBeGreaterThanOrEqual(viewport.height / 2);
+    const header = (await page.getByRole("banner").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(header.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height);
   }
 });
 
 test("the current page is marked in the navigation", async ({ page }) => {
   await page.goto("/about");
 
+  await expect(page.getByRole("banner").getByRole("link", { name: "Acerca de" })).toHaveAttribute("aria-current", "page");
   const nav = page.getByRole("navigation", { name: "Navegación principal" });
-  await expect(nav.getByRole("link", { name: "Acerca de" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(nav.getByRole("link", { name: "Inicio" })).not.toHaveAttribute("aria-current");
+  await expect(nav.getByRole("link", { name: "Biblioteca" })).not.toHaveAttribute("aria-current");
+  await expect(nav.getByRole("link", { name: "Inicio" })).toHaveCount(0);
 });
 
 test("navigation links and preference buttons are at least 44 px touch targets", async ({
@@ -43,6 +42,7 @@ test("navigation links and preference buttons are at least 44 px touch targets",
   const nav = page.getByRole("navigation", { name: "Navegación principal" });
   const targets = [
     ...(await nav.getByRole("link").all()),
+    page.getByRole("banner").getByRole("link", { name: "Acerca de" }),
     page.getByRole("button", { name: "Cambiar entre modo claro y oscuro" }),
     page.getByRole("button", { name: "Cambiar el idioma a English" }),
   ];

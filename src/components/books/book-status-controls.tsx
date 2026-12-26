@@ -1,133 +1,149 @@
 "use client";
 
-import { HandHeart, Pencil, Undo2 } from "lucide-react";
+import {
+  BookCheck,
+  BookMarked,
+  BookOpen,
+  BookX,
+  HandHeart,
+  Heart,
+  House,
+  Pencil,
+  Tag,
+  Undo2,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 import { ownerships, readingStatuses, type Book, type Loan, type Ownership, type ReadingStatus } from "@/shared/books";
 
 import { useUpdateBook } from "./book-queries";
 import { LendBookDialog, useLendDialog } from "./lend-book-dialog";
 import { useFormatLoanDay } from "./loan-dates";
 
-/**
- * Changes a book's reading status and ownership in one or two taps, without
- * the full form. Choosing "lent" asks to whom first; a lent book shows who has
- * it, with "edit" and "returned". The backend applies the rest of the rules (a
- * wanted book has no reading status, leaving the wish list makes it pending…).
- */
-export function BookStatusControls({ book, compact = false }: { book: Book; compact?: boolean }) {
+const readingStatusIcons: Record<ReadingStatus, LucideIcon> = {
+  pending: BookMarked,
+  reading: BookOpen,
+  read: BookCheck,
+  abandoned: BookX,
+};
+
+const ownershipIcons: Record<Ownership, LucideIcon> = { wanted: Heart, owned: House, lent: HandHeart, sold: Tag };
+
+/** Changes a book's reading status in two taps, without the full form. Not for a wanted book, which has none. */
+export function ReadingStatusSelect({ book }: { book: Book }) {
   const t = useTranslations("BookStatus");
-  const updateBook = useUpdateBook(book.id);
-  const lend = useLendDialog(updateBook, (loan) => ({ ownership: "lent", loan }));
+  const updateBook = useUpdateBook(book);
   const guard = useOfflineGuard();
-  // In a list row (`compact`) both selects share the row, each as wide as its value.
-  const selectClass = cn(compact && "min-w-0 flex-auto");
+  if (!book.readingStatus) return null;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {book.readingStatus && (
-          <NativeSelect
-            size="touch"
-            className={selectClass}
-            aria-label={t("readingStatusOf", { title: book.title })}
-            value={book.readingStatus}
-            {...guard(updateBook.isPending)}
-            onChange={(event) => updateBook.mutate({ readingStatus: event.target.value as ReadingStatus })}
-          >
-            {readingStatuses.map((status) => (
-              <NativeSelectOption key={status} value={status}>
-                {t(`readingStatuses.${status}`)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        )}
-        <NativeSelect
-          size="touch"
-          className={selectClass}
-          aria-label={t("ownershipOf", { title: book.title })}
-          value={book.ownership}
-          {...guard(updateBook.isPending)}
-          onChange={(event) => {
-            const ownership = event.target.value as Ownership;
-            // The select stays on the current value until the loan is saved.
-            if (ownership === "lent") lend.show();
-            else updateBook.mutate({ ownership });
-          }}
-        >
-          {ownerships.map((ownership) => (
-            <NativeSelectOption key={ownership} value={ownership}>
-              {t(`ownerships.${ownership}`)}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-      </div>
-
-      {book.loan && <LoanLine book={{ ...book, loan: book.loan }} />}
-
-      {lend.failed && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {t("saveError")}
-        </p>
-      )}
-
-      <LendBookDialog title={book.title} {...lend.dialog} />
+    <div>
+      <Select
+        variant="quiet"
+        icon={readingStatusIcons[book.readingStatus]}
+        className="w-full"
+        aria-label={t("readingStatusOf", { title: book.title })}
+        options={readingStatuses.map((value) => ({ value, label: t(`readingStatuses.${value}`) }))}
+        value={book.readingStatus}
+        {...guard(updateBook.isPending)}
+        onChange={(readingStatus) => updateBook.mutate({ readingStatus })}
+      />
+      {updateBook.isError && <SaveError />}
     </div>
   );
 }
 
 /**
- * Who has a lent book since when, with its own two actions: correct the loan
- * (to whom, since when) and mark the book returned (back in my library).
+ * Changes whether the user has the book. Choosing "lent" asks to whom first.
+ * The backend applies the rest of the rules (a wanted book has no reading
+ * status, leaving the wish list makes it pending…).
+ */
+export function OwnershipSelect({ book, showBorrower = false }: { book: Book; showBorrower?: boolean }) {
+  const t = useTranslations("BookStatus");
+  const formatLoanDay = useFormatLoanDay();
+  const updateBook = useUpdateBook(book);
+  const lend = useLendDialog(updateBook, (loan) => ({ ownership: "lent", loan }));
+  const guard = useOfflineGuard();
+  const { loan } = book;
+
+  return (
+    <div>
+      <Select
+        variant="quiet"
+        icon={ownershipIcons[book.ownership]}
+        className="w-full"
+        aria-label={t("ownershipOf", { title: book.title })}
+        title={loan ? t("loan", { name: loan.to, since: formatLoanDay(loan.since) }) : undefined}
+        options={ownerships.map((value) => ({ value, label: t(`ownerships.${value}`) }))}
+        value={book.ownership}
+        shown={showBorrower && loan ? t("lentTo", { name: loan.to }) : undefined}
+        {...guard(updateBook.isPending)}
+        onChange={(ownership) => {
+          // The select stays on the current value until the loan is saved.
+          if (ownership === "lent") lend.show();
+          else updateBook.mutate({ ownership });
+        }}
+      />
+      {lend.failed && <SaveError />}
+      <LendBookDialog title={book.title} {...lend.dialog} />
+    </div>
+  );
+}
+
+function SaveError() {
+  const t = useTranslations("BookStatus");
+  return (
+    <p role="alert" className="text-sm font-medium text-destructive">
+      {t("saveError")}
+    </p>
+  );
+}
+
+/**
+ * Who has a lent book since when, with its own two actions: mark the book
+ * returned (back in my library) and correct the loan (to whom, since when).
  */
 export function LoanLine({ book }: { book: Pick<Book, "id" | "title"> & { loan: Loan } }) {
   const t = useTranslations("BookStatus");
   const formatLoanDay = useFormatLoanDay();
-  const updateBook = useUpdateBook(book.id);
+  const updateBook = useUpdateBook(book);
   const correct = useLendDialog(updateBook, (loan) => ({ loan }));
   const guard = useOfflineGuard();
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-l-2 border-accent-foreground/60 pl-3 text-sm text-accent-foreground">
-        <p className="flex items-center gap-2 font-medium">
-          <HandHeart aria-hidden className="size-4 shrink-0" />
-          {t("loan", { name: book.loan.to, since: formatLoanDay(book.loan.since) })}
-        </p>
-        <div className="-mr-2 flex">
-          <Button
-            variant="ghost"
-            size="touch"
-            className="px-3 text-primary"
-            {...guard(updateBook.isPending)}
-            aria-label={t("editLoanLabel", { title: book.title })}
-            onClick={correct.show}
-          >
-            <Pencil aria-hidden />
-            {t("editLoan")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="touch"
-            className="px-3 text-primary"
-            {...guard(updateBook.isPending)}
-            aria-label={t("returnLabel", { title: book.title })}
-            onClick={() => updateBook.mutate({ ownership: "owned" })}
-          >
-            <Undo2 aria-hidden />
-            {t("return")}
-          </Button>
-        </div>
+    <div className="flex flex-col gap-2">
+      <p className="line-clamp-2 text-pretty break-words">
+        {t("loan", { name: book.loan.to, since: formatLoanDay(book.loan.since) })}
+      </p>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          variant="outline"
+          size="touch"
+          className="px-2.5 text-sm"
+          {...guard(updateBook.isPending)}
+          aria-label={t("returnLabel", { title: book.title })}
+          onClick={() => updateBook.mutate({ ownership: "owned" })}
+        >
+          <Undo2 aria-hidden />
+          {t("return")}
+        </Button>
+        <Button
+          variant="ghost"
+          size="touch"
+          className="px-2.5 text-sm text-primary"
+          {...guard(updateBook.isPending)}
+          aria-label={t("editLoanLabel", { title: book.title })}
+          onClick={correct.show}
+        >
+          <Pencil aria-hidden />
+          {t("editLoan")}
+        </Button>
       </div>
-      {correct.failed && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {t("saveError")}
-        </p>
-      )}
+      {correct.failed && <SaveError />}
       <LendBookDialog title={book.title} loan={book.loan} {...correct.dialog} />
     </div>
   );

@@ -1,8 +1,10 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 /**
- * The top of every app screen: a Literata title, an optional lead line and
+ * The top of every app screen: a large title, an optional lead line and
  * the screen's actions (right on wide screens, below on narrow ones). New
  * screens use it so titles keep one size and rhythm across the app.
  */
@@ -25,7 +27,17 @@ export function PageHeader({
         </h1>
         {lead && <p className="text-pretty text-muted-foreground">{lead}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-x-3 gap-y-2 max-sm:w-full">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-x-3 gap-y-2 max-sm:w-full max-sm:justify-center">{actions}</div>}
     </header>
+  );
+}
+
+/** Its place while the page is on its way. */
+export function PageHeaderSkeleton({ lead = true }: { lead?: boolean }) {
+  return (
+    <div className="flex flex-col gap-3 py-1">
+      <Skeleton className="h-8 w-56 md:h-10 md:w-72" />
+      {lead && <Skeleton className="h-4 w-64 md:w-96" />}
+    </div>
   );
 }

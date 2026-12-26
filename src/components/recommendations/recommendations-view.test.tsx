@@ -14,8 +14,9 @@ const readBook: Book = {
   id: "8f0c2a4e-8f8d-4a43-9c55-1b1a3f4f7e10",
   title: "Rayuela",
   author: "Julio Cortázar",
-  description: null,
-  categories: ["F"],
+  summary: null,
+  summaryPending: false,
+  rating: null,
   readingStatus: "read",
   ownership: "owned",
   loan: null,
@@ -26,7 +27,7 @@ const readBook: Book = {
 
 const answer: RecommendationsResponse = {
   recommendations: [
-    { title: "Pedro Páramo", author: "Juan Rulfo", categories: ["F"], synopsis: "Juan Preciado viaja a Comala." },
+    { title: "Pedro Páramo", author: "Juan Rulfo", synopsis: "Juan Preciado viaja a Comala." },
   ],
 };
 
@@ -34,7 +35,7 @@ const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockImplementation(async (input) =>
-    String(input).startsWith("/api/recommendations") ? Response.json(answer) : Response.json({ books: [readBook] }),
+    String(input).startsWith("/api/recommendations") ? Response.json(answer) : Response.json({ books: [readBook], total: 1, libraryTotal: 1, nextCursor: null }),
   );
 });
 afterEach(() => {
@@ -69,7 +70,7 @@ describe("RecommendationsView offline (read-only, ADR 0005)", () => {
   it("keeps the recommendations it has, but can't add one or ask again", async () => {
     renderView();
     fireEvent.click(await screen.findByRole("button", { name: "Recomiéndame libros" }));
-    const add = await screen.findByRole("button", { name: "Añadir «Pedro Páramo» a mis libros deseados" });
+    const add = await screen.findByRole("button", { name: 'Añadir "Pedro Páramo" a mis libros deseados' });
 
     goOffline();
 

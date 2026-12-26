@@ -36,6 +36,27 @@
       "when": 1797729217259,
       "tag": "0004_category-code-enum",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798247158402,
+      "tag": "0005_ratings-summaries-next-reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798247174516,
+      "tag": "0006_drop-categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798249103278,
+      "tag": "0007_half-stars",
+      "breakpoints": true
     }
   ]
 }

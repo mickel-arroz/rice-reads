@@ -5,7 +5,7 @@ import { ApiError, GenerateContentResponse, type GenerateContentParameters } fro
 import { describe, expect, it } from "vitest";
 
 import { answerJsonSchema, createGeminiRecommendationProvider } from "./gemini";
-import type { RecommendationRequest } from "./provider";
+import type { NextReadRequest, RecommendationRequest } from "./provider";
 
 // Responses in the shape the Gemini API sends them (`generateContent`), kept in
 // test/fixtures/gemini so the adapter is tested against what the SDK hands it.
@@ -24,8 +24,8 @@ function recordedError(name: string): ApiError {
 
 const request: RecommendationRequest = {
   history: [
-    { title: "Cien años de soledad", author: "Gabriel García Márquez", categories: ["F"] },
-    { title: "Ficciones", author: "Jorge Luis Borges", categories: ["D", "F"] },
+    { title: "Cien años de soledad", author: "Gabriel García Márquez", rating: { stars: 5, comment: "Macondo" } },
+    { title: "Ficciones", author: "Jorge Luis Borges" },
   ],
   excludeTitles: ["Cien años de soledad", "Ficciones", "Rayuela"],
   locale: "es",
@@ -56,21 +56,18 @@ describe("Gemini recommendation provider", () => {
       {
         title: "Pedro Páramo",
         author: "Juan Rulfo",
-        categories: ["F"],
         synopsis:
           "Juan Preciado viaja a Comala para buscar a su padre y encuentra un pueblo habitado por murmullos y fantasmas.",
       },
       {
         title: "La invención de Morel",
         author: "Adolfo Bioy Casares",
-        categories: ["F"],
         synopsis:
           "Un fugitivo llega a una isla desierta donde unos visitantes misteriosos repiten, día tras día, la misma semana.",
       },
       {
         title: "Rayuela",
         author: "Julio Cortázar",
-        categories: ["F"],
         synopsis: "Horacio Oliveira deambula entre París y Buenos Aires en una novela que puede leerse en más de un orden.",
       },
     ]);
@@ -79,7 +76,6 @@ describe("Gemini recommendation provider", () => {
   it.each([
     ["prose instead of JSON", "not-json"],
     ["a recommendation without synopsis", "missing-synopsis"],
-    ["a category that isn't a Thema main section", "unknown-category"],
     ["JSON cut off at the token limit", "truncated"],
     ["a blocked prompt with no candidates", "blocked"],
   ])("rejects %s as a controlled failure", async (_case, fixture) => {
@@ -128,13 +124,79 @@ describe("Gemini recommendation provider", () => {
     const [{ model, contents, config }] = calls;
     expect(model).toBe("gemini-3.5-flash-lite");
     expect(config?.responseMimeType).toBe("application/json");
-    expect(JSON.stringify(config?.responseJsonSchema)).toContain('"enum":["A","C","D","F","G"');
     const prompt = `${config?.systemInstruction}\n${contents}`;
     expect(prompt).toContain("Cien años de soledad");
     expect(prompt).toContain("Gabriel García Márquez");
+    expect(prompt).toContain('(5/5: "Macondo")');
     expect(prompt).toContain("Rayuela");
     expect(prompt).toContain("English");
     expect(prompt).not.toContain("Spanish");
+  });
+});
+
+/** The model answers with `json`. */
+const answering = (json: unknown) =>
+  providerAnswering(async () =>
+    Object.assign(new GenerateContentResponse(), {
+      candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(json) }] } }],
+    }),
+  );
+
+describe("the next read", () => {
+  const nextRead: NextReadRequest = {
+    finished: { title: "Ficciones", author: "Jorge Luis Borges", rating: { stars: 4, comment: null } },
+    history: [{ title: "Ulises", author: "James Joyce", abandoned: true }],
+    reading: [{ title: "Pedro Páramo", author: "Juan Rulfo" }],
+    candidates: [
+      { title: "Rayuela", author: "Julio Cortázar" },
+      { title: "Bestiario", author: "Julio Cortázar" },
+    ],
+    excludeTitles: ["Ficciones", "Rayuela", "Bestiario"],
+    locale: "es",
+  };
+
+  it("is one of the numbered candidates", async () => {
+    const { provider, calls } = answering({ number: 2, reason: "Sigue con cuentos." });
+
+    expect(await provider.chooseNext(nextRead)).toEqual({ candidate: 1, reason: "Sigue con cuentos." });
+    expect(calls[0].contents).toContain("2. Bestiario, by Julio Cortázar");
+    expect(calls[0].contents).toContain("Ficciones, by Jorge Luis Borges (4/5)");
+    expect(calls[0].contents).toContain("Ulises, by James Joyce [gave up on it]");
+    expect(calls[0].contents).toContain("Pedro Páramo, by Juan Rulfo");
+  });
+
+  it("fails if the number isn't in the list", async () => {
+    const { provider } = answering({ number: 3, reason: "No existe." });
+
+    await expect(provider.chooseNext(nextRead)).rejects.toMatchObject({ failure: "failed" });
+  });
+
+  it("is a book from outside when there's nothing to choose from", async () => {
+    const book = { title: "Piranesi", author: "Susanna Clarke", synopsis: "Una casa infinita." };
+    const { provider, calls } = answering({ book, reason: "Fantasía breve." });
+
+    expect(await provider.chooseNext({ ...nextRead, candidates: [] })).toEqual({ book, reason: "Fantasía breve." });
+    expect(calls[0].contents).toContain("do not choose them");
+    expect(calls[0].config?.systemInstruction).toContain("as published in Spanish");
+  });
+});
+
+describe("the summary", () => {
+  const book = { title: "Rayuela", author: "Julio Cortázar", locale: "es" as const };
+
+  it("is a paragraph without spoilers, in the app's language", async () => {
+    const { provider, calls } = answering({ known: true, summary: "París y Buenos Aires." });
+
+    expect(await provider.summarize(book)).toBe("París y Buenos Aires.");
+    expect(calls[0].config?.systemInstruction).toMatch(
+      /paragraph in Spanish[\s\S]*Never mention the book's title or its author[\s\S]*Never reveal the ending/,
+    );
+  });
+
+  it("is null when the model doesn't know the book, instead of a guess", async () => {
+    const { provider } = answering({ known: false, summary: "" });
+
+    expect(await provider.summarize(book)).toBeNull();
   });
 });
 
@@ -142,7 +204,7 @@ describe("answerJsonSchema", () => {
   it("mirrors the Zod contract without the keywords Gemini doesn't support", () => {
     const schema = JSON.stringify(answerJsonSchema);
 
-    expect(schema).toContain('"required":["title","author","categories","synopsis"]');
+    expect(schema).toContain('"required":["title","author","synopsis"]');
     expect(schema).toContain('"maxItems":6');
     expect(schema).toContain('"description":"Two or three sentences"');
     expect(schema).not.toMatch(/\$schema|minLength|maxLength/);

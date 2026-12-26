@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // The dev indicator floats over a screen corner, and every corner of the app
-  // shell holds a control (sidebar preferences, bottom navigation). Build and
+  // shell holds a control (header preferences, bottom navigation, "back to top"). Build and
   // runtime errors still open the dev overlay.
   devIndicators: false,
   // PGlite (the local database when DATABASE_URL is unset) loads its WebAssembly

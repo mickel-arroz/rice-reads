@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 
-import { BookPageFrame } from "@/components/books/book-detail";
+import { LibrarySubpage } from "@/components/books/library-subpage";
 import { LoansView } from "@/components/books/loans-view";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireUser } from "@/lib/current-user";
@@ -12,9 +12,9 @@ export default async function LoansPage() {
   const [, t] = await Promise.all([requireUser(), getTranslations("Loans")]);
 
   return (
-    <BookPageFrame>
+    <LibrarySubpage>
       <PageHeader title={t("title")} lead={t("lead")} />
       <LoansView />
-    </BookPageFrame>
+    </LibrarySubpage>
   );
 }

@@ -1,13 +1,12 @@
 import { z } from "zod";
 
 import { ownerships, readingStatuses } from "./books";
-import { categoryCodes } from "./categories";
 
 // How a user narrows and orders their library: the same model in the URL of
 // `/library`, in `GET /api/books` and in `Library.listBooks`.
 //
 // Every filter is optional, and they combine with AND. A filter that takes a
-// list (reading statuses, ownerships, categories) keeps a book that matches
+// list (reading statuses, ownerships, collections) keeps a book that matches
 // ANY of its values. A new filter is one more key here, one more `searchParam`
 // (and `listKeys` entry if it is a list) and one more condition in `listBooks`.
 
@@ -37,8 +36,6 @@ const optionalText = (max: number) =>
 const listItems = {
   readingStatuses: z.enum(readingStatuses),
   ownerships: z.enum(ownerships),
-  /** Thema codes. */
-  categories: z.enum(categoryCodes),
   /** Ids of the user's Colecciones. */
   collections: z.uuid(),
 };
@@ -55,7 +52,6 @@ export const bookFiltersSchema = z.object({
   ...scalars,
   readingStatuses: list(listItems.readingStatuses),
   ownerships: list(listItems.ownerships),
-  categories: list(listItems.categories),
   collections: list(listItems.collections),
 });
 /** Every key optional: a missing filter doesn't narrow the list. */
@@ -66,13 +62,12 @@ const searchParam = {
   q: "q",
   readingStatuses: "status",
   ownerships: "ownership",
-  categories: "category",
   collections: "collection",
   author: "author",
   sort: "sort",
 } as const satisfies Record<keyof BookFilters, string>;
 
-const listKeys = ["readingStatuses", "ownerships", "categories", "collections"] as const;
+const listKeys = ["readingStatuses", "ownerships", "collections"] as const;
 const textKeys = ["q", "author", "sort"] as const;
 
 function rawFilters(params: URLSearchParams) {
@@ -117,7 +112,6 @@ const lenientFiltersSchema = z.object({
   sort: scalars.sort.catch(undefined),
   readingStatuses: lenientList(listItems.readingStatuses),
   ownerships: lenientList(listItems.ownerships),
-  categories: lenientList(listItems.categories),
   collections: lenientList(listItems.collections),
 });
 

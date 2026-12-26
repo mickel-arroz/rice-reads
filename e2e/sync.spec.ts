@@ -25,7 +25,7 @@ async function addBook(page: Page, title: string) {
   await page.getByRole("textbox", { name: "Título" }).fill(title);
   await page.getByRole("textbox", { name: "Autor" }).fill("Juan Rulfo");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: title })).toBeVisible();
 }
 
 /** The user switches to another tab or app and comes back to this one. */
@@ -56,14 +56,14 @@ test("a book edited in one tab changes in another tab of the browser at once", a
   await addBook(page, "Pedro Páramo");
   const otherTab = await context.newPage();
   await otherTab.goto(page.url());
-  await expect(otherTab.getByRole("heading", { level: 1, name: "Pedro Páramo" })).toBeVisible();
+  await expect(otherTab.getByRole("dialog", { name: "Pedro Páramo" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Editar" }).click();
+  await page.getByRole("button", { name: "Editar" }).click();
   await page.getByRole("textbox", { name: "Título" }).fill("El llano en llamas");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "El llano en llamas" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "El llano en llamas" })).toBeVisible();
 
-  await expect(otherTab.getByRole("heading", { level: 1, name: "El llano en llamas" })).toBeVisible(immediately);
+  await expect(otherTab.getByRole("dialog", { name: "El llano en llamas" })).toBeVisible(immediately);
 });
 
 test("another device picks up a change when the user returns to it", async ({ page, context, browser }) => {

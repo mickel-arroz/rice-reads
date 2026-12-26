@@ -31,6 +31,9 @@ async function logIn(page: Page, { email, password }: { email: string; password:
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
 
+// By role: while the page streams in, Next.js also keeps a hidden copy of it.
+const greeting = (page: Page) => page.getByRole("paragraph").filter({ hasText: "Hola, Ada" });
+
 test("a private page sends a visitor without a session to the login", async ({ page }) => {
   await page.goto("/library");
 
@@ -46,22 +49,23 @@ test("a visitor registers, stays signed in across visits, logs out and logs back
 
   await register(page, { name: "Ada", email });
   await expect(page).toHaveURL("/library");
-  await expect(page.getByText("Hola, Ada")).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
 
   // Closing and reopening the app: a new tab of the same browser profile.
   const reopened = await context.newPage();
   await reopened.goto("/library");
-  await expect(reopened.getByText("Hola, Ada")).toBeVisible();
+  await expect(greeting(reopened)).toBeVisible();
   await reopened.close();
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByText("Sesión cerrada.")).toBeVisible();
   await expect(page).toHaveURL("/");
   await page.goto("/library");
   await expect(page).toHaveURL("/login");
 
   await logIn(page, { email, password });
   await expect(page).toHaveURL("/library");
-  await expect(page.getByText("Hola, Ada")).toBeVisible();
+  await expect(greeting(page)).toBeVisible();
 });
 
 test("wrong credentials show a clear, translated error", async ({ page }) => {

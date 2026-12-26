@@ -19,7 +19,7 @@ describe("About page", () => {
   ])("links to the author's %s in a new tab", (name, href) => {
     renderWithIntl(<About />);
 
-    const link = screen.getByRole("link", { name: new RegExp(name) });
+    const link = screen.getByRole("link", { name: new RegExp(`^${name}`) });
     expect(link).toHaveAttribute("href", href);
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));

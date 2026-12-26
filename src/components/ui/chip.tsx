@@ -31,7 +31,7 @@ export function Chip({
   "aria-describedby"?: string;
 }) {
   return (
-    <label className="relative inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-3.5 py-2 text-sm transition-colors has-checked:border-primary has-checked:bg-primary/10 has-checked:font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:opacity-50">
+    <label className="relative inline-flex min-h-11 items-center gap-1.5 rounded-full border bg-card px-3.5 py-2 text-sm transition-colors has-enabled:hover:border-primary/60 has-enabled:hover:bg-muted has-checked:border-primary has-checked:bg-primary/10 has-checked:hover:bg-primary/20 has-checked:font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-disabled:opacity-50">
       <input
         type="checkbox"
         // Covers the whole pill, so a tap anywhere on it hits the checkbox itself.

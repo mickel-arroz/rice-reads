@@ -2,6 +2,9 @@ import { ArrowUpRight, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { GitHubIcon, LinkedInIcon } from "@/components/icons/brand-icons";
+import { textLink } from "@/components/ui/text-link";
+
+const projectUrl = "https://github.com/mickel-arroz/rice-reads";
 
 const authorLinks = [
   { key: "github", href: "https://github.com/mickel-arroz", icon: GitHubIcon },
@@ -23,11 +26,34 @@ export default function About() {
         </p>
       </header>
 
-      <section aria-labelledby="author-title" className="flex flex-col gap-3 border-t pt-8">
+      <section aria-labelledby="project-title" className="flex flex-col gap-4 border-t pt-8">
+        <h2 id="project-title" className="font-heading text-2xl font-semibold tracking-tight">
+          {t("projectTitle")}
+        </h2>
+        <p className="text-lg leading-relaxed text-pretty">{t("projectBody")}</p>
+        <p className="text-lg leading-relaxed text-pretty">
+          {t.rich("projectBuild", {
+            code: (label) => (
+              <a
+                href={projectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={textLink({ tone: "accent" })}
+              >
+                {label}
+              </a>
+            ),
+          })}
+        </p>
+      </section>
+
+      <section aria-labelledby="author-title" className="flex flex-col gap-4 border-t pt-8">
         <h2 id="author-title" className="font-heading text-2xl font-semibold tracking-tight">
           {t("authorTitle")}
         </h2>
         <p className="text-lg leading-relaxed text-pretty">{t("bio")}</p>
+        <p className="text-lg leading-relaxed text-pretty">{t("work")}</p>
+        <p className="text-lg leading-relaxed text-pretty">{t("background")}</p>
       </section>
 
       <section aria-labelledby="links-title" className="flex flex-col gap-3 border-t pt-8">

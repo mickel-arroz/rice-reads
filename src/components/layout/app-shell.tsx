@@ -2,13 +2,16 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { OfflineNotice } from "@/components/offline/offline-notice";
 import { Preferences } from "@/components/preferences/preferences";
 
-import { BottomNav, SideNav } from "./main-nav";
+import { BackToTop } from "./back-to-top";
+import { FallingLeaves } from "./falling-leaves";
+import { AboutLink, BottomNav, HeaderNav } from "./main-nav";
 import { Toaster } from "./toaster";
 
-/** Three spines on a shelf, the middle one in cyanotype: Rice Reads' mark. */
+/** Three spines on a shelf, the middle one in gold: Rice Reads' mark. */
 function BrandMark() {
   return (
     <svg viewBox="0 0 28 28" aria-hidden className="size-7 shrink-0">
@@ -20,11 +23,11 @@ function BrandMark() {
   );
 }
 
-function Brand() {
+function Brand({ href }: { href: string }) {
   return (
     <Link
-      href="/"
-      className="flex min-h-11 items-center gap-2 rounded-lg font-heading text-xl font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      href={href}
+      className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg font-heading text-xl font-semibold tracking-tight whitespace-nowrap transition-colors outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <BrandMark />
       Rice Reads
@@ -33,14 +36,17 @@ function Brand() {
 }
 
 /**
- * Mobile-first frame of every page: header and bottom navigation on small
- * screens, a sidebar from `md` up. Page content goes in `children`.
+ * The frame of every page: a header with the brand, the main navigation and
+ * the preferences; on small screens the navigation moves to a bar at the
+ * bottom. Page content goes in `children`. The brand leads to the library
+ * once signed in, as the landing is only for visitors.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ signedIn, children }: { signedIn: boolean; children: ReactNode }) {
   const t = useTranslations("Shell");
 
   return (
-    <div className="flex min-h-dvh">
+    <div className="flex min-h-dvh flex-col">
+      <FallingLeaves />
       <a
         href="#content"
         className="sr-only z-50 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -48,33 +54,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         {t("skipToContent")}
       </a>
 
-      {/*
-        The sidebar's ground runs the full height of the page (however long it
-        is); only its contents stay in view while the page scrolls.
-      */}
-      <aside className="hidden w-64 shrink-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block">
-        <div className="sticky top-0 flex h-dvh flex-col gap-8 overflow-y-auto px-4 py-6">
-          <div className="px-2">
-            <Brand />
+      <header className="sticky top-0 z-30 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 md:h-16 md:gap-3 md:px-8 lg:gap-6">
+          <Brand href={signedIn ? "/library" : "/"} />
+          <HeaderNav signedIn={signedIn} className="hidden h-full md:block" />
+          <div className="ml-auto flex items-center md:gap-1 max-md:-mr-2">
+            <AboutLink />
+            <Preferences />
+            {signedIn && <SignOutButton />}
           </div>
-          <SideNav className="flex-1" />
-          <Preferences className="border-t border-sidebar-border pt-4" />
         </div>
-      </aside>
+      </header>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:hidden">
-          <Brand />
-          <Preferences />
-        </header>
+      <OfflineNotice />
 
-        <OfflineNotice />
+      <main id="content" tabIndex={-1} className="flex flex-1 flex-col px-4 pt-6 pb-28 outline-none md:px-8 md:pt-10 md:pb-16">
+        {children}
+      </main>
 
-        <main id="content" className="flex flex-1 flex-col px-4 pt-6 pb-28 md:px-10 md:pt-10 md:pb-12">
-          {children}
-        </main>
-      </div>
-
+      <BackToTop />
       <BottomNav className="md:hidden" />
       <Toaster />
     </div>

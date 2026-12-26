@@ -23,7 +23,7 @@ const deleteBook = (headers: Headers, id: string) =>
 describe("GET /api/books/:id", () => {
   it("returns one of the user's books", async () => {
     const { user, headers } = await bff.signUp();
-    const book = await bff.addBook(user, { title: "Ficciones", author: "Borges", categories: ["F"] });
+    const book = await bff.addBook(user, { title: "Ficciones", author: "Borges" });
 
     const response = await getBook(headers, book.id);
 
@@ -53,8 +53,7 @@ describe("PATCH /api/books/:id", () => {
     const book = await bff.addBook(user, {
       title: "Ficcione",
       author: "Borges",
-      description: "Cuentos.",
-      categories: ["F"],
+      readingStatus: "reading",
     });
 
     const response = await patchBook(headers, book.id, { title: "Ficciones", author: "Jorge Luis Borges" });
@@ -65,26 +64,24 @@ describe("PATCH /api/books/:id", () => {
       id: book.id,
       title: "Ficciones",
       author: "Jorge Luis Borges",
-      description: "Cuentos.",
-      categories: ["F"],
+      readingStatus: "reading",
       createdAt: book.createdAt,
     });
     expect(await (await getBook(headers, book.id)).json()).toEqual(updated);
   });
 
-  it("replaces the categories and clears the description", async () => {
+  it("doesn't let the user write the summary", async () => {
     const { user, headers } = await bff.signUp();
-    const book = await bff.addBook(user, { title: "T", author: "A", description: "D", categories: ["F", "D"] });
+    const book = await bff.addBook(user);
 
-    const response = await patchBook(headers, book.id, { description: "", categories: ["X"] });
+    await patchBook(headers, book.id, { title: "Rayuela", summary: "Mío." });
 
-    expect(await response.json()).toMatchObject({ description: null, categories: ["X"] });
+    expect(await (await getBook(headers, book.id)).json()).toMatchObject({ summary: null });
   });
 
   it.each([
     ["a blank title", { title: " " }],
     ["a blank author", { author: "" }],
-    ["an unknown category code", { categories: ["Q", "nope"] }],
   ])("rejects %s with 400 and leaves the book as it was", async (_case, changes) => {
     const { user, headers } = await bff.signUp();
     const book = await bff.addBook(user);

@@ -22,8 +22,6 @@ describe("POST /api/books", () => {
     const response = await postBook(headers, {
       title: "  Cien años de soledad ",
       author: "Gabriel García Márquez",
-      description: "Macondo y los Buendía.",
-      categories: ["F", "D"],
     });
 
     expect(response.status).toBe(201);
@@ -32,8 +30,9 @@ describe("POST /api/books", () => {
       id: expect.any(String),
       title: "Cien años de soledad",
       author: "Gabriel García Márquez",
-      description: "Macondo y los Buendía.",
-      categories: ["D", "F"],
+      summary: null,
+      summaryPending: false,
+      rating: null,
       readingStatus: "pending",
       ownership: "owned",
       loan: null,
@@ -49,7 +48,7 @@ describe("POST /api/books", () => {
     const response = await postBook(headers, { title: "Rayuela", author: "Julio Cortázar" });
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({ description: null, categories: [] });
+    expect(await response.json()).toMatchObject({ readingStatus: "pending", ownership: "owned" });
   });
 
   it.each([
@@ -58,9 +57,6 @@ describe("POST /api/books", () => {
     ["a missing author", { title: "El Lazarillo" }],
     ["a title over 200 characters", { title: "x".repeat(201), author: "Anónimo" }],
     ["an author over 150 characters", { title: "El Lazarillo", author: "x".repeat(151) }],
-    ["a description over 2000 characters", { title: "T", author: "A", description: "x".repeat(2001) }],
-    ["an unknown category code", { title: "T", author: "A", categories: ["F", "ZZ"] }],
-    ["categories that are not a list", { title: "T", author: "A", categories: "F" }],
   ])("rejects %s with 400", async (_case, body) => {
     const { headers } = await bff.signUp();
 
@@ -107,7 +103,7 @@ describe("GET /api/books", () => {
 
     const response = await listBooks(headers);
 
-    expect(await response.json()).toEqual({ books: [] });
+    expect(await response.json()).toEqual({ books: [], total: 0, libraryTotal: 0, nextCursor: null });
   });
 
   it("responds 401 without a session", async () => {

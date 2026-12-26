@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useWatch, type Control, type UseFormRegister } from "react-hook-form";
+import { Controller, useWatch, type Control, type UseFormRegister } from "react-hook-form";
 
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Select } from "@/components/ui/select";
 import { bookLimits, ownerships, readingStatuses, type LoanToError, type NewBook } from "@/shared/books";
 
 import type { BookFormValues } from "./book-form";
@@ -36,25 +36,41 @@ export function BookStatusFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label={t("ownership")} hint={ownership === "wanted" ? t("wantedHint") : undefined}>
           {(field) => (
-            <NativeSelect size="touch" className="w-full" {...field} {...register("ownership")}>
-              {ownerships.map((value) => (
-                <NativeSelectOption key={value} value={value}>
-                  {status(`ownerships.${value}`)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+            <Controller
+              control={control}
+              name="ownership"
+              render={({ field: { ref, value, onChange, onBlur } }) => (
+                <Select
+                  {...field}
+                  ref={ref}
+                  className="w-full"
+                  options={ownerships.map((option) => ({ value: option, label: status(`ownerships.${option}`) }))}
+                  value={value}
+                  onChange={onChange}
+                  onBlur={onBlur}
+                />
+              )}
+            />
           )}
         </FormField>
         {ownership !== "wanted" && (
           <FormField label={t("readingStatus")}>
             {(field) => (
-              <NativeSelect size="touch" className="w-full" {...field} {...register("readingStatus")}>
-                {readingStatuses.map((value) => (
-                  <NativeSelectOption key={value} value={value}>
-                    {status(`readingStatuses.${value}`)}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <Controller
+                control={control}
+                name="readingStatus"
+                render={({ field: { ref, value, onChange, onBlur } }) => (
+                  <Select
+                    {...field}
+                    ref={ref}
+                    className="w-full"
+                    options={readingStatuses.map((option) => ({ value: option, label: status(`readingStatuses.${option}`) }))}
+                    value={value}
+                    onChange={onChange}
+                    onBlur={onBlur}
+                  />
+                )}
+              />
             )}
           </FormField>
         )}

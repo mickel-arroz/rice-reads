@@ -5,7 +5,10 @@ import { coverStorageFromEnv, createMemoryCoverStorage, type CoverStorage } from
 import { connectNeon, openPglite, type Db } from "@/server/db/client";
 import { createCollections, type Collections } from "@/server/library/collections";
 import { createLibrary, type Library } from "@/server/library/library";
+import { createBookSummaries, type BookSummaries } from "@/server/recommendations/book-summaries";
+import { coverFinderFromEnv, noCoverFinder, type CoverFinder } from "@/server/recommendations/cover-finder";
 import { createMockRecommendationProvider } from "@/server/recommendations/mock";
+import { createNextReads, type NextReads } from "@/server/recommendations/next-reads";
 import type { RecommendationProvider } from "@/server/recommendations/provider";
 import { recommendationProviderFromEnv } from "@/server/recommendations/provider-from-env";
 import { createRecommendations, type Recommendations } from "@/server/recommendations/recommendations";
@@ -18,10 +21,16 @@ export type Runtime = {
   collections: Collections;
   coverStorage: CoverStorage;
   recommendations: Recommendations;
+  nextReads: NextReads;
+  bookSummaries: BookSummaries;
 };
 
 /** The external adapters a runtime can swap; each defaults to its in-memory or mock fake. */
-export type RuntimeAdapters = { coverStorage?: CoverStorage; recommendationProvider?: RecommendationProvider };
+export type RuntimeAdapters = {
+  coverStorage?: CoverStorage;
+  recommendationProvider?: RecommendationProvider;
+  coverFinder?: CoverFinder;
+};
 
 // Kept on globalThis so every Next.js bundle (pages, route handlers) and every
 // hot reload in development share one database connection.
@@ -43,6 +52,7 @@ async function createRuntime(env: NodeJS.ProcessEnv): Promise<Runtime> {
   return buildRuntime(db, authConfigFromEnv(env), {
     coverStorage: coverStorageFromEnv(env),
     recommendationProvider: recommendationProviderFromEnv(env),
+    coverFinder: coverFinderFromEnv(env),
   });
 }
 
@@ -53,9 +63,11 @@ export function buildRuntime(
   {
     coverStorage = createMemoryCoverStorage(),
     recommendationProvider = createMockRecommendationProvider(),
+    coverFinder = noCoverFinder,
   }: RuntimeAdapters = {},
 ): Runtime {
-  const library = createLibrary(db, coverStorage);
+  const libraryOn = (connection: Db) => createLibrary(connection, coverStorage);
+  const library = libraryOn(db);
   return {
     db,
     auth: createAuth(db, authConfig),
@@ -63,6 +75,8 @@ export function buildRuntime(
     collections: createCollections(db),
     coverStorage,
     recommendations: createRecommendations({ library, provider: recommendationProvider }),
+    nextReads: createNextReads({ db, libraryOn, provider: recommendationProvider, coverFinder }),
+    bookSummaries: createBookSummaries({ db, library, provider: recommendationProvider }),
   };
 }
 

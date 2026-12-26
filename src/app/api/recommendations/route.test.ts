@@ -19,6 +19,7 @@ const mock = createMockRecommendationProvider();
 let answer: RecommendationProvider["recommend"] = (request) => mock.recommend(request);
 const asked: RecommendationRequest[] = [];
 const provider: RecommendationProvider = {
+  ...mock,
   recommend(request) {
     asked.push(request);
     return answer(request);
@@ -46,14 +47,13 @@ async function readerWithHistory() {
   await bff.addBook(session.user, {
     title: "Cien años de soledad",
     author: "Gabriel García Márquez",
-    categories: ["F"],
     readingStatus: "read",
   });
   return session;
 }
 
 describe("POST /api/recommendations", () => {
-  it("recommends books with title, author, Thema categories and synopsis from the reading history", async () => {
+  it("recommends books with title, author and synopsis from the reading history", async () => {
     const { headers } = await readerWithHistory();
 
     const response = await recommend(headers);
@@ -65,7 +65,6 @@ describe("POST /api/recommendations", () => {
       expect(recommendation).toEqual({
         title: expect.any(String),
         author: expect.any(String),
-        categories: expect.arrayContaining([expect.stringMatching(/^[A-Z]$/)]),
         synopsis: expect.any(String),
       });
     }
@@ -76,6 +75,7 @@ describe("POST /api/recommendations", () => {
     const { user, headers } = await readerWithHistory();
     await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar", readingStatus: "reading" });
     await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges", readingStatus: "read", ownership: "lent", loan: { to: "Ana" } });
+    await bff.addBook(user, { title: "Sin valorar", author: "Ana", readingStatus: "abandoned" });
     await bff.addBook(user, { title: "Pedro Páramo", author: "Juan Rulfo", ownership: "wanted" });
     const someoneElse = await bff.signUp();
     await bff.addBook(someoneElse.user, { title: "Dune", author: "Frank Herbert", readingStatus: "read" });
@@ -87,12 +87,24 @@ describe("POST /api/recommendations", () => {
     expect(request.locale).toBe("en");
     expect(request.history).toEqual(
       expect.arrayContaining([
-        { title: "Cien años de soledad", author: "Gabriel García Márquez", categories: ["F"] },
-        { title: "Ficciones", author: "Jorge Luis Borges", categories: [] },
+        { title: "Cien años de soledad", author: "Gabriel García Márquez" },
+        { title: "Ficciones", author: "Jorge Luis Borges" },
       ]),
     );
     expect(request.history).toHaveLength(2);
-    expect([...request.excludeTitles].sort()).toEqual(["Cien años de soledad", "Ficciones", "Pedro Páramo", "Rayuela"]);
+    expect([...request.excludeTitles].sort()).toEqual(["Cien años de soledad", "Ficciones", "Pedro Páramo", "Rayuela", "Sin valorar"]);
+  });
+
+  it("tells the AI what the user thought of each book", async () => {
+    const { user, headers } = await bff.signUp();
+    const { id } = await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges", readingStatus: "read" });
+    await bff.library.updateBook(user.id, id, { rating: { stars: 5, comment: "Los laberintos." } });
+
+    await recommend(headers);
+
+    expect(asked[0].history).toEqual([
+      { title: "Ficciones", author: "Jorge Luis Borges", rating: { stars: 5, comment: "Los laberintos." } },
+    ]);
   });
 
   it("answers in the app's language", async () => {
@@ -112,7 +124,6 @@ describe("POST /api/recommendations", () => {
     const suggestion = (title: string): Recommendation => ({
       title,
       author: "Someone",
-      categories: ["F"],
       synopsis: "A synopsis.",
     });
     answer = async () => [suggestion("RAYUELA"), suggestion("Cien anos de soledad "), suggestion("Pedro Páramo")];
@@ -172,8 +183,6 @@ describe("POST /api/recommendations", () => {
         json: {
           title: first.title,
           author: first.author,
-          categories: first.categories,
-          description: first.synopsis,
           ownership: "wanted",
         },
       }),
@@ -185,8 +194,6 @@ describe("POST /api/recommendations", () => {
     expect(book).toMatchObject({
       title: first.title,
       author: first.author,
-      categories: first.categories,
-      description: first.synopsis,
       ownership: "wanted",
       readingStatus: null,
     });

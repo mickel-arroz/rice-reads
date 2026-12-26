@@ -7,12 +7,13 @@ import { motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { BookCover } from "@/components/books/book-cover";
+import { BookLink } from "@/components/books/book-link";
 import { booksQuery, useAddBook } from "@/components/books/book-queries";
-import { CategoryList } from "@/components/books/category-list";
 import { EmptyState } from "@/components/layout/empty-state";
 import { settle } from "@/components/layout/motion-provider";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import type { Book } from "@/shared/books";
@@ -43,13 +44,13 @@ export function RecommendationsView() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-        <p className="text-sm text-muted-foreground">
-          {readCount !== undefined && t("basedOn", { count: readCount })}
-        </p>
+        <div className="text-sm text-muted-foreground">
+          {readCount !== undefined ? t("basedOn", { count: readCount }) : books.isFetching && <Skeleton className="h-4 w-56" />}
+        </div>
         {data && (
           <Button variant="outline" size="touch" onClick={ask} {...guard(isFetching)}>
-            <RefreshCw aria-hidden className={cn(isFetching && "animate-spin motion-reduce:animate-none")} />
-            {isFetching ? t("asking") : t("askAgain")}
+            <RefreshCw aria-hidden />
+            {t("askAgain")}
           </Button>
         )}
       </div>
@@ -70,12 +71,14 @@ export function RecommendationsView() {
         </div>
       )}
 
-      {data ? (
-        <section className="flex flex-col gap-4" aria-label={t("count", { count: data.length })} aria-busy={isFetching}>
+      {isFetching ? (
+        <Asking />
+      ) : data ? (
+        <section className="flex flex-col gap-4" aria-label={t("count", { count: data.length })}>
           {data.length === 0 ? (
             <p className="border-l-2 border-input py-1 pl-4 text-pretty text-muted-foreground">{t("noneNew")}</p>
           ) : (
-            <ul className={cn("flex flex-col divide-y border-b transition-opacity", isFetching && "opacity-60")}>
+            <ul className="flex flex-col divide-y border-b">
               {data.map((recommendation, index) => (
                 <li key={normalizeText(recommendation.title)} className="py-6 first:pt-0">
                   <RecommendationItem recommendation={recommendation} index={index} books={books.data} />
@@ -85,8 +88,8 @@ export function RecommendationsView() {
           )}
           <p className="text-sm text-muted-foreground">{t("aiNote")}</p>
         </section>
-      ) : isFetching ? (
-        <Asking />
+      ) : books.isPending && books.isFetching ? (
+        <IntroSkeleton />
       ) : (
         !error && <Intro onAsk={ask} />
       )}
@@ -102,6 +105,8 @@ function errorMessage(error: Error): string | undefined {
   return known ? error.message : undefined;
 }
 
+const introClass = "flex flex-col items-center gap-8 py-6 text-center";
+
 /**
  * Before the first request: a shelf of books still to be chosen, drawn as
  * dashed outlines, and the one action that fills it.
@@ -110,9 +115,9 @@ function Intro({ onAsk }: { onAsk: () => void }) {
   const t = useTranslations("Recommendations");
   const guard = useOfflineGuard();
   return (
-    <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-10">
+    <div className={introClass}>
       <UnchosenShelf className="w-44 shrink-0" />
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col items-center gap-3">
         <h2 className="font-heading text-2xl font-semibold tracking-tight">{t("introTitle")}</h2>
         <p className="max-w-prose leading-relaxed text-pretty text-muted-foreground">{t("introBody")}</p>
         <Button size="touch" className="mt-2" onClick={onAsk} {...guard()}>
@@ -153,25 +158,38 @@ function Asking() {
   const t = useTranslations("Recommendations");
   return (
     <div className="flex flex-col gap-6">
-      <p role="status" className="text-muted-foreground">
-        {t("asking")}
-      </p>
+      <LoadingStatus>{t("asking")}</LoadingStatus>
       <ul aria-hidden className="flex flex-col divide-y">
         {[0, 1, 2].map((index) => (
           <li key={index} className="flex gap-4 py-6 first:pt-0 sm:gap-6">
-            <div
-              className="aspect-2/3 w-18 shrink-0 animate-pulse rounded-cover border-2 border-dashed border-primary/40 bg-primary/5 motion-reduce:animate-none sm:w-24"
-              style={{ animationDelay: `${index * 150}ms` }}
+            <Skeleton
+              delay={index * 150}
+              className="aspect-2/3 w-18 shrink-0 rounded-cover border-2 border-dashed border-primary/40 bg-primary/5 sm:w-24"
             />
             <div className="flex flex-1 flex-col gap-2.5 pt-1">
-              <div className="h-5 w-2/3 animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
-              <div className="h-4 w-1/3 animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
-              <div className="mt-2 h-4 w-full animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
-              <div className="h-4 w-5/6 animate-pulse rounded-sm bg-muted motion-reduce:animate-none" />
+              <Skeleton delay={index * 150} className="h-5 w-2/3" />
+              <Skeleton delay={index * 150} className="h-4 w-1/3" />
+              <Skeleton delay={index * 150} className="mt-2 h-4 w-full" />
+              <Skeleton delay={index * 150} className="h-4 w-5/6" />
             </div>
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Until the library says whether there is anything to recommend from. */
+export function IntroSkeleton() {
+  return (
+    <div className={introClass}>
+      <UnchosenShelf className="w-44 shrink-0 animate-pulse" />
+      <div className="flex w-full flex-col items-center gap-3">
+        <Skeleton className="h-7 w-3/5 max-w-xs" />
+        <Skeleton className="h-4 w-full max-w-md" />
+        <Skeleton className="h-4 w-4/5 max-w-sm" />
+        <Skeleton className="mt-2 h-11 w-52 rounded-lg" />
+      </div>
     </div>
   );
 }
@@ -205,11 +223,11 @@ function RecommendationItem({
   const t = useTranslations("Recommendations");
   const addBook = useAddBook();
   const guard = useOfflineGuard();
-  const { title, author, categories, synopsis } = recommendation;
+  const { title, author, synopsis } = recommendation;
   const added = addBook.data ?? books?.find((book) => normalizeText(book.title) === normalizeText(title));
 
   const accept = () =>
-    addBook.mutate({ title, author, categories, description: synopsis, ownership: "wanted" });
+    addBook.mutate({ title, author, ownership: "wanted" });
 
   return (
     // The answer arrives as books set down one after another (no movement with reduced motion).
@@ -226,18 +244,17 @@ function RecommendationItem({
           <h2 className="font-heading text-xl leading-snug font-semibold tracking-tight text-balance">{title}</h2>
           <p className="text-sm text-muted-foreground italic">{t("by", { author })}</p>
         </div>
-        <CategoryList codes={categories} />
         <p className="max-w-prose leading-relaxed text-pretty">{synopsis}</p>
         <div className="mt-1">
           {added ? (
-            <Link
-              href={`/library/${added.id}`}
+            <BookLink
+              id={added.id}
               aria-label={t("addedLabel", { title })}
               className={buttonVariants({ variant: "ghost", size: "touch", className: "px-3 text-primary" })}
             >
               <BookCheck aria-hidden />
               {t("added")}
-            </Link>
+            </BookLink>
           ) : (
             <Button
               variant="outline"

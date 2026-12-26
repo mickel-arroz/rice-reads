@@ -2,13 +2,14 @@ import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { NewBook } from "@/shared/books";
+import { choose } from "@test/choose";
 import { renderWithIntl } from "@test/render-with-intl";
 
 import { BookForm, emptyBookValues } from "./book-form";
 
 function renderForm() {
   const onSubmit = vi.fn<(book: NewBook) => Promise<void>>(async () => {});
-  renderWithIntl(<BookForm defaultValues={emptyBookValues()} cancelHref="/library" onSubmit={onSubmit} />);
+  renderWithIntl(<BookForm defaultValues={emptyBookValues()} cancel={null} onSubmit={onSubmit} />);
   fireEvent.change(screen.getByRole("textbox", { name: "Título" }), { target: { value: "Rayuela" } });
   fireEvent.change(screen.getByRole("textbox", { name: "Autor" }), { target: { value: "Julio Cortázar" } });
   return onSubmit;
@@ -32,7 +33,7 @@ describe("BookForm status", () => {
 
   it("gives a wanted book no reading status", async () => {
     const onSubmit = renderForm();
-    fireEvent.change(ownership(), { target: { value: "wanted" } });
+    await choose(ownership(), "Deseado");
 
     expect(screen.queryByRole("combobox", { name: "Estado de lectura" })).not.toBeInTheDocument();
     expect(screen.getByText("Un libro deseado aún no tiene estado de lectura.")).toBeInTheDocument();
@@ -43,8 +44,8 @@ describe("BookForm status", () => {
 
   it("asks to whom a lent book is lent before saving it", async () => {
     const onSubmit = renderForm();
-    fireEvent.change(ownership(), { target: { value: "lent" } });
-    fireEvent.change(screen.getByRole("combobox", { name: "Estado de lectura" }), { target: { value: "read" } });
+    await choose(ownership(), "Prestado");
+    await choose(screen.getByRole("combobox", { name: "Estado de lectura" }), "Leído");
 
     save();
     expect(await screen.findByText("Escribe a quién se lo prestas.")).toBeInTheDocument();

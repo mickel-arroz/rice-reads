@@ -6,10 +6,9 @@ import { useTranslations } from "next-intl";
 import { collectionsQuery } from "@/components/collections/collection-queries";
 import type { BookFilters } from "@/shared/book-filters";
 import { ownerships, readingStatuses } from "@/shared/books";
-import { categoryCodes } from "@/shared/categories";
 
 /** The filters that take a list of values; a book matches any of them. */
-export type ListFilter = "readingStatuses" | "ownerships" | "categories" | "collections";
+export type ListFilter = "readingStatuses" | "ownerships" | "collections";
 
 type Value<K extends ListFilter> = NonNullable<BookFilters[K]>[number];
 
@@ -21,10 +20,7 @@ type Value<K extends ListFilter> = NonNullable<BookFilters[K]>[number];
 export type ListFacet = {
   key: ListFilter;
   legend: string;
-  hint?: string;
   options: { value: string; label: string }[];
-  /** When there are many options: how many show at first, and the label of the button that shows them all. */
-  collapse?: { count: number; expandLabel: string };
   /** The chosen values. */
   chosen: (filters: BookFilters) => string[];
   /** `filters` with `value` chosen or not. */
@@ -37,7 +33,7 @@ function facet<K extends ListFilter>(
   key: K,
   values: readonly Value<K>[],
   label: (value: Value<K>) => string,
-  extra: { legend: string; hint?: string; collapse?: ListFacet["collapse"]; fallback?: string },
+  extra: { legend: string; fallback?: string },
 ): ListFacet {
   const isValue = (value: string): value is Value<K> => values.includes(value as Value<K>);
   const chosen = (filters: BookFilters): Value<K>[] => (filters[key] ?? []) as Value<K>[];
@@ -59,7 +55,6 @@ function facet<K extends ListFilter>(
 export function useListFacets(): ListFacet[] {
   const t = useTranslations("LibraryFilters");
   const status = useTranslations("BookStatus");
-  const categories = useTranslations("Categories");
   const { data: collections = [] } = useQuery(collectionsQuery());
   const collectionName = new Map(collections.map((collection) => [collection.id, collection.name]));
 
@@ -68,12 +63,6 @@ export function useListFacets(): ListFacet[] {
       legend: t("readingStatus"),
     }),
     facet("ownerships", ownerships, (value) => status(`ownerships.${value}`), { legend: t("ownership") }),
-    facet("categories", categoryCodes, (code) => categories(code), {
-      legend: t("categories"),
-      hint: t("categoriesHint"),
-      // Twenty categories fill a phone screen.
-      collapse: { count: 6, expandLabel: t("allCategories", { count: categoryCodes.length }) },
-    }),
     facet("collections", [...collectionName.keys()], (id) => collectionName.get(id) ?? t("someCollection"), {
       legend: t("collections"),
       fallback: t("someCollection"),
