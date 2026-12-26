@@ -1,0 +1,1 @@
+import {readFileSync as r,writeFileSync as w} from "node:fs";const [,,P,O]=process.argv;w(O+"/tela-negra.html",r(P+"/noche.src.html","utf8").replace("/*FONT*/",()=>r(P+"/font.css","utf8")).replace("/*COVERS*/",()=>r(P+"/covers.js","utf8")).replace("/*DATA*/",()=>r(P+"/data.js","utf8")))
