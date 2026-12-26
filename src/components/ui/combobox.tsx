@@ -2,10 +2,12 @@
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { cn } from "cn";
-import { Check, ChevronDown, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
+import { useState } from "react";
 
 import { normalizeText } from "@/shared/text";
 
+import { CheckMark } from "./check-mark";
 import { popupClass, popupItemClass } from "./popup";
 import { Skeleton } from "./skeleton";
 
@@ -21,15 +23,16 @@ function matches(option: string, query: string): boolean {
 }
 
 /**
- * A drop-down list the reader can type in to find an option. `value` is the
- * chosen option, null for none; the text goes back to it when they leave
- * without choosing. Label it with the `id` or with a `<label>` around it.
+ * A drop-down list the reader can type in to find options and choose as many as
+ * they want: it stays open while they do. Closed, it says what is chosen with
+ * `summary`. Label it with the `id` or with a `<label>` around it.
  */
 export function Combobox({
   options,
   value,
   onChange,
   placeholder,
+  summary,
   emptyText,
   clearLabel,
   openLabel,
@@ -38,9 +41,12 @@ export function Combobox({
   loading = false,
 }: {
   options: readonly string[];
-  value: string | null;
-  onChange: (value: string | null) => void;
-  placeholder?: string;
+  value: string[];
+  onChange: (value: string[]) => void;
+  /** What the field says with nothing chosen. */
+  placeholder: string;
+  /** What it says otherwise. */
+  summary: string;
   /** What the list says when nothing matches. */
   emptyText: string;
   clearLabel: string;
@@ -50,8 +56,24 @@ export function Combobox({
   /** The options are on their way: the list shows their shape. */
   loading?: boolean;
 }) {
+  const [text, setText] = useState("");
   return (
-    <ComboboxPrimitive.Root items={options} value={value} onValueChange={onChange} filter={matches} autoHighlight>
+    <ComboboxPrimitive.Root
+      multiple
+      items={options}
+      value={value}
+      onValueChange={onChange}
+      inputValue={text}
+      onInputValueChange={setText}
+      // Choosing something found by typing would close the list: it stays, ready to look for the next one.
+      onOpenChange={(open, details) => {
+        if (open || details.reason !== "item-press") return;
+        details.cancel();
+        setText("");
+      }}
+      filter={matches}
+      autoHighlight
+    >
       <ComboboxPrimitive.InputGroup
         className={cn(
           "flex h-11 items-center rounded-lg border border-input bg-card pr-0.5 transition-colors hover:border-primary/60 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring/50 dark:bg-input/30",
@@ -60,8 +82,13 @@ export function Combobox({
       >
         <ComboboxPrimitive.Input
           id={id}
-          placeholder={placeholder}
-          className="h-full min-w-0 flex-1 bg-transparent pl-3 text-base font-medium text-ellipsis outline-none placeholder:font-normal placeholder:text-muted-foreground"
+          placeholder={value.length > 0 ? summary : placeholder}
+          className={cn(
+            "h-full min-w-0 flex-1 bg-transparent pl-3 text-base font-medium text-ellipsis outline-none pointer-fine:text-sm",
+            value.length > 0
+              ? "placeholder:text-foreground placeholder:opacity-100"
+              : "placeholder:font-normal placeholder:text-muted-foreground",
+          )}
         />
         <ComboboxPrimitive.Clear aria-label={clearLabel} className={buttonClass}>
           <X aria-hidden className="size-4" />
@@ -91,12 +118,10 @@ export function Combobox({
                 <ComboboxPrimitive.Item
                   key={option}
                   value={option}
-                  className={cn(popupItemClass, "data-selected:font-medium data-selected:text-primary")}
+                  className={cn(popupItemClass, "justify-start gap-2 px-2 text-sm data-selected:font-medium pointer-fine:min-h-9")}
                 >
+                  <CheckMark checked={value.includes(option)} />
                   {option}
-                  <ComboboxPrimitive.ItemIndicator>
-                    <Check aria-hidden className="size-4" />
-                  </ComboboxPrimitive.ItemIndicator>
                 </ComboboxPrimitive.Item>
               )}
             </ComboboxPrimitive.List>

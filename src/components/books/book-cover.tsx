@@ -3,13 +3,15 @@
 import { cn } from "cn";
 import { useState, type CSSProperties } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Book } from "@/shared/books";
 
 import { BindingScene, sceneCount } from "./binding-scenes";
 
 /**
  * A book's Portada at a 2:3 ratio, sized by `className`, or a typeset
- * cloth binding for a book without one. Decorative (the title is always
+ * cloth binding for a book without one. While the Portada loads there is a
+ * skeleton, never the binding: it would look like the wrong cover. Decorative (the title is always
  * shown next to it) unless `alt` describes it.
  */
 export function BookCover({
@@ -23,8 +25,10 @@ export function BookCover({
   className?: string;
   style?: CSSProperties;
 }) {
-  // An image that can't be fetched leaves the binding in sight, not a broken picture.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const url = book.coverUrl;
+  // Of the image it was seen with: another one starts loading again.
+  const [settled, setSettled] = useState<{ url: string; failed: boolean } | null>(null);
+  const state = settled && settled.url === url ? (settled.failed ? "failed" : "loaded") : "loading";
   return (
     <div
       aria-hidden={alt === undefined}
@@ -34,19 +38,32 @@ export function BookCover({
         className,
       )}
     >
-      {/* Under a Portada too, for while it loads: one from the internet may take seconds. */}
-      <CoverPlaceholder title={book.title} author={book.author} />
-      {book.coverUrl && book.coverUrl !== failedUrl && (
-        // A plain <img>: covers are already optimized WebP, served with long-lived caching.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={book.coverUrl}
-          alt={alt ?? ""}
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailedUrl(book.coverUrl)}
-          className="absolute inset-0 size-full object-cover"
-        />
+      {url && state !== "failed" ? (
+        <>
+          {/* Stronger than other skeletons: on a surface this big, their beat can hardly be seen. */}
+          {state === "loading" && <Skeleton className="absolute inset-0 rounded-none bg-foreground/16" />}
+          {/* A plain <img>: covers are already optimized WebP, served with long-lived caching. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={url}
+            // One already in the browser's cache is shown at once, with no skeleton in between.
+            ref={(image) => {
+              if (image?.complete && image.naturalWidth > 0 && state === "loading") setSettled({ url, failed: false });
+            }}
+            src={url}
+            alt={alt ?? ""}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setSettled({ url, failed: false })}
+            onError={() => setSettled({ url, failed: true })}
+            className={cn(
+              "absolute inset-0 size-full object-cover transition-opacity duration-200 motion-reduce:transition-none",
+              state === "loading" && "opacity-0",
+            )}
+          />
+        </>
+      ) : (
+        <CoverPlaceholder title={book.title} author={book.author} />
       )}
       {/* The crease where the cover meets the spine, on photos and bindings alike. */}
       <span className="pointer-events-none absolute inset-y-0 left-[8%] w-px bg-crease mix-blend-overlay" />

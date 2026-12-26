@@ -11,6 +11,7 @@ import type es from "@/i18n/messages/es.json";
 import { cn } from "@/lib/utils";
 
 import { BookCover } from "./book-cover";
+import { useOpensCamera } from "./camera-capture";
 import type { useCoverPicker } from "./use-cover-picker";
 
 /** Something wrong with a Portada, picked or sent (a `Cover.errors` message). */
@@ -20,7 +21,7 @@ export type CoverProblem = keyof (typeof es)["Cover"]["errors"];
  * The Portada being chosen, as both the new-book form and a book's page show
  * it: the cover standing on its shelf (the picked image's preview once there
  * is one), what went wrong or is still being prepared, and the buttons that
- * pick an image from the gallery or the camera. While an image is previewed,
+ * pick an image from the gallery or, on a phone or tablet, the camera. While an image is previewed,
  * `previewActions` take the pick buttons' place (save, discard…).
  */
 export function CoverPicker({
@@ -56,6 +57,7 @@ export function CoverPicker({
 }) {
   const t = useTranslations("Cover");
   const { preview } = picker;
+  const camera = useOpensCamera();
 
   function pick(open: () => void) {
     onPick?.();
@@ -83,16 +85,18 @@ export function CoverPicker({
         )}
         {picker.preparing && <LoadingStatus>{t("preparing")}</LoadingStatus>}
 
-        <div className={compact && !preview ? "flex gap-1" : "grid w-full grid-cols-2 gap-2 sm:grid-cols-1"}>
+        <div className={compact && !preview ? "flex gap-1" : cn("grid w-full gap-2 sm:grid-cols-1", (preview || camera) && "grid-cols-2")}>
           {preview ? (
             previewActions
           ) : (
             <>
               <PickButton icon={ImageUp} label={t("pick")} compact={compact} {...pickButtons} onClick={() => pick(picker.openGallery)} />
-              <PickButton icon={Camera} label={t("takePhoto")} compact={compact} {...pickButtons} onClick={() => pick(picker.openCamera)} />
+              {camera && (
+                <PickButton icon={Camera} label={t("takePhoto")} compact={compact} {...pickButtons} onClick={() => pick(picker.openCamera)} />
+              )}
               {moreActions}
               {!compact && (
-                <p className="col-span-2 text-center text-xs text-balance text-muted-foreground sm:col-span-1">{t("hint")}</p>
+                <p className="col-span-full text-center text-xs text-balance text-muted-foreground">{t("hint")}</p>
               )}
             </>
           )}

@@ -115,16 +115,30 @@
     "panel": "Filtros de la biblioteca",
     "readingStatus": "Estado de lectura",
     "ownership": "Posesión",
-    "author": "Autor",
+    "author": "Autores",
     "anyAuthor": "Cualquier autor",
     "noAuthor": "Ningún autor coincide.",
-    "clearAuthor": "Quitar el autor",
+    "clearAuthor": "Quitar los autores",
+    "chosenAuthors": "{count, plural, one {# autor} other {# autores}}",
     "showAuthors": "Ver los autores",
     "done": "Ver resultados",
+    "sortBy": "Ordenar por",
+    "sortDirection": "Sentido",
+    "sortCriteria": {
+      "added": "Fecha en que lo añadiste",
+      "title": "Título",
+      "author": "Autor",
+      "rating": "Valoración"
+    },
     "sorts": {
-      "newest": "Más recientes",
-      "title": "Título (A-Z)",
-      "author": "Autor (A-Z)"
+      "newest": "Más recientes primero",
+      "oldest": "Más antiguos primero",
+      "title": "A-Z",
+      "title-desc": "Z-A",
+      "author": "A-Z",
+      "author-desc": "Z-A",
+      "rating": "Más estrellas primero",
+      "rating-asc": "Menos estrellas primero"
     },
     "active": "Filtros activos",
     "remove": "Quitar filtro: {filter}",
@@ -183,7 +197,7 @@
       "wanted": "Deseado",
       "owned": "En mi biblioteca",
       "lent": "Prestado",
-      "sold": "Vendido"
+      "sold": "Ya no lo tengo"
     },
     "loan": "Lo tiene {name} desde el {since}",
     "return": "Devuelto",

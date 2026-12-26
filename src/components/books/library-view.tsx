@@ -47,7 +47,7 @@ export function LibraryView() {
   if (totals?.libraryTotal === 0) return <EmptyLibrary />;
 
   const failed = !books && query.isError;
-  const canLoadMore = online && hasNextPage && !isPlaceholderData && !query.isFetching && !isFetchNextPageError;
+  const canLoadMore = hydrated && online && hasNextPage && !isPlaceholderData && !query.isFetching && !isFetchNextPageError;
   const missing = books && totals ? totals.total - books.length : bookPageSize;
   const skeletons = isFetchingNextPage || (!books && !failed) ? Math.min(bookPageSize, Math.max(missing, 1)) : 0;
 
@@ -57,7 +57,7 @@ export function LibraryView() {
       {!narrowed && (hydrated ? <NextRead /> : <NextReadSkeleton />)}
 
       <section aria-label={t("books")} className="flex flex-col gap-4">
-        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${narrowed ? "min-h-11" : "min-h-5"}`}>
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${narrowed ? "min-h-7" : "min-h-5"}`}>
           {hydrated && <ActiveFilters facets={facets} filters={filters} setFilters={setFilters} onClearAll={clear} />}
           <div role="status" className="ml-auto text-right text-sm text-muted-foreground tabular-nums">
             {!totals || (narrowed && isPlaceholderData)

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { NewBookInput } from "@/shared/books";
 import { jsonRequest, routeContext, startTestBff, type TestBff } from "@test/bff";
 
+import { PATCH } from "./[id]/route";
 import { GET } from "./route";
 
 let bff: TestBff;
@@ -16,6 +17,11 @@ async function titlesFor(headers: Headers, query: string) {
   expect(response.status).toBe(200);
   const { books } = await response.json();
   return books.map((book: { title: string }) => book.title);
+}
+
+async function patchBook(headers: Headers, id: string, body: unknown) {
+  const response = await PATCH(jsonRequest("PATCH", `/api/books/${id}`, { headers, json: body }), routeContext({ id }));
+  expect(response.status).toBe(200);
 }
 
 describe("GET /api/books text search", () => {
@@ -88,6 +94,15 @@ describe("GET /api/books filters", () => {
     ]);
   });
 
+  it("keeps the books by any of several authors", async () => {
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Rayuela", author: "Julio Cortázar" });
+    await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges" });
+    await bff.addBook(user, { title: "Pedro Páramo", author: "Juan Rulfo" });
+
+    expect(await titlesFor(headers, "author=julio+cortazar&author=Juan+Rulfo")).toEqual(["Pedro Páramo", "Rayuela"]);
+  });
+
   it("combines the text search and every filter", async () => {
     const { user, headers } = await bff.signUp();
     const book = { author: "Julio Cortázar", readingStatus: "read" } satisfies Partial<NewBookInput>;
@@ -121,7 +136,7 @@ describe("GET /api/books filters", () => {
   it.each([
     ["an unknown reading status", "status=finished"],
     ["an unknown ownership", "ownership=borrowed"],
-    ["an unknown order", "sort=rating"],
+    ["an unknown order", "sort=pages"],
     ["a search over 200 characters", `q=${"x".repeat(201)}`],
   ])("rejects %s with 400", async (_case, query) => {
     const { headers } = await bff.signUp();
@@ -160,6 +175,40 @@ describe("GET /api/books order", () => {
     const headers = await libraryOfThree();
 
     expect(await titlesFor(headers, "sort=author")).toEqual(["El Aleph", "ficciones", "Ébano", "Abril rojo"]);
+  });
+});
+
+describe("GET /api/books reversed orders and by rating", () => {
+  it("reverses each order, keeping an author's titles from A to Z", async () => {
+    const { user, headers } = await bff.signUp();
+    await bff.addBook(user, { title: "Ficciones", author: "Jorge Luis Borges" });
+    await bff.addBook(user, { title: "Ébano", author: "Ryszard Kapuściński" });
+    await bff.addBook(user, { title: "El Aleph", author: "Jorge Luis Borges" });
+
+    expect(await titlesFor(headers, "sort=oldest")).toEqual(["Ficciones", "Ébano", "El Aleph"]);
+    expect(await titlesFor(headers, "sort=title-desc")).toEqual(["Ficciones", "El Aleph", "Ébano"]);
+    expect(await titlesFor(headers, "sort=author-desc")).toEqual(["Ébano", "El Aleph", "Ficciones"]);
+  });
+
+  it("orders by stars both ways, with the books that show no rating always last", async () => {
+    const { user, headers } = await bff.signUp();
+    const rated = async (title: string, stars: number) => {
+      const { id } = await bff.addBook(user, { title, readingStatus: "read" });
+      await patchBook(headers, id, { rating: { stars } });
+      return id;
+    };
+    await rated("Tres y medio", 3.5);
+    await bff.addBook(user, { title: "Sin valorar" });
+    await rated("Cinco", 5);
+    await rated("Media", 0.5);
+    // Its stars are kept but not shown while it is being read again.
+    await patchBook(headers, await rated("Releyendo", 4), { readingStatus: "reading" });
+
+    const unrated = ["Releyendo", "Sin valorar"];
+    expect(await titlesFor(headers, "sort=rating")).toEqual(["Cinco", "Tres y medio", "Media", ...unrated]);
+    expect(await titlesFor(headers, "sort=rating-asc")).toEqual(["Media", "Tres y medio", "Cinco", ...unrated]);
+    const first = await (await GET(jsonRequest("GET", "/api/books?sort=rating&limit=3", { headers }), routeContext())).json();
+    expect(await titlesFor(headers, `sort=rating&limit=3&cursor=${first.nextCursor}`)).toEqual(unrated);
   });
 });
 

@@ -52,24 +52,35 @@ test("a reader searches, combines filters, sorts and clears everything from the 
   const panel = page.getByRole("dialog", { name: "Filtros de la biblioteca" });
   await panel.getByRole("group", { name: "Estado de lectura" }).getByRole("checkbox", { name: "Leído" }).check();
   await panel.getByRole("checkbox", { name: "En mi biblioteca" }).check();
-  await panel.getByRole("button", { name: "Ver resultados" }).click();
+  await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(titles(page)).toHaveText(["Ébano", "Historias de cronopios", "Cien años de soledad"]);
   await expect(main.getByRole("button", { name: /Filtros, 2 activos/ })).toBeVisible();
 
   // Sorted by title, and the filters survive a reload because they live in the URL.
   await main.getByRole("button", { name: /^Ordenar/ }).click();
-  await page.getByRole("menuitemradio", { name: "Título (A-Z)" }).click();
+  await page.getByRole("menuitemradio", { name: "Título" }).click();
+  await page.getByRole("menuitemradio", { name: "Z-A" }).click();
+  await expect(titles(page)).toHaveText(["Historias de cronopios", "Ébano", "Cien años de soledad"]);
+  await main.getByRole("button", { name: /^Ordenar/ }).click();
+  await page.getByRole("menuitemradio", { name: "A-Z" }).click();
   await expect(titles(page)).toHaveText(["Cien años de soledad", "Ébano", "Historias de cronopios"]);
   await page.reload();
   await expect(titles(page)).toHaveText(["Cien años de soledad", "Ébano", "Historias de cronopios"]);
 
-  // An author on top of the rest; then remove one filter from its tag.
+  // Two authors on top of the rest, from the same open list; then remove one filter from its tag.
   await main.getByRole("button", { name: /^Filtros/ }).click();
-  await panel.getByRole("combobox", { name: "Autor" }).fill("cortazar");
+  await panel.getByRole("combobox", { name: "Autores" }).fill("cortazar");
   await expect(page.getByRole("option")).toHaveText(["Julio Cortázar"]);
   await page.getByRole("option", { name: "Julio Cortázar" }).click();
-  await panel.getByRole("button", { name: "Ver resultados" }).click();
+  await panel.getByRole("combobox", { name: "Autores" }).fill("garcia");
+  await page.getByRole("option", { name: "Gabriel García Márquez" }).click();
+  // One for the list (the page behind it can't be reached while it is open), another for the panel.
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(titles(page)).toHaveText(["Cien años de soledad", "Historias de cronopios"]);
+  await main.getByRole("button", { name: "Quitar filtro: Gabriel García Márquez" }).click();
   await expect(titles(page)).toHaveText(["Historias de cronopios"]);
   await main.getByRole("button", { name: "Quitar filtro: Leído" }).click();
   await expect(titles(page)).toHaveText(["Historias de cronopios", "Rayuela"]);

@@ -105,13 +105,20 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
         id: books.id,
         title: books.title,
         author: books.author,
+        ratingStars: books.ratingStars,
+        readingStatus: books.readingStatus,
         lentSince: books.lentSince,
         // Microseconds: two books added in the same millisecond keep their order.
         createdAt: sql`(extract(epoch from ${books.createdAt}) * 1000000)::bigint`.mapWith(Number),
       })
       .from(books)
       .where(and(eq(books.userId, userId), ...filterConditions(filters)));
-    return withAuthor(keys, filters.author).toSorted(bookOrder(filters.sort));
+    return withAuthors(keys, filters.authors)
+      .map(({ ratingStars, readingStatus, ...key }) => ({
+        ...key,
+        stars: canBeRated(readingStatus) ? ratingStars : null,
+      }))
+      .toSorted(bookOrder(filters.sort));
   }
 
   /** The books of `keys`, in their order. */
@@ -276,7 +283,7 @@ export function createLibrary(db: Db, coverStorage: CoverStorage): Library {
 
 type CoverSwap = { row: BookRow; previousKey: string | null };
 
-/** The SQL conditions of `filters` (all must hold). The author is matched in `withAuthor`. */
+/** The SQL conditions of `filters` (all must hold). The authors are matched in `withAuthors`. */
 function filterConditions({ q, readingStatuses, ownerships, collections }: BookFilters): SQL[] {
   const conditions: SQL[] = [];
   if (readingStatuses) conditions.push(inArray(books.readingStatus, readingStatuses));
@@ -295,15 +302,15 @@ function filterConditions({ q, readingStatuses, ownerships, collections }: BookF
 }
 
 /**
- * The rows by `author`, ignoring case and accents ("garcia marquez" finds
+ * The rows by any of `authors`, ignoring case and accents ("garcia marquez" finds
  * "García Márquez"). Compared here, like the sorting, because Postgres can't
  * drop accents without an extension (and its collation depends on how the
  * database was created).
  */
-function withAuthor<Row extends { author: string }>(rows: Row[], author: string | undefined): Row[] {
-  if (!author) return rows;
-  const wanted = normalizeText(author);
-  return rows.filter((row) => normalizeText(row.author) === wanted);
+function withAuthors<Row extends { author: string }>(rows: Row[], authors: string[] | undefined): Row[] {
+  if (!authors) return rows;
+  const wanted = new Set(authors.map(normalizeText));
+  return rows.filter((row) => wanted.has(normalizeText(row.author)));
 }
 
 /** `text` with LIKE's wildcards escaped, so it matches literally. */

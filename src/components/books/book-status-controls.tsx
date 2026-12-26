@@ -8,8 +8,8 @@ import {
   HandHeart,
   Heart,
   House,
+  PackageOpen,
   Pencil,
-  Tag,
   Undo2,
   type LucideIcon,
 } from "lucide-react";
@@ -31,7 +31,7 @@ const readingStatusIcons: Record<ReadingStatus, LucideIcon> = {
   abandoned: BookX,
 };
 
-const ownershipIcons: Record<Ownership, LucideIcon> = { wanted: Heart, owned: House, lent: HandHeart, sold: Tag };
+const ownershipIcons: Record<Ownership, LucideIcon> = { wanted: Heart, owned: House, lent: HandHeart, sold: PackageOpen };
 
 /** Changes a book's reading status in two taps, without the full form. Not for a wanted book, which has none. */
 export function ReadingStatusSelect({ book }: { book: Book }) {
