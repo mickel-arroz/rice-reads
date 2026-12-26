@@ -47,8 +47,8 @@ export const newBookSchema = z.object({
 export type NewBook = z.output<typeof newBookSchema>;
 export type NewBookInput = z.input<typeof newBookSchema>;
 
-/** The stars a finished book can get. */
-export const starValues = [1, 2, 3, 4, 5] as const;
+/** The stars a finished book can get: from half a star to five, by halves. */
+export const starValues = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const;
 export type Stars = (typeof starValues)[number];
 
 /** The user's rating of a finished book and, if they want, why. */

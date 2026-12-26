@@ -9,16 +9,19 @@ import { EmptyState } from "@/components/layout/empty-state";
 import { RequiresConnectionLink } from "@/components/offline/offline-guard";
 import { useIsOnline } from "@/components/offline/online-status";
 import { useHydrated } from "@/components/query/use-hydrated";
-import { NextRead } from "@/components/recommendations/next-read";
+import { NextRead, NextReadSkeleton } from "@/components/recommendations/next-read";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { isNarrowed } from "@/shared/book-filters";
 
 import { ActiveFilters } from "./active-filters";
-import { BookCard, BookCardSkeleton } from "./book-card";
+import { BookCard, BookCardSkeleton, bookGridClass } from "./book-card";
 import { bookPageSize, bookPagesQuery } from "./book-queries";
 import { useListFacets } from "./filter-facets";
 import { LibraryToolbar } from "./library-toolbar";
 import { useBookFilters } from "./use-book-filters";
+
+const gridClass = `${bookGridClass} sm:grid-cols-2 xl:grid-cols-3`;
 
 /**
  * The user's books as a responsive grid, narrowed and ordered by the filters
@@ -51,25 +54,30 @@ export function LibraryView() {
   return (
     <div className="flex flex-col gap-4">
       <LibraryToolbar filters={filters} setFilters={setFilters} facets={facets} />
-      {hydrated && !narrowed && <NextRead />}
+      {!narrowed && (hydrated ? <NextRead /> : <NextReadSkeleton />)}
 
-      <section aria-label={t("books")} className="flex flex-col gap-2">
-        <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2">
+      <section aria-label={t("books")} className="flex flex-col gap-4">
+        <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 ${narrowed ? "min-h-11" : "min-h-5"}`}>
           {hydrated && <ActiveFilters facets={facets} filters={filters} setFilters={setFilters} onClearAll={clear} />}
-          <p role="status" className="ml-auto text-right text-sm text-muted-foreground tabular-nums">
+          <div role="status" className="ml-auto text-right text-sm text-muted-foreground tabular-nums">
             {!totals || (narrowed && isPlaceholderData)
-              ? !failed && t("loading")
+              ? !failed && (
+                  <>
+                    <span className="sr-only">{t("loading")}</span>
+                    <Skeleton className="h-4 w-20" />
+                  </>
+                )
               : narrowed
                 ? t("matches", { count: totals.total, total: totals.libraryTotal })
                 : t("count", { count: totals.libraryTotal })}
-          </p>
+          </div>
         </div>
 
         {failed && <LoadError text={t("loadError")} onRetry={() => void query.refetch()} />}
         {books?.length === 0 && <NoResults onClear={clear} />}
 
         {(skeletons > 0 || (books && books.length > 0)) && (
-          <ul className="grid gap-x-10 sm:grid-cols-2 xl:grid-cols-3" aria-busy={skeletons > 0}>
+          <ul className={gridClass} aria-busy={skeletons > 0}>
             {books?.map((book) => (
               <li key={book.id}>
                 <BookCard book={book} />
@@ -91,6 +99,22 @@ export function LibraryView() {
           <p className="border-t py-6 text-center text-sm text-muted-foreground">{t("moreOffline")}</p>
         )}
       </section>
+    </div>
+  );
+}
+
+/** The library before its page arrives: the bar, the next read and the first shelf. */
+export function LibrarySkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-13 rounded-xl" />
+      <NextReadSkeleton />
+      <Skeleton className="my-0.5 ml-auto h-4 w-20" />
+      <div className={gridClass}>
+        {Array.from({ length: 6 }, (_, index) => (
+          <BookCardSkeleton key={index} index={index} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEffect } from "react";
 
-import { useOfflineGuard } from "@/components/offline/offline-guard";
-import { Button } from "@/components/ui/button";
+import { useIsOnline } from "@/components/offline/online-status";
+import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
 
@@ -15,14 +15,19 @@ const lines = ["w-full", "w-[94%]", "w-full", "w-3/5"] as const;
 
 /**
  * The Resumen IA: one paragraph the AI writes when the book is added, which
- * the user can't edit. While it is being written, its lines are drawn; a book
- * without one (from before they existed, or if the AI failed) can ask for it.
+ * the user can't edit nor ask for. While it is being written, its lines are
+ * drawn. A book without one (from before they existed, or because the AI
+ * failed) gets it when it is opened.
  */
 export function BookSummary({ book }: { book: Book }) {
   const t = useTranslations("BookSummary");
   const writeSummary = useWriteSummary();
-  const request = useSummaryRequest(book.id);
-  const guard = useOfflineGuard();
+  const request = useSummaryRequest(book);
+  const online = useIsOnline();
+  const missing = online && !book.summary && !book.summaryPending && !request;
+  useEffect(() => {
+    if (missing) writeSummary(book);
+  }, [missing, writeSummary, book]);
 
   return (
     <section aria-labelledby="book-summary-title" className="flex flex-col gap-2">
@@ -31,35 +36,27 @@ export function BookSummary({ book }: { book: Book }) {
       </h3>
       {book.summary ? (
         <p className="max-w-prose font-heading text-[1.0625rem] leading-relaxed text-pretty">{book.summary}</p>
-      ) : request.pending || book.summaryPending ? (
-        <div className="flex flex-col gap-3 py-1.5">
-          <p role="status" className="sr-only">
-            {t("writing")}
-          </p>
-          {lines.map((width, index) => (
-            <div
-              key={index}
-              aria-hidden
-              className={`h-3.5 animate-pulse rounded-sm bg-muted ${width}`}
-              style={{ animationDelay: `${index * 120}ms` }}
-            />
-          ))}
-        </div>
+      ) : missing || request?.pending || book.summaryPending ? (
+        <>
+          <LoadingStatus>{t("writing")}</LoadingStatus>
+          <SummarySkeleton />
+        </>
       ) : (
-        <div className="flex flex-col items-start gap-3">
-          {request.error ? (
-            <p role="alert" className="text-sm font-medium text-destructive">
-              {request.error instanceof ApiError ? request.error.message : t("error")}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("none")}</p>
-          )}
-          <Button variant="outline" size="touch" {...guard()} onClick={() => writeSummary(book.id)}>
-            <Sparkles aria-hidden />
-            {request.error ? t("retry") : t("write")}
-          </Button>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          {request?.error ? (request.error instanceof ApiError ? request.error.message : t("error")) : t("none")}
+        </p>
       )}
     </section>
+  );
+}
+
+/** The paragraph to come, line by line. */
+export function SummarySkeleton() {
+  return (
+    <div className="flex max-w-prose flex-col gap-3 py-1.5">
+      {lines.map((width, index) => (
+        <Skeleton key={index} delay={index * 120} className={`h-3.5 ${width}`} />
+      ))}
+    </div>
   );
 }

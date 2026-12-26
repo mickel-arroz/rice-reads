@@ -7,10 +7,11 @@ import { OfflineNotice } from "@/components/offline/offline-notice";
 import { Preferences } from "@/components/preferences/preferences";
 
 import { BackToTop } from "./back-to-top";
+import { FallingLeaves } from "./falling-leaves";
 import { AboutLink, BottomNav, HeaderNav } from "./main-nav";
 import { Toaster } from "./toaster";
 
-/** Three spines on a shelf, the middle one in cyanotype: Rice Reads' mark. */
+/** Three spines on a shelf, the middle one in gold: Rice Reads' mark. */
 function BrandMark() {
   return (
     <svg viewBox="0 0 28 28" aria-hidden className="size-7 shrink-0">
@@ -26,7 +27,7 @@ function Brand({ href }: { href: string }) {
   return (
     <Link
       href={href}
-      className="flex min-h-11 items-center gap-2 rounded-lg font-heading text-xl font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg font-heading text-xl font-semibold tracking-tight whitespace-nowrap transition-colors outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <BrandMark />
       Rice Reads
@@ -45,6 +46,7 @@ export function AppShell({ signedIn, children }: { signedIn: boolean; children: 
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <FallingLeaves />
       <a
         href="#content"
         className="sr-only z-50 rounded-lg bg-primary px-4 py-3 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
@@ -53,9 +55,9 @@ export function AppShell({ signedIn, children }: { signedIn: boolean; children: 
       </a>
 
       <header className="sticky top-0 z-30 border-b bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 md:h-16 md:gap-6 md:px-8">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 md:h-16 md:gap-3 md:px-8 lg:gap-6">
           <Brand href={signedIn ? "/library" : "/"} />
-          <HeaderNav className="hidden h-full md:block" />
+          <HeaderNav signedIn={signedIn} className="hidden h-full md:block" />
           <div className="ml-auto flex items-center md:gap-1 max-md:-mr-2">
             <AboutLink />
             <Preferences />

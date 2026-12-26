@@ -9,8 +9,8 @@ import { isBeingAsked, staleBefore } from "@/server/library/ai-claim";
 import type { Library, NotFound } from "@/server/library/library";
 import type { Book } from "@/shared/books";
 import { failure, success, type Outcome } from "@/shared/outcome";
-import type { NextRead, SuggestedBook } from "@/shared/recommendations";
-import { normalizeText } from "@/shared/text";
+import { aiTextLimits, type NextRead, type SuggestedBook } from "@/shared/recommendations";
+import { normalizeText, singleParagraph } from "@/shared/text";
 
 import { askProvider, type NextReadChoice, type RecommendationProvider } from "./provider";
 import type { CoverFinder } from "./cover-finder";
@@ -56,15 +56,18 @@ const idAndTitle = ({ id, title }: Book) => ({ id, title });
 
 export function createNextReads({
   db,
-  library,
+  libraryOn,
   provider,
   coverFinder,
 }: {
   db: Db;
-  library: Library;
+  /** The library over a connection, so adding a book can join a transaction. */
+  libraryOn: (db: Db) => Library;
   provider: RecommendationProvider;
   coverFinder: CoverFinder;
 }): NextReads {
+  const library = libraryOn(db);
+
   async function current(userId: string): Promise<NextRead | null> {
     const [row] = await db.select().from(nextReads).where(eq(nextReads.userId, userId));
     if (!row) return null;
@@ -78,30 +81,46 @@ export function createNextReads({
     if (row.status === "thinking") return { ...after, status: isBeingAsked(row.askedAt) ? "thinking" : "failed" };
     if (row.status !== "ready") return { ...after, status: row.status };
 
-    const book = await chosenBook(userId, row.bookId, row.suggestion);
+    const book = await chosenBook(userId, row);
     // Started, read, sold or given up since: it is no longer what comes next.
     if (book && !isOnHand(book) && !isWanted(book)) return null;
-    return { ...after, status: "ready", reason: row.reason ?? "", book, suggestion: book ? null : row.suggestion };
+    // The synopsis of a book from outside stays in the text once it is added: the user reads the same words.
+    const about = [row.suggestion?.synopsis, row.reason].filter(Boolean).join(" ");
+    return { ...after, status: "ready", about, book, suggestion: book ? null : row.suggestion };
   }
 
   /** The chosen book as it is now in the library; a suggestion may have been added since. */
-  async function chosenBook(userId: string, bookId: string | null, suggestion: SuggestedBook | null) {
+  async function chosenBook(
+    userId: string,
+    { bookId, suggestion }: { bookId: string | null; suggestion: SuggestedBook | null },
+    from = library,
+  ) {
     if (bookId) {
-      const book = await library.getBook(userId, bookId);
+      const book = await from.getBook(userId, bookId);
       return book.ok ? book.value : null;
     }
     if (!suggestion) return null;
-    const found = await library.listBooks(userId, { q: suggestion.title });
+    const found = await from.listBooks(userId, { q: suggestion.title });
     return found.find((book) => normalizeText(book.title) === normalizeText(suggestion.title)) ?? null;
   }
 
   /** The columns that store the AI's choice, or null if it chose what it was told not to. */
   async function settle(choice: NextReadChoice, candidates: Book[], books: Book[]) {
-    const ready = { status: "ready" as const, reason: choice.reason };
-    if ("candidate" in choice) return { ...ready, bookId: candidates[choice.candidate].id };
+    const status = "ready" as const;
+    if ("candidate" in choice) {
+      return { status, reason: singleParagraph(choice.reason, aiTextLimits.nextRead), bookId: candidates[choice.candidate].id };
+    }
     const { book } = choice;
     if (books.some(({ title }) => normalizeText(title) === normalizeText(book.title))) return null;
-    return { ...ready, suggestion: { ...book, coverUrl: await coverFinder.find(book) } };
+    return {
+      status,
+      reason: singleParagraph(choice.reason, aiTextLimits.nextReadReason),
+      suggestion: {
+        ...book,
+        synopsis: singleParagraph(book.synopsis, aiTextLimits.nextReadSynopsis),
+        coverUrl: await coverFinder.find(book),
+      },
+    };
   }
 
   return {
@@ -110,12 +129,13 @@ export function createNextReads({
     async addSuggestion(userId) {
       // The row stays locked while the book is added, so a double tap adds one.
       const added = await db.transaction(async (tx) => {
+        const txLibrary = libraryOn(tx);
         const [row] = await tx.select().from(nextReads).where(eq(nextReads.userId, userId)).for("update");
-        const existing = row && (await chosenBook(userId, row.bookId, row.suggestion));
+        const existing = row && (await chosenBook(userId, row, txLibrary));
         if (existing) return { book: existing, coverUrl: null };
         if (!row?.suggestion) return null;
         const { title, author, coverUrl } = row.suggestion;
-        const book = await library.addBook(userId, { title, author, ownership: "wanted" });
+        const book = await txLibrary.addBook(userId, { title, author, ownership: "wanted" });
         return book.ok ? { book: book.value, coverUrl } : null;
       });
       if (!added) return failure("not-found");

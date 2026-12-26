@@ -1,4 +1,4 @@
-import { Library, Sparkles, type LucideIcon } from "lucide-react";
+import { HandHeart, Library, LibraryBig, Sparkles, type LucideIcon } from "lucide-react";
 
 import type messages from "@/i18n/messages/es.json";
 
@@ -7,6 +7,11 @@ export type NavItem = {
   /** Key under `Nav` in the message catalogs. */
   label: keyof (typeof messages)["Nav"];
   icon: LucideIcon;
+  /**
+   * Only in a wide header and once signed in: elsewhere it is reached from the
+   * library's own page.
+   */
+  wideOnly?: boolean;
 };
 
 /**
@@ -16,5 +21,7 @@ export type NavItem = {
  */
 export const navItems: readonly NavItem[] = [
   { href: "/library", label: "library", icon: Library },
+  { href: "/library/collections", label: "collections", icon: LibraryBig, wideOnly: true },
+  { href: "/library/loans", label: "loans", icon: HandHeart, wideOnly: true },
   { href: "/recommendations", label: "recommendations", icon: Sparkles },
 ];

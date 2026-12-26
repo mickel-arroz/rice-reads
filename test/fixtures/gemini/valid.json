@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"recommendations\": [{\"title\": \"Pedro Páramo\", \"author\": \"Juan Rulfo\", \"categories\": [\"F\"], \"synopsis\": \"Juan Preciado viaja a Comala para buscar a su padre y encuentra un pueblo habitado por murmullos y fantasmas.\"}, {\"title\": \"La invención de Morel\", \"author\": \"Adolfo Bioy Casares\", \"categories\": [\"F\"], \"synopsis\": \"Un fugitivo llega a una isla desierta donde unos visitantes misteriosos repiten, día tras día, la misma semana.\"}, {\"title\": \"Rayuela\", \"author\": \"Julio Cortázar\", \"categories\": [\"F\"], \"synopsis\": \"Horacio Oliveira deambula entre París y Buenos Aires en una novela que puede leerse en más de un orden.\"}]}"
+            "text": "{\"recommendations\": [{\"title\": \"Pedro Páramo\", \"author\": \"Juan Rulfo\", \"synopsis\": \"Juan Preciado viaja a Comala para buscar a su padre y encuentra un pueblo habitado por murmullos y fantasmas.\"}, {\"title\": \"La invención de Morel\", \"author\": \"Adolfo Bioy Casares\", \"synopsis\": \"Un fugitivo llega a una isla desierta donde unos visitantes misteriosos repiten, día tras día, la misma semana.\"}, {\"title\": \"Rayuela\", \"author\": \"Julio Cortázar\", \"synopsis\": \"Horacio Oliveira deambula entre París y Buenos Aires en una novela que puede leerse en más de un orden.\"}]}"
           }
         ],
         "role": "model"

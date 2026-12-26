@@ -50,6 +50,13 @@
       "when": 1798247174516,
       "tag": "0006_drop-categories",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798249103278,
+      "tag": "0007_half-stars",
+      "breakpoints": true
     }
   ]
 }

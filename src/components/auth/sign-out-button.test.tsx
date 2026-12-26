@@ -9,12 +9,13 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   refresh: vi.fn(),
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/auth-client", () => ({ authClient: { signOut: mocks.signOut } }));
 vi.mock("@/components/offline/offline-data", () => ({ clearOfflineData: mocks.clearOfflineData }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }) }));
-vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
+vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: mocks.toastSuccess } }));
 
 const { SignOutButton } = await import("./sign-out-button");
 
@@ -29,6 +30,7 @@ describe("SignOutButton", () => {
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
     expect(mocks.clearOfflineData).toHaveBeenCalled();
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Sesión cerrada.");
     expect(mocks.signOut.mock.invocationCallOrder[0]).toBeLessThan(mocks.clearOfflineData.mock.invocationCallOrder[0]);
   });
 

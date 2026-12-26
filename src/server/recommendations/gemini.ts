@@ -3,7 +3,7 @@ import "server-only";
 import { ApiError, GoogleGenAI, type GenerateContentParameters, type GenerateContentResponse } from "@google/genai";
 import { z } from "zod";
 
-import { recommendationSchema } from "@/shared/recommendations";
+import { aiTextLimits, recommendationSchema } from "@/shared/recommendations";
 
 import type { Locale } from "@/i18n/locale";
 
@@ -27,7 +27,7 @@ const answerSchema = z.object({
   recommendations: z.array(recommendationSchema).min(1).max(maxRecommendations),
 });
 
-const reasonSchema = z.string().trim().min(1).max(600).describe("One or two sentences, addressed to the reader");
+const reasonSchema = z.string().trim().min(1).max(2000).describe("One or two sentences, addressed to the reader");
 
 /** The next read, chosen from the reader's own books. */
 const listedReadSchema = z.object({
@@ -40,7 +40,7 @@ const newReadSchema = z.object({ book: recommendationSchema, reason: reasonSchem
 
 const summarySchema = z.object({
   known: z.boolean().describe("Whether you know this exact book"),
-  summary: z.string().trim().max(2000).describe("One paragraph of about 60 words; empty if you don't know the book"),
+  summary: z.string().trim().max(2000).describe("One paragraph of about 45 words; empty if you don't know the book"),
 });
 
 /**
@@ -68,7 +68,7 @@ function withoutKeywords(schema: unknown, keywords: string[]): unknown {
 const languageNames: Record<Locale, string> = { es: "Spanish", en: "English" };
 
 const tasteInstruction =
-  "Some books come with the reader's own rating, from 1 to 5 stars, and a comment on why. Those are their tastes: " +
+  "Some books come with the reader's own rating, from 0.5 to 5 stars, and a comment on why. Those are their tastes: " +
   "weigh them above everything else, look for what they praised and avoid what bothered them.";
 
 function systemInstruction(locale: Locale): string {
@@ -82,6 +82,15 @@ function systemInstruction(locale: Locale): string {
     `Give each title as published in ${language} when such an edition exists, otherwise the original title.`,
   ].join("\n");
 }
+
+/** The limit, said in words too: models count those better. What still overflows is cut before storing it. */
+const atMost = (characters: number) =>
+  `Never exceed ${characters} characters, spaces included (about ${Math.floor(characters / 7)} words): write complete sentences that fit.`;
+
+/** The screen shows both next to the text: repeating them wastes its few lines. */
+const noTitleNorAuthor =
+  "Never mention the book's title or its author's name, which the reader already sees next to your text: " +
+  "spend those words on the plot, the themes and what makes it worth reading.";
 
 const lines = (items: string[]) => items.map((item) => `- ${item}`);
 
@@ -107,9 +116,10 @@ function nextReadInstruction(locale: Locale, fromLibrary: boolean): string {
       : [
           "Choose exactly one real, published book that is not in their library, nor another edition of one that is.",
           `Give its title as published in ${language} when such an edition exists, otherwise the original title.`,
-          `Write the synopsis in ${language}, in two or three sentences, without spoilers.`,
+          `Write the synopsis in ${language}, in one or two sentences, without spoilers or line breaks. ${atMost(aiTextLimits.nextReadSynopsis)}`,
         ]),
-    `Give the reason in ${language}, in one or two short sentences without spoilers, speaking to the reader about their tastes.`,
+    noTitleNorAuthor,
+    `Give the reason in ${language}, in one or two short sentences without spoilers or line breaks, speaking to the reader about their tastes. ${atMost(fromLibrary ? aiTextLimits.nextRead : aiTextLimits.nextReadReason)}`,
   ].join("\n");
 }
 
@@ -134,7 +144,10 @@ function nextReadPrompt({ finished, reading, history, candidates, excludeTitles 
 function summaryInstruction(locale: Locale): string {
   return [
     "You tell a reader what a book is about before they read it.",
-    `Write a single paragraph in ${languageNames[locale]} of about four lines (50 to 70 words): what it is about, the themes it touches or its main message.`,
+    `Write a single paragraph in ${languageNames[locale]} of up to four lines: what it is about, the themes it touches or its main message.`,
+    atMost(aiTextLimits.summary),
+    noTitleNorAuthor,
+    "Write it as one block of text: no line breaks, lists or headings.",
     "Never reveal the ending, twists or anything a reader would rather discover, and don't judge or sell the book.",
     "If you don't know this exact book, say so with `known` instead of guessing.",
   ].join("\n");

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { clearOfflineData } from "@/components/offline/offline-data";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { getActiveQueryClient } from "@/components/query/query-provider";
+import { useConfirm } from "@/components/query/use-confirm";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 
@@ -21,6 +22,7 @@ import { authClient } from "@/lib/auth-client";
 export function SignOutButton() {
   const t = useTranslations("Auth");
   const router = useRouter();
+  const confirm = useConfirm();
   const [pending, setPending] = useState(false);
   const guard = useOfflineGuard();
 
@@ -36,6 +38,7 @@ export function SignOutButton() {
     }
     // Signed out: even if wiping fails, another user never sees this cache (its buster is the user id).
     await clearOfflineData(getActiveQueryClient()).catch((error: unknown) => console.error("[sign-out]", error));
+    confirm({ key: "signedOut" });
     router.replace("/");
     router.refresh();
   }

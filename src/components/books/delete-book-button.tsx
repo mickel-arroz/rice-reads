@@ -16,11 +16,11 @@ export function DeleteBookButton({ book, onDeleted }: { book: Pick<Book, "id" | 
 
   return (
     <ConfirmDestructive
-      trigger={<Button variant="destructive" size="touch" />}
+      trigger={<Button variant="ghost" size="touch" className="px-3 text-sm text-destructive hover:bg-destructive/10 hover:text-destructive" />}
       triggerContent={
         <>
           <Trash2 aria-hidden />
-          {t("delete")}
+          <span className="max-sm:sr-only">{t("delete")}</span>
         </>
       }
       title={t("deleteTitle", { title: book.title })}

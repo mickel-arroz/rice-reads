@@ -16,8 +16,9 @@ const saved = (book: Partial<Book>): Book => ({
   id: "8f0c2a4e-8f8d-4a43-9c55-1b1a3f4f7e10",
   title: "Rayuela",
   author: "Julio Cortázar",
-  description: null,
-  categories: [],
+  summary: null,
+  summaryPending: false,
+  rating: null,
   readingStatus: "pending",
   ownership: "owned",
   loan: null,
@@ -70,13 +71,13 @@ describe("useAddBook", () => {
   it("confirms a book added to the library by its saved title, even after the form is gone", async () => {
     fetchMock.mockResolvedValue(Response.json(saved({ title: "Rayuela" })));
     renderAdd(newBook({ title: "rayuela " }));
-    expect(await screen.findByText("«Rayuela» está en tu biblioteca.")).toBeInTheDocument();
+    expect(await screen.findByText('"Rayuela" está en tu biblioteca.')).toBeInTheDocument();
   });
 
   it("confirms a wanted book as added to the wishlist", async () => {
     fetchMock.mockResolvedValue(Response.json(saved({ title: "Ficciones", ownership: "wanted" })));
     renderAdd(newBook({ title: "Ficciones", ownership: "wanted" }));
-    expect(await screen.findByText("«Ficciones» está en tus deseados.")).toBeInTheDocument();
+    expect(await screen.findByText('"Ficciones" está en tus deseados.')).toBeInTheDocument();
   });
 
   it("says nothing when the change fails (the form shows the error)", async () => {

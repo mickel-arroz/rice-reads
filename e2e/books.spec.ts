@@ -38,28 +38,22 @@ test.describe("in Spanish", () => {
     await expect(page).toHaveURL("/library/new");
     await page.getByRole("textbox", { name: "Título" }).fill("Cien años de soledad");
     await page.getByRole("textbox", { name: "Autor" }).fill("Gabriel García Márquez");
-    await page.getByRole("textbox", { name: "Descripción" }).fill("La historia de los Buendía en Macondo.");
-    await page.getByRole("checkbox", { name: "Ficción" }).check();
     await page.getByRole("button", { name: "Guardar" }).click();
 
-    await expect(page).toHaveURL(/\/library\/[0-9a-f-]{36}$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Cien años de soledad" })).toBeVisible();
-    const book = page.getByRole("article");
+    // The new book opens in the panel, over the library, and the AI writes its summary.
+    await expect(page).toHaveURL(/\/library\?book=[0-9a-f-]{36}$/);
+    const book = page.getByRole("dialog", { name: "Cien años de soledad" });
     await expect(book.getByText("Gabriel García Márquez")).toBeVisible();
-    await expect(book.getByText("Ficción")).toBeVisible();
+    await expect(book.getByRole("region", { name: "Resumen IA" }).getByText(/qué conservar y qué dejar atrás/)).toBeVisible();
 
-    await book.getByRole("link", { name: "Editar" }).click();
+    await book.getByRole("button", { name: "Editar" }).click();
     await expect(page.getByRole("textbox", { name: "Título" })).toHaveValue("Cien años de soledad");
     await page.getByRole("textbox", { name: "Título" }).fill("El otoño del patriarca");
-    await page.getByRole("checkbox", { name: "Ficción" }).uncheck();
-    await page.getByRole("checkbox", { name: "Biografías, literatura y estudios literarios" }).check();
     await page.getByRole("button", { name: "Guardar" }).click();
 
-    await expect(page.getByRole("heading", { level: 1, name: "El otoño del patriarca" })).toBeVisible();
-    await expect(book.getByText("Biografías, literatura y estudios literarios")).toBeVisible();
-    await expect(book.getByText("Ficción")).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "El otoño del patriarca" })).toBeVisible();
 
-    await page.getByRole("link", { name: "Volver a la biblioteca" }).click();
+    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
     await expect(main.getByRole("link", { name: /El otoño del patriarca/ })).toBeVisible();
   });
 
@@ -77,13 +71,13 @@ test.describe("in Spanish", () => {
     await page.getByRole("textbox", { name: "Título" }).fill("Pedro Páramo");
     await page.getByRole("textbox", { name: "Autor" }).fill("Juan Rulfo");
     await page.getByRole("button", { name: "Guardar" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "Pedro Páramo" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Pedro Páramo" })).toBeVisible();
 
     await page.getByRole("button", { name: "Borrar" }).click();
     const dialog = page.getByRole("alertdialog");
     await dialog.getByRole("button", { name: "Cancelar" }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole("heading", { level: 1, name: "Pedro Páramo" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Pedro Páramo" })).toBeVisible();
 
     await page.getByRole("button", { name: "Borrar" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Borrar" }).click();
@@ -108,10 +102,9 @@ test.describe("in English", () => {
     await page.getByRole("main").getByRole("link", { name: "Add book" }).first().click();
     await page.getByRole("textbox", { name: "Title" }).fill("Dune");
     await page.getByRole("textbox", { name: "Author" }).fill("Frank Herbert");
-    await page.getByRole("checkbox", { name: "Fiction" }).check();
     await page.getByRole("button", { name: "Save" }).click();
 
-    await expect(page.getByRole("heading", { level: 1, name: "Dune" })).toBeVisible();
-    await expect(page.getByRole("article").getByText("Fiction")).toBeVisible();
+    const book = page.getByRole("dialog", { name: "Dune" });
+    await expect(book.getByRole("region", { name: "AI summary" }).getByText(/what to keep and what to leave behind/)).toBeVisible();
   });
 });

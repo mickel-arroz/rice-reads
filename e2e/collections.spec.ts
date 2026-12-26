@@ -46,10 +46,10 @@ test("a reader creates a collection, adds a book to it and filters the library b
   await page.getByRole("button", { name: "Crear" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Ya tienes una colección con ese nombre.");
 
-  // Add a book to it from the book's page.
+  // Add a book to it from the book's panel.
   await page.goto("/library");
   await page.getByRole("link", { name: "Rayuela" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Rayuela" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Rayuela" })).toBeVisible();
   const chip = page.getByRole("checkbox", { name: "Para el verano" });
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
   await chip.check();
@@ -66,7 +66,7 @@ test("a reader creates a collection, adds a book to it and filters the library b
 
   // Deleting the collection keeps its book.
   await page.goto("/library/collections");
-  await page.getByRole("button", { name: "Borrar «Para el verano»" }).click();
+  await page.getByRole("button", { name: 'Borrar "Para el verano"' }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Borrar colección" }).click();
   await expect(page.getByRole("heading", { name: "Aún no tienes colecciones" })).toBeVisible();
   await page.goto("/library");

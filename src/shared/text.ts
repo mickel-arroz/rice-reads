@@ -17,3 +17,17 @@ const collator = new Intl.Collator("es", { sensitivity: "base", numeric: true })
 export function compareText(a: string, b: string): number {
   return collator.compare(a, b);
 }
+
+/**
+ * The text as one paragraph (line breaks and repeated spaces become a single
+ * space), quoting with "", of at most `max` characters: a longer one is cut after its last
+ * whole sentence that fits or, if that leaves too little, after a word with "…".
+ */
+export function singleParagraph(text: string, max: number): string {
+  const paragraph = text.replace(/[\u00ab\u00bb\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
+  if (paragraph.length <= max) return paragraph;
+  const sentences = /^.*[.!?…][")]*(?= )/.exec(paragraph.slice(0, max + 1))?.[0] ?? "";
+  if (sentences.length >= max / 2) return sentences;
+  const words = paragraph.slice(0, max);
+  return `${words.slice(0, Math.max(words.lastIndexOf(" "), 0) || max - 1).replace(/[,;:]$/, "")}…`;
+}

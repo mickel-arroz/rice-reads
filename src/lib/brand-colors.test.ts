@@ -14,7 +14,7 @@ function token(block: ":root" | ".dark", name: string): string | undefined {
 describe("brandColors", () => {
   it("matches the tokens of globals.css", () => {
     expect(token(":root", "background")).toBe(brandColors.paper);
-    expect(token(".dark", "background")).toBe(brandColors.prussian);
-    expect(token(":root", "primary")).toBe(brandColors.cyanotype);
+    expect(token(".dark", "background")).toBe(brandColors.night);
+    expect(token(".dark", "action")).toBe(brandColors.gold);
   });
 });

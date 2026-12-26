@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { recommendationProviderFromEnv } from "./provider-from-env";
 
 const request = {
-  history: [{ title: "Cien años de soledad", author: "Gabriel García Márquez", categories: ["F" as const] }],
+  history: [{ title: "Cien años de soledad", author: "Gabriel García Márquez" }],
   excludeTitles: ["Cien años de soledad"],
   locale: "es" as const,
 };

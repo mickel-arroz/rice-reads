@@ -11,11 +11,11 @@ instalable (PWA), pensada primero para el móvil, en español e inglés.
 
 | Biblioteca (escritorio) | Biblioteca de noche |
 | --- | --- |
-| ![La biblioteca en el escritorio: libros sin portada encuadernados en tela cianotipo, con su estado, posesión y un préstamo](docs/screenshots/library-desktop-light.webp) | ![La misma biblioteca en el tema oscuro, sobre azul de Prusia](docs/screenshots/library-desktop-dark.webp) |
+| ![La biblioteca en el escritorio: libros sin portada encuadernados en tela, con su estado, posesión y un préstamo](docs/screenshots/library-desktop-light.webp) | ![La misma biblioteca en el tema oscuro, sobre azul de Prusia](docs/screenshots/library-desktop-dark.webp) |
 
 | Biblioteca (móvil) | Un libro | Recomendaciones | Portada |
 | --- | --- | --- | --- |
-| ![La biblioteca en el móvil, con la barra inferior](docs/screenshots/library-mobile-light.webp) | ![La página de un libro en el tema oscuro, con su portada y su estado](docs/screenshots/book-mobile-dark.webp) | ![Recomendaciones de IA con sinopsis y el botón para añadir a deseados](docs/screenshots/recommendations-mobile-dark.webp) | ![La portada de la app con el estante de libros](docs/screenshots/landing-desktop-light.webp) |
+| ![La biblioteca en el móvil, con la barra inferior](docs/screenshots/library-mobile-light.webp) | ![El panel de un libro en el tema oscuro, con su portada, su estado y su resumen](docs/screenshots/book-mobile-dark.webp) | ![Recomendaciones de IA con sinopsis y el botón para añadir a deseados](docs/screenshots/recommendations-mobile-dark.webp) | ![La portada de la app con el estante de libros](docs/screenshots/landing-desktop-light.webp) |
 
 Capturas reales de la app (`pnpm build && pnpm screenshots`, ver
 `scripts/screenshots/`), con los mismos servicios falsos que las E2E.
@@ -96,18 +96,16 @@ arquitectura en [`docs/adr/`](docs/adr).
   código de API. `e2e/api-errors.spec.ts` lo comprueba contra el build de
   producción.
 
-## Biblioteca: libros y categorías
+## Biblioteca
 
 - **Contrato compartido** (`src/shared/`, sin Next.js ni React, lo importan el
   backend, el BFF y los formularios): `books.ts` tiene los esquemas Zod de lo que
   manda el cliente (`newBookSchema`, `bookChangesSchema`), los límites
   (`bookLimits`), los enums de estado de lectura y posesión, y el tipo `Book` que
-  devuelve el BFF (fechas como cadenas ISO). `categories.ts` tiene los códigos
-  Thema (`categoryCodes`); sus etiquetas están en el grupo `Categories` de los
-  catálogos.
+  devuelve el BFF (fechas como cadenas ISO).
 - **Backend** (`src/server/library/library.ts`): `createLibrary(db, coverStorage)`
   da la interfaz `Library` (`addBook`, `getBook`, `updateBook`, `removeBook`,
-  `listBooks`, `setCover`, `removeCover`), siempre con el id del usuario de la
+  `listBooks`, `listBookPage`, `setCover`, `removeCover`), siempre con el id del usuario de la
   sesión y con `Outcome` como respuesta. Un libro ajeno se comporta como
   inexistente (`"not-found"`): toda consulta de un libro o una colección pasa por
   `ownBook`/`ownCollection` (`scope.ts`), que juntan la comprobación del id
@@ -118,10 +116,16 @@ arquitectura en [`docs/adr/`](docs/adr).
   mayúsculas, `normalizeText` de `src/shared/text.ts`), que el módulo reescribe
   en cada cambio. `src/shared/text.ts` también da `compareText`, el único
   `Intl.Collator` de la app (servidor y navegador ordenan igual).
-- **BFF**: `GET`/`POST /api/books` (`{ books: Book[] }` / `Book` con 201),
+- **Por lotes** ([ADR 0007](docs/adr/0007-la-biblioteca-se-pide-por-lotes.md)):
+  `GET /api/books?limit=24&cursor=…` da un `BookPage`: los libros del lote, cuántos
+  coinciden, cuántos hay en toda la biblioteca y `nextCursor` (null en el último).
+  Sin `limit` los da todos. En el cliente es una consulta infinita con su
+  propia clave (`book-queries.ts`): pide el siguiente lote casi una pantalla antes del
+  final y dibuja una silueta por cada libro que viene.
+- **BFF**: `GET`/`POST /api/books` (`BookPage` / `Book` con 201),
   `GET`/`PATCH`/`DELETE /api/books/:id` (`Book` / `Book` / 204; 404 si no es
-  suyo) y `GET /api/categories` (`{ categories: { code, label }[] }`, pública, en
-  el idioma de la petición). El cuerpo se valida con `readJsonBody(request,
+  suyo) y `GET /api/books/authors` (los autores de toda la biblioteca,
+  para el filtro). El cuerpo se valida con `readJsonBody(request,
   schema)` (`src/app/api/_lib/json-body.ts`): 400 `INVALID_INPUT` si no cuadra.
 - **Cliente** (TanStack Query): las páginas privadas tienen un único
   `QueryClient` (`src/components/query/`). El navegador llama al BFF con
@@ -142,16 +146,18 @@ arquitectura en [`docs/adr/`](docs/adr).
   `meta.invalidates` (su primer segmento: `["books"]`). Por eso toda clave de
   consulta empieza por su dominio y toda mutación declara `meta.invalidates`
   (aunque actualice su caché con `setQueryData`): sin él, las otras pestañas no
-  se enteran hasta el siguiente refresco. Las pantallas sólo muestran «cargando»
+  se enteran hasta el siguiente refresco. Las pantallas sólo muestran "cargando"
   sin datos (`isPending`) y un error de un refresco en segundo plano no tapa los
   datos que ya hay (salvo un 404: el libro se borró en otro sitio).
-- **Pantallas**: `/library` (lista y estado vacío), `/library/new`,
-  `/library/[id]` y `/library/[id]/edit`. Los componentes están en
+- **Pantallas**: `/library` (lista y estado vacío) y `/library/new`. Un libro no
+  tiene página: se abre en `BookPanel`, que entra por la derecha sobre la pantalla en
+  la que se está, con `?book=<id>` en la URL ("atrás" lo cierra). `/library/[id]`
+  sólo redirige ahí, para los enlaces antiguos. Los componentes están en
   `src/components/books/`: `BookForm` (react-hook-form; su esquema es el del BFF
   más el estado tal como se elige: posesión, estado de lectura salvo en un libro
   deseado, y a quién y desde cuándo si está prestado; sale con las reglas de
-  `applyStatusChange` ya aplicadas), `BookStatusFields`, `CategoryPicker`,
-  `BookCard`, `BookCover`, `BookDetail`, `LibraryView` y `DeleteBookButton` (con
+  `applyStatusChange` ya aplicadas), `BookStatusFields`,
+  `BookCard`, `BookCover`, `BookPanel`, `LibraryView` y `DeleteBookButton` (con
   confirmación). Al añadir un libro se puede elegir su Portada (`CoverChooser`,
   que estampa en la encuadernación el título y el autor según se escriben); se
   sube justo después de crear el libro.
@@ -165,12 +171,16 @@ arquitectura en [`docs/adr/`](docs/adr).
   devuelve la regla rota como fallo; el BFF responde 400 `INVALID_STATUS`. La migración `0002` repite las reglas como `CHECK`. Para
   añadir un libro deseado (p. ej. desde una recomendación) basta
   `POST /api/books` con `ownership: "wanted"`.
+- **Valoración**: `rating` (`{ stars, comment? }`, de 0,5 a 5 de media en media) en
+  `PATCH /api/books/:id`; `null` la quita, con su comentario. Sólo la muestra un
+  libro leído o abandonado; si deja de estarlo se conserva, oculta. Al pasar a esos
+  estados `RatingPrompt` la pregunta.
 - **Préstamos**: no tienen endpoint propio: son
   `GET /api/books?ownership=lent&sort=lent` (el que lleva más tiempo fuera
   primero), en la pantalla `/library/loans`. `sort=lent` sólo lo acepta el BFF
   (`allBookSorts`); el selector de orden muestra `bookSorts`. En la lista y el
-  detalle, `BookStatusControls` cambia estado y posesión con selects nativos
-  (`NativeSelect`); elegir "prestado" abre `LendBookDialog`. Un libro prestado
+  detalle, `BookStatusControls` cambia estado y posesión con desplegables
+  (`Select`); elegir "prestado" abre `LendBookDialog`. Un libro prestado
   muestra su `LoanLine`, con "Editar" (corrige a quién y desde cuándo, con el
   mismo diálogo) y "Devuelto" (lo vuelve a en mi biblioteca). Las fechas de
   préstamo se leen y se escriben con [date-fns](https://date-fns.org)
@@ -179,16 +189,17 @@ arquitectura en [`docs/adr/`](docs/adr).
   (`bookFiltersSchema`, `BookFilters`) y es el mismo en la URL de `/library`, en
   `GET /api/books` y en `Library.listBooks(userId, filters)`. Parámetros: `q`
   (palabras que deben estar todas en título o autor, sin acentos ni mayúsculas,
-  vía `search_text`), `status`, `ownership`, `category` y `collection` (ids de
-  Colecciones; repetibles: basta con uno de los valores), `author` (sin mayúsculas ni acentos: «julio cortazar» encuentra
-  «Julio Cortázar») y `sort` (`newest` por defecto, `title`, `author`; título y
+  vía `search_text`), `status`, `ownership` y `collection` (ids de
+  Colecciones; repetibles: basta con uno de los valores), `author` (sin mayúsculas ni acentos: "julio cortazar" encuentra
+  "Julio Cortázar") y `sort` (`newest` por defecto, `title`, `author`; título y
   autor se ordenan con `compareText`, sin importar acentos; y `lent`, el de los
   préstamos). Los filtros se combinan con Y; un valor inválido da 400
   `INVALID_INPUT` en el BFF y se descarta en la URL (`readBookFilters`). La
   clave de una lista filtrada es `bookKeys.list(query)`, bajo `bookKeys.lists()`,
   con `query` la cadena canónica de `bookFiltersToSearchParams`. En el cliente, `useBookFilters` guarda los filtros en la
-  URL con `history.replaceState` y `LibraryFilters` los muestra (búsqueda,
-  panel de filtros, orden y etiquetas de filtros activos con "Limpiar todo").
+  URL con `history.replaceState` y `LibraryToolbar` los muestra en una sola
+  línea: la búsqueda y, dentro de ella, los botones de filtros y de orden, cada uno
+  con su desplegable. `ActiveFilters` lista los activos con "Limpiar todo".
   Un filtro nuevo es una clave más en el esquema, en `searchParam`, en
   `listKeys` si es una lista, y una condición en `filterConditions`
   (`library.ts`); `readBookFilters` (la URL) usa una versión tolerante del
@@ -201,11 +212,11 @@ arquitectura en [`docs/adr/`](docs/adr).
   muchos; borrar una colección o un libro sólo borra el enlace). Backend:
   `createCollections(db)` (`src/server/library/collections.ts`,
   `const { collections } = await getRuntime()`). Un nombre repetido es el
-  fallo `"name-taken"` (ver «Fallos del dominio»). BFF: `GET`/`POST /api/collections` (`{ collections: Collection[] }`
+  fallo `"name-taken"` (ver "Fallos del dominio"). BFF: `GET`/`POST /api/collections` (`{ collections: Collection[] }`
   por nombre / `Collection` con 201), `PATCH`/`DELETE /api/collections/:id`
   (`Collection` / 204) y `PUT`/`DELETE /api/collections/:id/books/:bookId`
   (idempotentes, devuelven la `Collection`). Una `Collection` (`src/shared/collections.ts`)
-  trae `bookCount` y `bookIds` (el último añadido primero), así que la página
+  trae `bookCount` y `bookIds` (el último añadido primero), así que el panel
   de un libro sabe en cuáles está sin cambiar el tipo `Book`. 404 si la
   colección o el libro no son del usuario; 409 `COLLECTION_NAME_TAKEN` si el
   nombre ya existe; un `collection` ajeno en `GET /api/books` no encuentra
@@ -213,7 +224,7 @@ arquitectura en [`docs/adr/`](docs/adr).
   `collectionKeys.all` (`["collections"]`); añadir o quitar un libro y borrar
   una colección invalidan también `bookKeys.lists()`. Pantalla
   `/library/collections` (`CollectionsView`, cada colección dibujada como lomos
-  en un estante con `SpineStack`) y, en la página del libro,
+  en un estante con `SpineStack`) y, en el panel del libro,
   `BookCollections` (chips que guardan al tocarlos; el estado tocado vive en
   React mientras responde el servidor, porque TanStack notifica los cambios de
   caché en otro tick y un checkbox controlado se desmarcaría un instante).
@@ -309,9 +320,9 @@ de sus 10 GB gratuitos.
 ## Recomendaciones
 
 - **Puerto** `RecommendationProvider` (`src/server/recommendations/provider.ts`):
-  recibe el historial de lectura (título, autor y categorías de los libros
-  leídos), los títulos ya presentes en la biblioteca y el idioma, y devuelve
-  `{ title, author, categories, synopsis }[]` (`Recommendation`, en
+  recibe el historial de lectura (título, autor y valoración de los
+  libros leídos), los títulos ya presentes en la biblioteca y el idioma, y devuelve
+  `{ title, author, synopsis }[]` (`Recommendation`, en
   `src/shared/recommendations.ts`, salido del esquema Zod
   `recommendationSchema`). Falla siempre con `RecommendationProviderError`:
   `unavailable` (caída, sobrecarga, timeout o cuota agotada) o `failed`
@@ -321,8 +332,7 @@ de sus 10 GB gratuitos.
   (`provider-from-env.ts`): `mock` (determinista, sin red: lo usan `pnpm dev`, las
   pruebas y las E2E) y `gemini` (`gemini.ts`, Google AI Studio con
   `@google/genai`): pide salida estructurada con un JSON Schema
-  (`responseJsonSchema`, derivado del esquema Zod con `z.toJSONSchema`; las
-  categorías van como `enum` de códigos Thema) y valida la respuesta con ese
+  (`responseJsonSchema`, derivado del esquema Zod con `z.toJSONSchema`) y valida la respuesta con ese
   mismo esquema; 20 s de timeout y sin reintentos, para no gastar cuota. Sin
   `RECOMMENDATION_PROVIDER` vale `mock` fuera de Vercel y `gemini` en Vercel:
   un deploy sin `GEMINI_API_KEY` falla al arrancar en vez de servir el mock.
@@ -337,7 +347,20 @@ de sus 10 GB gratuitos.
   consulta `recommendationsQuery(locale)` sólo corre cuando el usuario la pide
   (`enabled: false`, sin refresco en segundo plano ni reintentos) y la última
   respuesta queda en caché durante la sesión. Aceptar una recomendación es
-  `useAddBook` con `ownership: "wanted"` y la sinopsis como descripción.
+  `useAddBook` con `ownership: "wanted"`.
+- **Resumen IA** (`book-summaries.ts`, `POST /api/books/:id/summary`): lo pide solo
+  el panel del libro cuando no lo hay, se guarda y no se vuelve a pedir
+  ([ADR 0008](docs/adr/0008-textos-de-ia-guardados.md)). Cambiar el título o el autor
+  lo descarta. No se puede editar. Ocupa 300 caracteres como máximo y la Siguiente
+  lectura 400 (`aiTextLimits`): se le pide a la IA y se recorta al guardar.
+- **Siguiente lectura** (`next-reads.ts`): marcar un libro como leído la solicita
+  dentro de `Library.updateBook`; `POST /api/next-read` hace que la IA elija (una vez
+  por solicitud) y `GET /api/next-read` da la guardada. Elige entre los pendientes
+  de la biblioteca; si no hay, entre los deseados; si tampoco, propone un libro de
+  fuera, con portada de Open Library (`COVER_FINDER`), y `POST /api/next-read/book` lo
+  añade a deseados.
+- Los textos de la IA se guardan en un solo párrafo (`singleParagraph`) y no repiten
+  el título ni el autor, que ya se ven al lado.
 - **Pruebas**: el adaptador de Gemini se prueba con respuestas grabadas en
   `test/fixtures/gemini/` (con el formato de la API); el BFF, con
   `startTestBff({ recommendationProvider })` para inyectar otro proveedor.
@@ -348,15 +371,18 @@ de sus 10 GB gratuitos.
 2. En Vercel: `RECOMMENDATION_PROVIDER=gemini` y `GEMINI_API_KEY=<la clave>`.
    `GEMINI_MODEL` es opcional (por defecto `gemini-3.5-flash-lite`, del plan
    gratuito). En el plan gratuito Google puede usar las peticiones para mejorar
-   sus productos: sólo viajan títulos, autores y categorías.
+   sus productos: viajan títulos, autores y las valoraciones
+   con su comentario.
+
 ## PWA y modo sin conexión
 
 La app se instala en la pantalla de inicio y, sin conexión, se puede consultar
 pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
 
 - **Manifest**: `src/app/manifest.ts` (`/manifest.webmanifest`: nombre, `standalone`,
-  `start_url` `/library`, color cían). Los íconos (`public/icons/`, `src/app/icon.svg`,
-  `src/app/apple-icon.png`) salen de `scripts/generate-icons.mjs`
+  `start_url` `/library`, color negro). Los íconos (`public/icons/`, `src/app/icon.svg`,
+  `src/app/apple-icon.png`) y el
+  favicon son la marca de la cabecera y salen de `scripts/generate-icons.mjs`
   (`node scripts/generate-icons.mjs`) y se commitean.
 - **Service worker** ([Serwist](https://serwist.pages.dev), `@serwist/turbopack`): el
   código está en `src/sw/sw.ts` (con su propio `tsconfig`, por los tipos de worker) y
@@ -425,38 +451,40 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   hace que toda animación de `motion` respete `prefers-reduced-motion`
   (`reducedMotion="user"`); las transiciones CSS lo respetan en `globals.css`.
 - **Navegación**: `src/components/layout/app-shell.tsx` enmarca todas las páginas de
-  `src/app/(client)`, con barra inferior en móvil y barra lateral desde `md`. Los
-  destinos están en `src/components/layout/nav-items.ts`. Los objetivos táctiles miden
+  `src/app/(client)`, con barra inferior en móvil y todo en la cabecera desde `md`
+  (Colecciones y Prestados, desde `lg`; en pantallas menores se llega desde la
+  biblioteca). Los destinos están en `src/components/layout/nav-items.ts`. La portada
+  es sólo para quien no ha entrado: con sesión, `/` lleva a `/library`. Los objetivos táctiles miden
   al menos 44 px (`size="touch"` e `size="icon-touch"` en `Button`).
 
-## Dirección visual: «Cianotipo»
+## Dirección visual: "Tela y oro"
 
 Toda pantalla nueva sigue esta dirección (y se diseña con la skill
-`frontend-design:frontend-design`). El cianotipo es la copia fotográfica cian con
-la que se ilustró el primer libro con fotografías: papel frío y tinta cian de
-día, el fondo azul de Prusia de la copia de noche.
+`frontend-design:frontend-design`). La app es un libro
+encuadernado: otoño de día (avena, tinta castaña, hoja rojiza y ocre), tela negra mate
+estampada en oro de noche.
 
-- **Tipografía** (`next/font`, autoalojadas: funcionan sin conexión): **Literata**
-  (`font-heading`), diseñada para leer libros en pantalla, en títulos de página,
-  títulos de libro y cabeceras de sección; **Hanken Grotesk** (`font-sans`) en
-  todo lo demás. Autor de un libro en cursiva. Escala: `text-display` (portada),
+- **Tipografía** (`next/font`, autoalojadas: funcionan sin conexión): **Ysabeau
+  Office** (`font-heading`), una humanista sin remates con las proporciones de Garamond
+  y cifras alineadas para los números de una serie, en títulos de página, títulos de
+  libro y cabeceras de sección; **Instrument Sans** (`font-sans`) en todo lo demás. Autor de un libro en cursiva. Escala: `text-display` (portada),
   título de página 2–2.5 rem (`PageHeader`), sección `text-lg`–`text-2xl`, cuerpo
   `text-base`/`text-lg` con `leading-relaxed`, líneas de menos de ~75 caracteres.
-- **Paleta** (tokens de `src/app/globals.css`; nunca colores sueltos): Papel
-  `#f3f8f8` (`background`), Tinta `#0f2c36` (`foreground`), Cianotipo `#0a6a86` /
-  `#5ed0e5` en oscuro (`primary`), Agua `#d3ece7` y Verdín `#145e52`
-  (`accent` / `accent-foreground`), Prusia `#0a2230` (fondo oscuro). Además:
+- **Paleta** (tokens de `src/app/globals.css`; nunca colores sueltos): en claro, Avena
+  `#d9cbb8` (`background`), Castaña `#2a1c14` (`foreground`), Hoja `#87391b` en los botones
+  (`action`; enlaces y navegación, `primary`, `#7a3216`) y Ocre `#8a5206` en las estrellas y
+  la cinta (`gilt`); en oscuro, Tela negra `#100f0f` y Oro `#eab54e` en todo lo anterior. Además:
   `bg-shelf` (el estante), `shadow-book` (la sombra de un libro) y `bg-scrim`
   (detrás de los diálogos), `shadow-shelf` (la del estante) y `shadow-press` (la
-  del botón principal), teñidas de Tinta o Prusia, nunca grises. Las telas de
+  del botón principal), teñidas de Tinta. Las telas de
   encuadernación son `--cloth-1`…`--cloth-5` con su tinta `--cloth-ink` (iguales en
   los dos temas: un libro es un objeto). Los colores que viven fuera del CSS (el
   `themeColor` del navegador, el manifest, los íconos) salen de
   `src/lib/brand-colors.ts`, que una prueba compara con `globals.css`. Texto ≥ 4.5:1
   y bordes de controles (`input`) ≥ 3:1 en los dos temas.
 - **Lo memorable es el libro**: `BookCover` sin portada dibuja una
-  encuadernación de tela cianotipo (color según el título, título y autor
-  estampados en un marco; sólo la inicial si mide menos de 6 rem) y los libros
+  encuadernación de tela ilustrada, con una de dieciocho escenas (`BindingScene`) y las letras en oro
+  (tela y escena salen del título; sólo la inicial si mide menos de 6 rem) y los libros
   se apoyan en un estante (`bg-shelf`). El resto de la interfaz es sobrio.
 - **Radios por jerarquía**: portadas `rounded-cover` (3 px, objeto físico),
   controles `rounded-lg`, tarjetas y paneles `rounded-2xl`, chips `rounded-full`.
@@ -464,22 +492,34 @@ día, el fondo azul de Prusia de la copia de noche.
   bloques, `gap-4` dentro de una tarjeta. Táctil: 44 px mínimo
   (`size="touch"`, `Input` ya mide 44 px).
 - **Componentes compartidos**: `PageHeader` (título, entradilla y acciones),
-  `EmptyState` (un vacío como invitación a actuar), `QueryView` (cargando, error
-  con reintento o los datos: un error de un refresco nunca tapa lo que ya se ve),
+  `EmptyState` (un vacío como invitación a actuar), `QueryView` (el esqueleto de lo que
+  viene, error con reintento o los datos: un error de un refresco nunca tapa lo que ya se ve),
   `ConfirmDestructive` (una acción que borra, con su confirmación),
-  `BookCover`/`CoverPlaceholder`, `CategoryList`, y los de `src/components/ui`
+  `BookCover`/`CoverPlaceholder`, y los de `src/components/ui`
   (`FormField`: etiqueta, marca de opcional, pista y error enlazados al control;
-  `Chip`/`ChipGroup`). El destino actual de la navegación se marca con una cinta de
+  `Chip`/`ChipGroup`; `Select`, un desplegable de pocas opciones, y `Combobox`, uno
+  largo en el que se escribe para buscar; `Skeleton`; `buttonVariants` y `textLink` para los enlaces). Todo botón o
+  enlace responde al pasar el cursor. El destino actual de la navegación se marca con una cinta de
   marcapáginas, y la misma cinta cuelga de cada aviso.
-- **Movimiento**: un solo momento orquestado (los libros asentándose en el
+- **Carga**: nunca un texto ni un spinner a la vista (salvo el botón que agrega un libro, que lo dice). Cada cosa que espera datos tiene su
+  esqueleto, con sus mismas medidas, hecho con `Skeleton` (`BookCardSkeleton`, `NextReadSkeleton`…),
+  y `LoadingStatus` lo dice solo a los lectores de pantalla. Las páginas usan los mismos en su `loading.tsx`.
+- **Avisos**: toda operación que guarda, borra o cierra la sesión lo confirma con `useConfirm`;
+  un fallo se dice junto a su control.
+- **Tarjeta de libro**: siempre tan alta como su portada; el título se corta a dos líneas,
+  las estrellas salen aunque estén vacías y el estado va al pie. Va sobre una superficie suave
+  (`bookCardClass`), separada de las demás por espacio y sin líneas, y bajo el cursor crece un poco, y la portada algo más.
+- **Hojas de otoño**: `FallingLeaves` deja caer hojas sobre el fondo, detrás de todo,
+  en los dos temas. Se detienen con un diálogo abierto y con `prefers-reduced-motion`.
+- **Movimiento**: además de las hojas, un solo momento orquestado (los libros asentándose en el
   estante de la portada, `LandingShelf`) y movimientos que responden a una acción
   (el panel de filtros que se despliega, las recomendaciones que llegan, diálogos y
   chips). Con `prefers-reduced-motion` nada se desplaza.
 - **Sí**: alinear a la izquierda, separar con filetes (`border-t`) en vez de
-  apilar tarjetas iguales (la biblioteca, los préstamos y las recomendaciones
-  son filas de un estante, no tarjetas), frases cortas y verbos claros. **No**: rótulos en
+  apilar tarjetas iguales (las recomendaciones y las colecciones son filas;
+  solo los libros de la biblioteca y los préstamos llevan tarjeta), frases cortas y verbos claros. **No**: rótulos en
   mayúsculas sobre los títulos, degradados decorativos, sombras grises
-  genéricas, fondos crema o casi negros, numerar lo que no es una secuencia.
+  genéricas, fondos crema, numerar lo que no es una secuencia.
 
 ## Cómo correrlo
 
@@ -526,6 +566,7 @@ Todas están documentadas en [`.env.example`](.env.example):
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Inicio de sesión con Google (opcional)                  |
 | `COVER_STORAGE`, `BLOB_READ_WRITE_TOKEN`, `R2_*` | Almacenamiento de portadas (`memory`, `blob` o `r2`, ver [Portadas](#portadas)) |
 | `RECOMMENDATION_PROVIDER`, `GEMINI_*`     | Proveedor de recomendaciones (`mock` o `gemini`)        |
+| `COVER_FINDER`                            | Portada de la siguiente lectura (`openlibrary` o `none`) |
 
 ## Pruebas
 

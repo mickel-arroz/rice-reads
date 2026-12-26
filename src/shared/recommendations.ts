@@ -5,6 +5,12 @@ import { bookLimits, type Book } from "./books";
 // The recommendation contract shared by the backend, the BFF and the screens.
 // The Gemini adapter derives its structured-output JSON Schema from it.
 
+/**
+ * The most characters the AI's texts take on screen. The next read shows the
+ * synopsis of a book from outside followed by the reason: 400 between both.
+ */
+export const aiTextLimits = { summary: 300, nextRead: 400, nextReadSynopsis: 240, nextReadReason: 159 } as const;
+
 /** A book the AI suggests reading. It isn't in the library until the user adds it. */
 export const recommendationSchema = z.object({
   title: z.string().trim().min(1).max(bookLimits.title).describe("The title the book is published under"),
@@ -36,8 +42,8 @@ export type NextRead = {
     }
   | {
       status: "ready";
-      /** Why this one, in the language it was asked in. */
-      reason: string;
+      /** Why this one (and what it is about, if it came from outside), in the language it was asked in. */
+      about: string;
       /** The book, if it is in the library (theirs or wanted). */
       book: Book | null;
       /** The book, if it isn't. */

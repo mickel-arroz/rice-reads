@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { QueryView } from "./query-view";
 
-const labels = { loading: "Cargando…", error: "No se pudo cargar.", retry: "Reintentar" };
+const labels = { loading: "Cargando…", skeleton: <hr />, error: "No se pudo cargar.", retry: "Reintentar" };
 
 function view(query: { data: string[] | undefined; isPending: boolean }, refetch = vi.fn()) {
   render(
@@ -15,9 +15,11 @@ function view(query: { data: string[] | undefined; isPending: boolean }, refetch
 }
 
 describe("QueryView", () => {
-  it("says it is loading until there is data", () => {
+  it("shows the skeleton until there is data, and says so to screen readers", () => {
     view({ data: undefined, isPending: true });
     expect(screen.getByRole("status")).toHaveTextContent("Cargando…");
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(screen.getByRole("separator")).toBeInTheDocument();
   });
 
   it("offers a retry when nothing could be loaded", () => {

@@ -5,12 +5,12 @@ import { QueryProvider } from "@/components/query/query-provider";
 import type { Book } from "@/shared/books";
 
 import { renderWithIntl } from "../../../test/render-with-intl";
-import { BookDetail } from "./book-detail";
+import { BookPanel } from "./book-panel";
 import { LibraryView } from "./library-view";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
 // The refetches that keep tabs and devices in step (ADR 0004) happen while the
@@ -24,8 +24,9 @@ const book: Book = {
   id: "0f8e6c1a-3d2b-4c5e-9f7a-1b2c3d4e5f60",
   title: "Pedro Páramo",
   author: "Juan Rulfo",
-  description: null,
-  categories: [],
+  summary: "Un hijo busca a su padre.",
+  summaryPending: false,
+  rating: null,
   readingStatus: "pending",
   ownership: "owned",
   loan: null,
@@ -37,9 +38,14 @@ const book: Book = {
 const bffError = (status: number) =>
   Response.json({ error: { code: "INTERNAL", message: "failed" } }, { status });
 
-/** Answers the BFF calls with `responses` in order, repeating the last one. */
+/** Answers the BFF calls about books with `responses` in order, repeating the last one. */
 function serveBff(...responses: (() => Response)[]) {
-  const fetch = vi.fn(async () => (responses.length > 1 ? responses.shift()! : responses[0])());
+  const fetch = vi.fn(async (input: string) => {
+    if (input.startsWith("/api/collections")) return Response.json({ collections: [] });
+    if (input.startsWith("/api/next-read")) return Response.json({ nextRead: null });
+    if (input.startsWith("/api/books/authors")) return Response.json({ authors: [] });
+    return (responses.length > 1 ? responses.shift()! : responses[0])();
+  });
   vi.stubGlobal("fetch", fetch);
   return fetch;
 }
@@ -58,6 +64,7 @@ async function returnToTab() {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
 });
 
 afterEach(() => {
@@ -67,7 +74,7 @@ afterEach(() => {
 
 describe("a background refresh", () => {
   it("keeps the library on screen when it fails", async () => {
-    const fetch = serveBff(() => Response.json({ books: [book] }), () => bffError(500));
+    const fetch = serveBff(() => Response.json({ books: [book], total: 1, libraryTotal: 1, nextCursor: null }), () => bffError(500));
     renderWithIntl(<QueryProvider userId={newUser()}><LibraryView /></QueryProvider>);
     expect(await screen.findByRole("link", { name: "Pedro Páramo" })).toBeInTheDocument();
 
@@ -78,33 +85,40 @@ describe("a background refresh", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  // The panel shows the book of the URL.
+  const openPanel = () => window.history.replaceState(null, "", `/library?book=${book.id}`);
+  afterEach(() => window.history.replaceState(null, "", "/library"));
+
   it("keeps a book and its open dialog on screen when it fails", async () => {
+    openPanel();
     const fetch = serveBff(() => Response.json(book), () => bffError(500));
-    renderWithIntl(<QueryProvider userId={newUser()}><BookDetail id={book.id} /></QueryProvider>);
+    renderWithIntl(<QueryProvider userId={newUser()}><BookPanel /></QueryProvider>);
     (await screen.findByRole("button", { name: "Borrar" })).click();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
 
     await returnToTab();
 
     expect(fetch.mock.calls.length).toBeGreaterThan(1);
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("¿Borrar «Pedro Páramo»?");
+    expect(screen.getByRole("alertdialog")).toHaveTextContent('¿Borrar "Pedro Páramo"?');
   });
 
   it("shows the changes made elsewhere and keeps the open dialog", async () => {
+    openPanel();
     serveBff(() => Response.json(book), () => Response.json({ ...book, title: "El llano en llamas" }));
-    renderWithIntl(<QueryProvider userId={newUser()}><BookDetail id={book.id} /></QueryProvider>);
+    renderWithIntl(<QueryProvider userId={newUser()}><BookPanel /></QueryProvider>);
     (await screen.findByRole("button", { name: "Borrar" })).click();
     expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
 
     await returnToTab();
 
-    expect(screen.getByRole("alertdialog")).toHaveTextContent("¿Borrar «El llano en llamas»?");
+    expect(screen.getByRole("alertdialog")).toHaveTextContent('¿Borrar "El llano en llamas"?');
   });
 
   it("says so when the book was deleted elsewhere", async () => {
+    openPanel();
     serveBff(() => Response.json(book), () => bffError(404));
-    renderWithIntl(<QueryProvider userId={newUser()}><BookDetail id={book.id} /></QueryProvider>);
-    expect(await screen.findByRole("heading", { level: 1, name: "Pedro Páramo" })).toBeInTheDocument();
+    renderWithIntl(<QueryProvider userId={newUser()}><BookPanel /></QueryProvider>);
+    expect(await screen.findByRole("heading", { name: "Pedro Páramo" })).toBeInTheDocument();
 
     await returnToTab();
 

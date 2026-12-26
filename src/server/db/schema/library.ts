@@ -1,7 +1,7 @@
 import "server-only";
 
 import { sql } from "drizzle-orm";
-import { check, date, index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, smallint, jsonb } from "drizzle-orm/pg-core";
+import { check, date, index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, numeric, jsonb } from "drizzle-orm/pg-core";
 
 import { ownerships, readingStatuses, type Stars } from "@/shared/books";
 import type { SuggestedBook } from "@/shared/recommendations";
@@ -31,8 +31,8 @@ export const books = pgTable(
     summary: text("summary"),
     /** When the AI was asked for the summary; null if it isn't writing it. */
     summaryRequestedAt: timestamp("summary_requested_at", { withTimezone: true }),
-    /** One to five stars, and why. Kept (but not shown) if the book goes back to unread. */
-    ratingStars: smallint("rating_stars").$type<Stars>(),
+    /** Half a star to five, by halves, and why. Kept (but not shown) if the book goes back to unread. */
+    ratingStars: numeric("rating_stars", { precision: 2, scale: 1, mode: "number" }).$type<Stars>(),
     ratingComment: text("rating_comment"),
     /**
      * Title and author lowercased and without accents, written by the app on
@@ -62,7 +62,7 @@ export const books = pgTable(
       sql`case when ${t.ownership} = 'lent' then ${t.lentTo} is not null and ${t.lentSince} is not null
         else ${t.lentTo} is null and ${t.lentSince} is null end`,
     ),
-    check("books_rating_stars_range", sql`${t.ratingStars} between 1 and 5`),
+    check("books_rating_stars_range", sql`${t.ratingStars} between 0.5 and 5 and ${t.ratingStars} * 2 = trunc(${t.ratingStars} * 2)`),
     check("books_rating_comment_needs_stars", sql`${t.ratingComment} is null or ${t.ratingStars} is not null`),
   ],
 );

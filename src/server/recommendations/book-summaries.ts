@@ -10,6 +10,8 @@ import type { Library, NotFound } from "@/server/library/library";
 import { ownBook } from "@/server/library/scope";
 import type { Book } from "@/shared/books";
 import { failure, type Outcome } from "@/shared/outcome";
+import { aiTextLimits } from "@/shared/recommendations";
+import { singleParagraph } from "@/shared/text";
 
 import { askProvider, type RecommendationFailure, type RecommendationProvider } from "./provider";
 
@@ -60,7 +62,7 @@ export function createBookSummaries({
       try {
         const answer = await askProvider(() => provider.summarize({ ...claimed, locale }));
         if (!answer.ok) return answer;
-        summary = answer.value;
+        summary = answer.value && singleParagraph(answer.value, aiTextLimits.summary);
       } finally {
         await db.update(books).set({ summary, summaryRequestedAt: null }).where(mine);
       }

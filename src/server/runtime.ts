@@ -66,7 +66,8 @@ export function buildRuntime(
     coverFinder = noCoverFinder,
   }: RuntimeAdapters = {},
 ): Runtime {
-  const library = createLibrary(db, coverStorage);
+  const libraryOn = (connection: Db) => createLibrary(connection, coverStorage);
+  const library = libraryOn(db);
   return {
     db,
     auth: createAuth(db, authConfig),
@@ -74,7 +75,7 @@ export function buildRuntime(
     collections: createCollections(db),
     coverStorage,
     recommendations: createRecommendations({ library, provider: recommendationProvider }),
-    nextReads: createNextReads({ db, library, provider: recommendationProvider, coverFinder }),
+    nextReads: createNextReads({ db, libraryOn, provider: recommendationProvider, coverFinder }),
     bookSummaries: createBookSummaries({ db, library, provider: recommendationProvider }),
   };
 }

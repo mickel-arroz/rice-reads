@@ -1,11 +1,15 @@
+"use client";
+
 import { cn } from "cn";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 
 import type { Book } from "@/shared/books";
 
+import { BindingScene, sceneCount } from "./binding-scenes";
+
 /**
  * A book's Portada at a 2:3 ratio, sized by `className`, or a typeset
- * cyanotype binding for a book without one. Decorative (the title is always
+ * cloth binding for a book without one. Decorative (the title is always
  * shown next to it) unless `alt` describes it.
  */
 export function BookCover({
@@ -19,6 +23,8 @@ export function BookCover({
   className?: string;
   style?: CSSProperties;
 }) {
+  // An image that can't be fetched leaves the binding in sight, not a broken picture.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   return (
     <div
       aria-hidden={alt === undefined}
@@ -28,68 +34,91 @@ export function BookCover({
         className,
       )}
     >
-      {book.coverUrl ? (
+      {/* Under a Portada too, for while it loads: one from the internet may take seconds. */}
+      <CoverPlaceholder title={book.title} author={book.author} />
+      {book.coverUrl && book.coverUrl !== failedUrl && (
         // A plain <img>: covers are already optimized WebP, served with long-lived caching.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={book.coverUrl} alt={alt ?? ""} loading="lazy" decoding="async" className="size-full object-cover" />
-      ) : (
-        <CoverPlaceholder title={book.title} author={book.author} />
+        <img
+          src={book.coverUrl}
+          alt={alt ?? ""}
+          loading="lazy"
+          decoding="async"
+          onError={() => setFailedUrl(book.coverUrl)}
+          className="absolute inset-0 size-full object-cover"
+        />
       )}
       {/* The crease where the cover meets the spine, on photos and bindings alike. */}
-      <span className="pointer-events-none absolute inset-y-0 left-[6%] w-px bg-crease mix-blend-overlay" />
+      <span className="pointer-events-none absolute inset-y-0 left-[8%] w-px bg-crease mix-blend-overlay" />
     </div>
   );
 }
 
 /**
  * The cloths a placeholder can be bound in (`--cloth-*` in globals.css):
- * cyanotype blues and teals, all with at least 4.5:1 contrast against the
- * pale stamped ink (`--cloth-ink`).
+ * sober cloths, all with at least 4.5:1 contrast against their gilt letters.
+ * Each comes with the second ink of its picture (`--cloth-*-ink`).
  */
-const cloths = ["var(--cloth-1)", "var(--cloth-2)", "var(--cloth-3)", "var(--cloth-4)", "var(--cloth-5)"] as const;
+const clothCount = 7;
 
-/** The same title always gets the same cloth. */
-function clothFor(title: string): string {
+/** The same title always gets the same cloth and the same picture. */
+function bindingFor(title: string) {
   let hash = 0;
   for (const char of title) hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return cloths[Math.abs(hash) % cloths.length];
+  hash = Math.abs(hash);
+  return { cloth: `--cloth-${(hash % clothCount) + 1}`, scene: Math.floor(hash / clothCount) % sceneCount };
+}
+
+/** The title's size, in % of the cover's width: smaller for a long title, or for a word that wouldn't fit its line. */
+function titleSize(title: string): number {
+  const longestWord = Math.max(...title.split(/\s+/).map((word) => word.length));
+  return Math.min(title.length > 45 ? 8 : title.length > 24 ? 9.4 : 13, 106 / longestWord);
 }
 
 /**
- * A clothbound binding with its title blind-stamped inside a ruled frame.
+ * A clothbound binding with a picture and gilt letters, like those of the old
+ * illustrated editions, for a book without a Portada.
  * Small covers (a list thumbnail) show only the initial; from 6rem wide the
- * title and author are set in full. The stamped text is drawn by CSS from
+ * title and author are set in full. Their text is drawn by CSS from
  * `data-text`, not DOM text: the real title is always next to the cover, so
  * the binding adds nothing to read aloud, find in the page or match in tests.
  */
 export function CoverPlaceholder({ title, author }: { title: string; author?: string }) {
   const initial = title.trim().charAt(0).toLocaleUpperCase() || "·";
+  const { cloth, scene } = bindingFor(title);
   return (
     <div
       className="@container relative size-full text-cloth-ink"
-      style={{
-        backgroundColor: clothFor(title),
-        // The light on the cloth and the fold of the spine.
-        backgroundImage: "var(--cloth-sheen), var(--cloth-spine)",
-      }}
+      style={
+        {
+          "--second-ink": `var(${cloth}-ink)`,
+          "--tint": `color-mix(in oklab, var(${cloth}), white 17%)`,
+          "--shade": `color-mix(in oklab, var(${cloth}), black 42%)`,
+          backgroundColor: `var(${cloth})`,
+        } as CSSProperties
+      }
     >
-      <div className="absolute inset-y-[5%] right-[7%] left-[13%] rounded-[1px] border border-current/35 outline outline-offset-[-4px] outline-current/15 @[6rem]:outline-offset-[-6px]" />
+      <BindingScene scene={scene} />
+      {/* Over the picture too: the light on the cloth, the fold of the spine and the weave. */}
+      <div className="absolute inset-0" style={{ backgroundImage: "var(--cloth-sheen), var(--cloth-spine), var(--cloth-weave)" }} />
+      <div className="absolute inset-y-[5%] right-[7%] left-[14%] rounded-[1px] border border-current/45 @[6rem]:hidden" />
       <span
         data-text={initial}
-        className="absolute inset-0 left-[6%] flex items-center justify-center font-heading text-[46cqw] leading-none font-medium before:content-[attr(data-text)] @[6rem]:hidden"
+        className="absolute inset-0 left-[8%] flex items-center justify-center font-heading text-[46cqw] leading-none font-medium before:content-[attr(data-text)] @[6rem]:hidden"
       />
-      <div className="absolute inset-y-[11%] right-[13%] left-[19%] hidden flex-col justify-between @[6rem]:flex">
+      <div className="absolute top-[7%] right-[11%] left-[19%] hidden h-[39%] flex-col justify-center text-center @[6rem]:flex">
         <span
           data-text={title}
-          className="line-clamp-5 font-heading text-[11cqw] leading-[1.1] font-semibold tracking-tight text-balance before:content-[attr(data-text)]"
+          style={{ fontSize: `${titleSize(title)}cqw` }}
+          className="line-clamp-5 bg-foil bg-clip-text pb-[0.12em] font-heading leading-[1.18] font-semibold text-balance text-transparent before:content-[attr(data-text)]"
         />
-        {author && (
-          <span
-            data-text={author}
-            className="line-clamp-2 text-[7.5cqw] leading-tight italic opacity-85 before:content-[attr(data-text)]"
-          />
-        )}
       </div>
+      {author && (
+        <span
+          data-text={author}
+          className="absolute right-[15%] bottom-[5%] left-[23%] hidden truncate text-center text-[6.5cqw] leading-tight italic before:content-[attr(data-text)] @[6rem]:block"
+        />
+      )}
     </div>
   );
 }

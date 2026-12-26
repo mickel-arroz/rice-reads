@@ -2,7 +2,7 @@
 
 import { onlineManager } from "@tanstack/react-query";
 import { cn } from "cn";
-import { CloudOff, RefreshCw } from "lucide-react";
+import { CloudOff, Wifi } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
@@ -53,7 +53,7 @@ export function OfflineNotice() {
         </div>
       ) : backOnline ? (
         <div className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground motion-safe:animate-in motion-safe:fade-in md:px-8">
-          <RefreshCw aria-hidden className="size-5 shrink-0 motion-safe:animate-spin" />
+          <Wifi aria-hidden className="size-5 shrink-0" />
           <p className="text-sm leading-snug font-medium">{t("backOnline")}</p>
         </div>
       ) : null}

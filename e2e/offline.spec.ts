@@ -21,20 +21,24 @@ async function waitForServiceWorker(page: Page) {
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
 
-/** Whether TanStack Query's cache, saved in IndexedDB, mentions `text`. */
-const savedCacheMentions = (page: Page, text: string) =>
+/** Whether the library (`pages`) or the open book (`detail`), as TanStack Query saved them in IndexedDB, mention `text`. */
+const savedOnDevice = (page: Page, kind: "pages" | "detail", text: string) =>
   page.evaluate(
-    (text) =>
+    ([kind, text]) =>
       new Promise<boolean>((resolve) => {
         const open = indexedDB.open("keyval-store");
         open.onsuccess = () => {
           const get = open.result.transaction("keyval").objectStore("keyval").get("rice-reads-query-cache");
-          get.onsuccess = () => resolve(JSON.stringify(get.result ?? "").includes(text));
+          get.onsuccess = () => {
+            const saved = JSON.parse(get.result ?? "null") as { clientState: { queries: { queryKey: unknown[] }[] } } | null;
+            const queries = saved?.clientState.queries.filter(({ queryKey }) => queryKey[1] === kind) ?? [];
+            resolve(JSON.stringify(queries).includes(text));
+          };
           get.onerror = () => resolve(false);
         };
         open.onerror = () => resolve(false);
       }),
-    text,
+    [kind, text],
   );
 
 /** Whether the image actually loaded (not just has a `src`). */
@@ -49,7 +53,7 @@ test("the app is installable: a manifest with icons and a service worker", async
     name: "Rice Reads",
     start_url: "/library",
     display: "standalone",
-    theme_color: "#0a6a86",
+    theme_color: "#100f0f",
   });
   const icons = manifest.icons as { src: string; sizes: string; purpose: string }[];
   expect(icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(["192x192", "512x512"]));
@@ -82,7 +86,7 @@ test("offline, the reader browses what was loaded, with every edit disabled", as
   await page.getByRole("textbox", { name: "Título" }).fill("Rayuela");
   await page.getByRole("textbox", { name: "Autor" }).fill("Julio Cortázar");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Rayuela" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Rayuela" })).toBeVisible();
   const photo = await sharp({ create: { width: 600, height: 900, channels: 3, background: "#0e7490" } })
     .jpeg()
     .toBuffer();
@@ -90,14 +94,16 @@ test("offline, the reader browses what was loaded, with every edit disabled", as
   await page.getByRole("button", { name: "Elegir imagen" }).click();
   await (await chooser).setFiles({ name: "rayuela.jpg", mimeType: "image/jpeg", buffer: photo });
   await page.getByRole("button", { name: "Guardar portada" }).click();
-  await expect(page.getByRole("article").locator('img[src*="/api/covers/"]')).toHaveCount(1);
+  await expect(page.getByRole("dialog").locator('img[src*="/api/covers/"]')).toHaveCount(1);
   const bookUrl = page.url();
   await page.goto(bookUrl);
-  await expect.poll(() => loaded(page.getByRole("article").locator("img"))).toBe(true);
+  await expect.poll(() => loaded(page.getByRole("dialog").locator("img"))).toBe(true);
+  // Saving is throttled: leaving the page any sooner would lose the book.
+  await expect.poll(() => savedOnDevice(page, "detail", "/api/covers/")).toBe(true);
   await page.goto("/library");
   const card = page.getByRole("main").getByRole("article").filter({ hasText: "Rayuela" });
   await expect.poll(() => loaded(card.locator("img"))).toBe(true);
-  await expect.poll(() => savedCacheMentions(page, "Rayuela")).toBe(true);
+  await expect.poll(() => savedOnDevice(page, "pages", "/api/covers/")).toBe(true);
 
   await context.setOffline(true);
 
@@ -112,12 +118,12 @@ test("offline, the reader browses what was loaded, with every edit disabled", as
 
   // So does the book.
   await page.goto(bookUrl);
-  await expect(page.getByRole("heading", { level: 1, name: "Rayuela" })).toBeVisible();
-  await expect.poll(() => loaded(page.getByRole("article").locator("img"))).toBe(true);
-  await expect(page.getByRole("main").getByRole("link", { name: "Editar" })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByRole("dialog", { name: "Rayuela" })).toBeVisible();
+  await expect.poll(() => loaded(page.getByRole("dialog").locator("img"))).toBe(true);
+  await expect(page.getByRole("button", { name: "Editar" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Borrar" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Elegir imagen" })).toBeDisabled();
-  await expect(page.getByRole("combobox", { name: "Posesión de «Rayuela»" })).toBeDisabled();
+  await expect(page.getByRole("combobox", { name: 'Posesión de "Rayuela"' })).toBeDisabled();
 
   // A page never visited shows the offline page.
   await page.goto("/library/loans");

@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, ImageUp } from "lucide-react";
+import { Camera, ImageUp, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ComponentProps, ReactNode } from "react";
 
 import type { GuardedProps } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
+import { LoadingStatus } from "@/components/ui/skeleton";
 import type es from "@/i18n/messages/es.json";
+import { cn } from "@/lib/utils";
 
 import { BookCover } from "./book-cover";
 import type { useCoverPicker } from "./use-cover-picker";
@@ -31,6 +33,7 @@ export function CoverPicker({
   onPick,
   previewActions,
   moreActions,
+  compact = false,
 }: {
   /** The section's accessible name. */
   label: string;
@@ -48,6 +51,8 @@ export function CoverPicker({
   previewActions: ReactNode;
   /** More buttons after the pick buttons (e.g. remove the current cover). */
   moreActions?: ReactNode;
+  /** The pick buttons as icons in a row, for where the cover isn't the task at hand. */
+  compact?: boolean;
 }) {
   const t = useTranslations("Cover");
   const { preview } = picker;
@@ -61,7 +66,7 @@ export function CoverPicker({
     <section aria-label={label} className={className}>
       <div className="flex flex-col items-center gap-3">
         {/* On a phone the cover stays book-sized while its buttons use the full width. */}
-        <div className="flex w-40 flex-col sm:w-full">
+        <div className={cn("flex w-40 flex-col sm:w-full", picker.preparing && "animate-pulse")}>
           {preview ? (
             <BookCover book={{ title: cover.title, coverUrl: preview.url }} alt={t("preview")} />
           ) : (
@@ -76,27 +81,19 @@ export function CoverPicker({
             {t(`errors.${problem}`)}
           </p>
         )}
-        {picker.preparing && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("preparing")}
-          </p>
-        )}
+        {picker.preparing && <LoadingStatus>{t("preparing")}</LoadingStatus>}
 
-        <div className="grid w-full grid-cols-2 gap-2 sm:grid-cols-1">
+        <div className={compact && !preview ? "flex gap-1" : "grid w-full grid-cols-2 gap-2 sm:grid-cols-1"}>
           {preview ? (
             previewActions
           ) : (
             <>
-              <Button type="button" variant="outline" size="touch" className="px-3" {...pickButtons} onClick={() => pick(picker.openGallery)}>
-                <ImageUp aria-hidden />
-                {t("pick")}
-              </Button>
-              <Button type="button" variant="outline" size="touch" className="px-3" {...pickButtons} onClick={() => pick(picker.openCamera)}>
-                <Camera aria-hidden />
-                {t("takePhoto")}
-              </Button>
+              <PickButton icon={ImageUp} label={t("pick")} compact={compact} {...pickButtons} onClick={() => pick(picker.openGallery)} />
+              <PickButton icon={Camera} label={t("takePhoto")} compact={compact} {...pickButtons} onClick={() => pick(picker.openCamera)} />
               {moreActions}
-              <p className="col-span-2 text-center text-xs text-balance text-muted-foreground sm:col-span-1">{t("hint")}</p>
+              {!compact && (
+                <p className="col-span-2 text-center text-xs text-balance text-muted-foreground sm:col-span-1">{t("hint")}</p>
+              )}
             </>
           )}
         </div>
@@ -104,5 +101,27 @@ export function CoverPicker({
 
       {picker.inputs}
     </section>
+  );
+}
+
+/** One of the actions on a cover: with its words, or only its icon where `compact`. */
+export function PickButton({
+  icon: Icon,
+  label,
+  compact,
+  ...props
+}: { icon: LucideIcon; label: string; compact: boolean } & ComponentProps<typeof Button>) {
+  return (
+    <Button
+      type="button"
+      variant={compact ? "ghost" : "outline"}
+      size={compact ? "icon-touch" : "touch"}
+      className={compact ? "text-muted-foreground" : "px-3"}
+      title={compact ? label : undefined}
+      {...props}
+    >
+      <Icon aria-hidden />
+      {compact ? <span className="sr-only">{label}</span> : label}
+    </Button>
   );
 }

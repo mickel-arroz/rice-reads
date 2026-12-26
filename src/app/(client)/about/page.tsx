@@ -2,6 +2,7 @@ import { ArrowUpRight, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { GitHubIcon, LinkedInIcon } from "@/components/icons/brand-icons";
+import { textLink } from "@/components/ui/text-link";
 
 const projectUrl = "https://github.com/mickel-arroz/rice-reads";
 
@@ -37,7 +38,7 @@ export default function About() {
                 href={projectUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium text-primary underline underline-offset-4"
+                className={textLink({ tone: "accent" })}
               >
                 {label}
               </a>

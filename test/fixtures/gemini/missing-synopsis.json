@@ -4,7 +4,7 @@
       "content": {
         "parts": [
           {
-            "text": "{\"recommendations\": [{\"title\": \"Pedro Páramo\", \"author\": \"Juan Rulfo\", \"categories\": [\"F\"]}]}"
+            "text": "{\"recommendations\": [{\"title\": \"Pedro Páramo\", \"author\": \"Juan Rulfo\"}]}"
           }
         ],
         "role": "model"

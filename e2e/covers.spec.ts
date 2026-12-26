@@ -21,7 +21,7 @@ async function openNewBook(page: Page, title: string) {
   await page.getByRole("textbox", { name: "Título" }).fill(title);
   await page.getByRole("textbox", { name: "Autor" }).fill("Julio Cortázar");
   await page.getByRole("button", { name: "Guardar" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: title })).toBeVisible();
 }
 
 async function chooseFile(page: Page, file: { name: string; mimeType: string; buffer: Buffer }) {
@@ -53,7 +53,7 @@ test("a reader uploads a cover, sees it in the library and removes it", async ({
   await expect(cover).toHaveAttribute("src", /\.webp$/);
   await expect.poll(() => loaded(cover)).toBe(true);
 
-  await page.getByRole("link", { name: "Volver a la biblioteca" }).click();
+  await page.getByRole("button", { name: "Cerrar", exact: true }).click();
   const card = page.getByRole("main").getByRole("article").filter({ hasText: "Rayuela" });
   await expect(card.locator('img[src*="/api/covers/"]')).toHaveCount(1);
 
@@ -67,7 +67,7 @@ test("the browser warns about a file that isn't an image before sending it", asy
 
   await chooseFile(page, { name: "notas.jpg", mimeType: "image/jpeg", buffer: Buffer.from("no soy una foto") });
 
-  await expect(page.getByRole("main").getByRole("alert")).toContainText("Ese archivo no es una imagen");
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Ese archivo no es una imagen");
   await expect(page.getByRole("button", { name: "Guardar portada" })).toHaveCount(0);
 });
 
@@ -89,7 +89,7 @@ test("a reader adds a book with a cover chosen in the form, previewed before sav
   await expect(page.getByRole("img", { name: "Vista previa de la nueva portada" })).toHaveAttribute("src", /^blob:/);
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "Ficciones" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ficciones" })).toBeVisible();
   const cover = page.getByRole("article").locator('img[src*="/api/covers/"]');
   await expect(cover).toHaveAttribute("src", /\.webp$/);
   await expect.poll(() => loaded(cover)).toBe(true);

@@ -11,6 +11,8 @@ import { BookLink } from "@/components/books/book-link";
 import { settle } from "@/components/layout/motion-provider";
 import { useOfflineGuard } from "@/components/offline/offline-guard";
 import { Button } from "@/components/ui/button";
+import { LoadingStatus, Skeleton } from "@/components/ui/skeleton";
+import { textLink } from "@/components/ui/text-link";
 import type { NextRead as NextReadData } from "@/shared/recommendations";
 
 import { nextReadQuery, useAddNextRead, useChooseNextRead, useIsChoosingNextRead } from "./next-read-queries";
@@ -21,13 +23,17 @@ import { nextReadQuery, useAddNextRead, useChooseNextRead, useIsChoosingNextRead
  * other ways to ask are its own buttons, when an answer is missing.
  */
 export function NextRead() {
-  const { data: nextRead } = useQuery(nextReadQuery);
+  const { data: nextRead, isLoading } = useQuery(nextReadQuery);
   const choosing = useIsChoosingNextRead();
+  if (isLoading) return <NextReadSkeleton />;
   if (!nextRead) return null;
   if (choosing || nextRead.status === "thinking") return <Choosing nextRead={nextRead} />;
   if (nextRead.status === "ready") return <Chosen nextRead={nextRead} />;
   return <NotChosen nextRead={nextRead} />;
 }
+
+/** A little more padding below than above: the title's line height already adds air on top. */
+const slipClass = "flex flex-col gap-4 rounded-2xl border bg-card px-4 pt-4 pb-5.5 sm:px-5";
 
 /** A slip of paper with the ribbon hanging from it: where the reader goes next. */
 function Slip({ nextRead, children }: { nextRead: NextReadData; children: ReactNode }) {
@@ -38,7 +44,7 @@ function Slip({ nextRead, children }: { nextRead: NextReadData; children: ReactN
   return (
     <section
       aria-labelledby="next-read-title"
-      className="relative flex flex-col gap-4 rounded-2xl border bg-card px-4 py-4 before:absolute before:top-0 before:right-6 before:h-7 before:w-4.5 before:bg-primary before:[clip-path:polygon(0_0,100%_0,100%_100%,50%_72%,0_100%)] sm:px-5"
+      className={`${slipClass} relative before:absolute before:top-0 before:right-6 before:h-7 before:w-4.5 before:bg-gilt before:[clip-path:polygon(0_0,100%_0,100%_100%,50%_72%,0_100%)]`}
     >
       <header className="flex flex-col pr-10">
         <h2 id="next-read-title" className="font-heading text-lg font-semibold tracking-tight">
@@ -57,7 +63,7 @@ function Chosen({ nextRead }: { nextRead: Extract<NextReadData, { status: "ready
   const t = useTranslations("NextRead");
   const guard = useOfflineGuard();
   const addNextRead = useAddNextRead();
-  const { book, suggestion, reason } = nextRead;
+  const { book, suggestion, about } = nextRead;
   const shown = book ?? suggestion;
   if (!shown) return null;
 
@@ -70,16 +76,13 @@ function Chosen({ nextRead }: { nextRead: Extract<NextReadData, { status: "ready
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: settle }}
       >
-        <BookCover book={shown} className="w-16 shrink-0 self-start sm:w-20" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:items-end lg:gap-8">
+        <BookCover book={shown} className="w-22 shrink-0 self-start sm:w-32" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:gap-8">
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex flex-col gap-0.5">
               <h3 className="line-clamp-3 font-heading text-xl leading-tight font-semibold tracking-tight">
                 {book ? (
-                  <BookLink
-                    id={book.id}
-                    className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
+                  <BookLink id={book.id} className={textLink()}>
                     {book.title}
                   </BookLink>
                 ) : (
@@ -88,16 +91,21 @@ function Chosen({ nextRead }: { nextRead: Extract<NextReadData, { status: "ready
               </h3>
               <p className="text-sm text-muted-foreground italic">{shown.author}</p>
             </div>
-            {suggestion && <p className="max-w-prose text-sm leading-relaxed text-pretty">{suggestion.synopsis}</p>}
-            <p className="max-w-prose text-sm leading-relaxed text-pretty">{reason}</p>
+            <p className="max-w-prose text-sm leading-relaxed text-pretty">
+              {about}
+            </p>
           </div>
-          <div className="flex shrink-0 flex-col items-start gap-1 lg:items-end">
+          <div className="flex shrink-0 flex-col items-end gap-1 self-end text-right">
             {book ? (
               <p className="text-sm font-medium text-accent-foreground">
                 {book.ownership === "wanted" ? t("wanted") : t("owned")}
               </p>
             ) : (
-              <Button size="touch" {...guard(addNextRead.isPending)} onClick={() => addNextRead.mutate()}>
+              <Button
+                size="touch"
+                aria-busy={addNextRead.isPending}
+                className="aria-busy:animate-pulse"
+                {...guard(addNextRead.isPending)} onClick={() => addNextRead.mutate()}>
                 <BookPlus aria-hidden />
                 {addNextRead.isPending ? t("adding") : t("add")}
               </Button>
@@ -119,20 +127,37 @@ function Choosing({ nextRead }: { nextRead: NextReadData }) {
   const t = useTranslations("NextRead");
   return (
     <Slip nextRead={nextRead}>
-      <div className="flex gap-4">
-        <div
-          aria-hidden
-          className="aspect-2/3 w-16 shrink-0 animate-pulse rounded-cover border-2 border-dashed border-primary/40 bg-primary/5 sm:w-20"
-        />
-        <div className="flex flex-1 flex-col gap-2.5 pt-1">
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("choosing")}
-          </p>
-          <div aria-hidden className="h-5 w-2/3 max-w-xs animate-pulse rounded-sm bg-muted" />
-          <div aria-hidden className="h-4 w-full max-w-md animate-pulse rounded-sm bg-muted" />
-        </div>
-      </div>
+      <LoadingStatus>{t("choosing")}</LoadingStatus>
+      <BookToCome />
     </Slip>
+  );
+}
+
+function BookToCome() {
+  return (
+    <div className="flex gap-4">
+      <Skeleton className="aspect-2/3 w-22 shrink-0 rounded-cover border-2 border-dashed border-primary/40 bg-primary/5 sm:w-32" />
+      <div className="flex flex-1 flex-col gap-2.5 pt-1">
+        <Skeleton className="h-6 w-1/2 max-w-xs" />
+        <Skeleton className="mb-2 h-4 w-1/3 max-w-40" />
+        {["w-full", "w-[94%]", "w-full", "w-3/5"].map((width, index) => (
+          <Skeleton key={index} delay={(index + 1) * 120} className={`h-3.5 max-w-prose ${width}`} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Before knowing whether there is a next read. */
+export function NextReadSkeleton() {
+  return (
+    <div className={slipClass}>
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="h-4 w-3/5 max-w-md" />
+      </div>
+      <BookToCome />
+    </div>
   );
 }
 

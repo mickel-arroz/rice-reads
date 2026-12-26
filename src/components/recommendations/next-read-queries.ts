@@ -52,7 +52,7 @@ export function useAddNextRead() {
       queryClient.setQueryData(bookKeys.detail(book.id), book);
       void queryClient.invalidateQueries({ queryKey: bookKeys.pages() });
       toast({ key: "wantedAdded", values: { title: book.title } });
-      writeSummary(book.id);
+      writeSummary(book);
     },
     meta: { invalidates: [bookKeys.lists()] },
   });

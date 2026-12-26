@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
-import { bookHref, openBookPanel } from "./book-panel-url";
+import { bookHref } from "./book-panel-url";
+import { openBookPanel } from "./open-book";
 
 /**
  * A link to a book: it opens the book's panel over the current page. Opened

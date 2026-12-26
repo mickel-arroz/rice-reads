@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Combobox } from "@/components/ui/combobox";
+import { FormField } from "@/components/ui/form-field";
 import type { BookFilters } from "@/shared/book-filters";
 import { normalizeText } from "@/shared/text";
 
@@ -75,28 +76,29 @@ function FacetChips({
   );
 }
 
+/** The author, found by typing part of the name among all those in the library. */
 function AuthorSelect({ author, setFilters }: { author: string | undefined; setFilters: SetFilters }) {
   const t = useTranslations("LibraryFilters");
-  const { data: authors = [] } = useQuery(authorsQuery());
+  const { data: authors = [], isFetching } = useQuery(authorsQuery());
   // Keeps a chosen author listed even if no book has it anymore.
   const options = author && !authors.some((name) => normalizeText(name) === normalizeText(author)) ? [author, ...authors] : authors;
 
   return (
-    <label className="flex flex-col gap-2">
-      <span className="text-sm font-semibold">{t("author")}</span>
-      <NativeSelect
-        size="touch"
-        className="w-full sm:w-80"
-        value={options.find((name) => normalizeText(name) === normalizeText(author ?? "")) ?? ""}
-        onChange={(event) => setFilters((current) => ({ ...current, author: event.target.value || undefined }))}
-      >
-        <NativeSelectOption value="">{t("anyAuthor")}</NativeSelectOption>
-        {options.map((name) => (
-          <NativeSelectOption key={name} value={name}>
-            {name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    </label>
+    <FormField label={<span className="font-semibold">{t("author")}</span>}>
+      {({ id }) => (
+        <Combobox
+          id={id}
+          className="w-full sm:w-80"
+          options={options}
+          loading={isFetching && options.length === 0}
+          value={options.find((name) => normalizeText(name) === normalizeText(author ?? "")) ?? null}
+          onChange={(name) => setFilters((current) => ({ ...current, author: name ?? undefined }))}
+          placeholder={t("anyAuthor")}
+          emptyText={t("noAuthor")}
+          clearLabel={t("clearAuthor")}
+          openLabel={t("showAuthors")}
+        />
+      )}
+    </FormField>
   );
 }

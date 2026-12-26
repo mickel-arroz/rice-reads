@@ -13,27 +13,23 @@ const mobile = { width: 390, height: 844 };
 type Seed = {
   title: string;
   author: string;
-  categories: string[];
   readingStatus?: string;
   ownership?: string;
   loan?: { to: string; since: string };
-  description?: string;
 };
 
 // A library that reads like a real one: classics, a loan, a wish.
 const library: Seed[] = [
-  { title: "Rayuela", author: "Julio Cortázar", categories: ["F"], readingStatus: "read", ownership: "lent", loan: { to: "Ana", since: "2026-10-14" } },
-  { title: "Cien años de soledad", author: "Gabriel García Márquez", categories: ["F"], readingStatus: "read" },
+  { title: "Rayuela", author: "Julio Cortázar", readingStatus: "read", ownership: "lent", loan: { to: "Ana", since: "2026-10-14" } },
+  { title: "Cien años de soledad", author: "Gabriel García Márquez", readingStatus: "read" },
   {
     title: "Ficciones",
     author: "Jorge Luis Borges",
-    categories: ["F"],
     readingStatus: "reading",
-    description: "Diecisiete cuentos donde caben bibliotecas infinitas, laberintos y un mapa del tamaño del imperio.",
   },
-  { title: "Doña Bárbara", author: "Rómulo Gallegos", categories: ["F"], readingStatus: "pending" },
-  { title: "Las venas abiertas de América Latina", author: "Eduardo Galeano", categories: ["N", "J"], readingStatus: "abandoned" },
-  { title: "Persépolis", author: "Marjane Satrapi", categories: ["X"], ownership: "wanted" },
+  { title: "Doña Bárbara", author: "Rómulo Gallegos", readingStatus: "pending" },
+  { title: "Las venas abiertas de América Latina", author: "Eduardo Galeano", readingStatus: "abandoned" },
+  { title: "Persépolis", author: "Marjane Satrapi", ownership: "wanted" },
 ];
 
 async function signUpWithLibrary(page: Page) {
@@ -79,7 +75,7 @@ test("README screenshots", async ({ page }) => {
   await capture(page, "library-mobile-light", "light");
 
   await page.getByRole("link", { name: "Ficciones" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Ficciones" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Ficciones" })).toBeVisible();
   await capture(page, "book-mobile-dark", "dark");
 
   await page.goto("/recommendations");

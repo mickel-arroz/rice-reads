@@ -55,6 +55,7 @@ test("a visitor registers, stays signed in across visits, logs out and logs back
   await reopened.close();
 
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(page.getByText("Sesión cerrada.")).toBeVisible();
   await expect(page).toHaveURL("/");
   await page.goto("/library");
   await expect(page).toHaveURL("/login");

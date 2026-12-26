@@ -143,20 +143,29 @@ function useBookWrite<Variables>(
   });
 }
 
-const summaryMutationKey = (id: string) => [...bookKeys.all, "summary", id];
+type SummarizedBook = Pick<Book, "id" | "title" | "author">;
+
+/** A summary is of a title and an author: with others, it is another request. */
+const summaryMutationKey = ({ id, title, author }: SummarizedBook) => [...bookKeys.all, "summary", id, title, author];
 
 /**
- * Has the AI write a book's Resumen IA. It is tied to the book and not to the
- * component that asks: the form that adds a book is gone before it is written.
+ * Has the AI write a book's Resumen IA, unless this tab already asked. It is
+ * tied to the book and not to the component that asks: the form that adds a
+ * book is gone before it is written.
  */
-export function useWriteSummary(): (id: string) => void {
+export function useWriteSummary(): (book: SummarizedBook) => void {
   const queryClient = useQueryClient();
   return useCallback(
-    (id) => {
-      const mutation = queryClient.getMutationCache().build(queryClient, {
-        mutationKey: summaryMutationKey(id),
-        mutationFn: () => apiFetch<Book>(`${bookPath(id)}/summary`, { method: "POST" }),
-        onSuccess: (book: Book) => queryClient.setQueryData(bookKeys.detail(id), book),
+    (book) => {
+      const mutationKey = summaryMutationKey(book);
+      const cache = queryClient.getMutationCache();
+      if (cache.find({ mutationKey, exact: true })) return;
+      const mutation = cache.build(queryClient, {
+        mutationKey,
+        mutationFn: () => apiFetch<Book>(`${bookPath(book.id)}/summary`, { method: "POST" }),
+        onSuccess: (written: Book) => queryClient.setQueryData(bookKeys.detail(book.id), written),
+        // Remembered while the app is open: a book the AI failed with isn't asked again and again.
+        gcTime: Infinity,
       });
       // Its failure is shown in the book's panel (`useSummaryRequest`).
       mutation.execute(undefined).catch(() => {});
@@ -165,13 +174,13 @@ export function useWriteSummary(): (id: string) => void {
   );
 }
 
-/** How the last request of a book's Resumen IA from this tab is going. */
-export function useSummaryRequest(id: string): { pending: boolean; error: Error | null } {
+/** How this tab's request of a book's Resumen IA is going; null if it made none. */
+export function useSummaryRequest(book: SummarizedBook): { pending: boolean; error: Error | null } | null {
   const requests = useMutationState({
-    filters: { mutationKey: summaryMutationKey(id), exact: true },
+    filters: { mutationKey: summaryMutationKey(book), exact: true },
     select: ({ state }) => ({ pending: state.status === "pending", error: state.error }),
   });
-  return requests.at(-1) ?? { pending: false, error: null };
+  return requests.at(-1) ?? null;
 }
 
 /** Adds a book and has its Resumen IA written. */
@@ -180,8 +189,14 @@ export function useAddBook() {
   return useBookWrite(
     (book: NewBook) => apiFetch<Book>("/api/books", { method: "POST", json: book }),
     (book) => ({ key: book.ownership === "wanted" ? "wantedAdded" : "bookAdded", values: { title: book.title } }),
-    (book) => writeSummary(book.id),
+    writeSummary,
   );
+}
+
+/** The toast of an edit: the rating and the loan have their own. */
+function savedKey({ rating, loan }: BookChanges): ToastMessage["key"] {
+  if (rating !== undefined) return rating ? "ratingSaved" : "ratingRemoved";
+  return loan ? "loanSaved" : "bookSaved";
 }
 
 /** Edits a book. Finishing it (read or abandoned, when it wasn't) asks the user to rate it. */
@@ -189,7 +204,7 @@ export function useUpdateBook({ id, readingStatus }: Pick<Book, "id"> & Partial<
   const promptRating = useContext(RatingPromptContext);
   return useBookWrite(
     (changes: BookChanges) => apiFetch<Book>(bookPath(id), { method: "PATCH", json: changes }),
-    (_book, changes) => ({ key: changes.rating ? "ratingSaved" : "bookSaved" }),
+    (_book, changes) => ({ key: savedKey(changes) }),
     (book, changes) => {
       const finished = changes.readingStatus && changes.readingStatus !== readingStatus && canBeRated(book.readingStatus);
       if (finished) promptRating(book, { justFinished: true });

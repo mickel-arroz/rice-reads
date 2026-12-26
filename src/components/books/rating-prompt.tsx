@@ -72,10 +72,13 @@ function RatingForm({ book, justFinished, onDone }: { book: Book; justFinished: 
   const [comment, setComment] = useState(book.rating?.comment ?? "");
   const [missingStars, setMissingStars] = useState(false);
 
+  // Taking the stars off a rated book, and saving, leaves it as if never rated.
+  const removes = !stars && book.rating !== null;
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!stars) return setMissingStars(true);
-    updateBook.mutate({ rating: { stars, comment } }, { onSuccess: onDone });
+    if (!stars && !removes) return setMissingStars(true);
+    updateBook.mutate({ rating: stars && { stars, comment } }, { onSuccess: onDone });
   }
 
   return (
@@ -103,7 +106,7 @@ function RatingForm({ book, justFinished, onDone }: { book: Book; justFinished: 
         </p>
       )}
       <DialogFooter>
-        {book.rating && !justFinished && (
+        {book.rating && stars && !justFinished && (
           <Button
             type="button"
             variant="ghost"
@@ -119,7 +122,7 @@ function RatingForm({ book, justFinished, onDone }: { book: Book; justFinished: 
           {justFinished ? t("notNow") : t("cancel")}
         </DialogClose>
         <Button type="submit" size="touch" {...guard(updateBook.isPending)}>
-          {t("save")}
+          {removes ? t("remove") : t("save")}
         </Button>
       </DialogFooter>
     </form>

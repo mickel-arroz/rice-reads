@@ -13,8 +13,8 @@ verla.
 _Avoid_: Catálogo, inventario, estantería
 
 **Libro**:
-Una entrada en la biblioteca de un usuario, con título, autor, categoría,
-descripción y portada. Dos usuarios con la misma obra tienen dos libros distintos.
+Una entrada en la biblioteca de un usuario, con título, autor,
+portada y resumen IA. Dos usuarios con la misma obra tienen dos libros distintos.
 _Avoid_: Ejemplar, item, obra, título (como sustantivo)
 
 **Autor**:
@@ -22,10 +22,15 @@ El nombre de quien escribió un libro, tal como el usuario lo escribe. No es una
 entidad propia: dos libros comparten autor sólo si el texto coincide.
 _Avoid_: Escritor
 
-**Categoría**:
-Un género de una lista fija basada en las clasificaciones estándar del mercado
-editorial. Un libro puede tener varias categorías; el usuario no puede crearlas.
-_Avoid_: Género, etiqueta, tag
+**Resumen IA**:
+Un párrafo corto y sin spoilers sobre un libro, escrito por la IA una sola vez. El
+usuario no puede editarlo.
+_Avoid_: Descripción, sinopsis (la de una recomendación)
+
+**Valoración**:
+La nota que el usuario pone a un libro leído o abandonado, de 0,5 a 5 estrellas de
+media en media, con un comentario opcional. Guía a la IA.
+_Avoid_: Calificación, puntuación, reseña
 
 **Estado de lectura**:
 Hasta dónde llegó el usuario con un libro: pendiente, leyendo, leído o abandonado.
@@ -63,7 +68,12 @@ _Avoid_: Lista, estante, carpeta
 ### Recomendaciones
 
 **Recomendación**:
-Un libro que la IA sugiere leer, con autor, categoría y sinopsis, a partir de los
-libros que el usuario ya leyó. No forma parte de la biblioteca hasta que el usuario
+Un libro que la IA sugiere leer, con autor y sinopsis, a partir de los
+libros que el usuario ya leyó y de sus valoraciones. No forma parte de la biblioteca hasta que el usuario
 lo añade.
 _Avoid_: Sugerencia, suggestion
+
+**Siguiente lectura**:
+El único libro que la IA propone leer después del último que el usuario marcó como
+leído: uno pendiente de su biblioteca, si no uno deseado, y si no uno de fuera.
+_Avoid_: Próximo libro, recomendación (que es un libro de fuera, en Descubrir)

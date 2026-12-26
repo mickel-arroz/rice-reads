@@ -10,7 +10,7 @@ import { ApiError } from "@/lib/api-client";
 import type { Book } from "@/shared/books";
 
 import { useRemoveCover, useReplaceCover } from "./book-queries";
-import { CoverPicker } from "./cover-picker";
+import { CoverPicker, PickButton } from "./cover-picker";
 import { useCoverPicker } from "./use-cover-picker";
 
 type ServerProblem = "too-large" | "not-an-image" | "save" | "remove";
@@ -49,6 +49,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
       className={className}
       picker={picker}
       cover={book}
+      compact
       problem={picker.problem ?? serverProblem}
       pickButtons={guard(busy)}
       onPick={() => setServerProblem(null)}
@@ -56,7 +57,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
         preview && (
           <>
             <Button size="touch" className="px-3" {...guard(busy)} onClick={() => save(preview.file)}>
-              {replaceCover.isPending ? t("saving") : t("save")}
+              {t("save")}
             </Button>
             <Button variant="outline" size="touch" className="px-3" disabled={replaceCover.isPending} onClick={picker.clear}>
               {t("cancel")}
@@ -66,10 +67,7 @@ export function CoverEditor({ book, className }: { book: Book; className?: strin
       }
       moreActions={
         book.coverUrl && (
-          <Button variant="ghost" size="touch" className="col-span-2 sm:col-span-1" {...guard(busy)} onClick={remove}>
-            <Trash2 aria-hidden />
-            {t("remove")}
-          </Button>
+          <PickButton icon={Trash2} label={t("remove")} compact {...guard(busy)} onClick={remove} />
         )
       }
     />

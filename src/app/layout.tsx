@@ -13,18 +13,14 @@ import "./globals.css";
 // Self-hosted by next/font at build time: no font request leaves the app, so
 // the PWA keeps its typography offline. See "Dirección visual" in the README.
 const instrumentSans = Instrument_Sans({
-  variable: "--font-instrument-sans",
+  variable: "--font-body",
   subsets: ["latin"],
   style: ["normal", "italic"],
 });
 
 // The "Office" cut of Ysabeau: the same letters with lining figures, for the
 // numbers in the titles of a series.
-const ysabeau = Ysabeau_Office({
-  variable: "--font-ysabeau",
-  subsets: ["latin"],
-  style: ["normal", "italic"],
-});
+const ysabeau = Ysabeau_Office({ variable: "--font-title", subsets: ["latin"], style: ["normal", "italic"] });
 
 // Every page is rendered in the visitor's language, read from a cookie or the
 // Accept-Language header, and so is `<html lang>`, which can't sit inside
@@ -47,7 +43,7 @@ export const viewport: Viewport = {
   // The page's ground (--background) in each theme.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: brandColors.paper },
-    { media: "(prefers-color-scheme: dark)", color: brandColors.prussian },
+    { media: "(prefers-color-scheme: dark)", color: brandColors.night },
   ],
 };
 

@@ -31,7 +31,7 @@ test("domain failures keep their status and code after other routes ran", async 
   // Other route bundles first, so one of them builds the shared runtime.
   expect((await request.get("/api/books")).status()).toBe(200);
   expect((await request.get("/api/collections")).status()).toBe(200);
-  expect((await request.get("/api/categories")).status()).toBe(200);
+  expect((await request.get("/api/books/authors")).status()).toBe(200);
   expect((await request.get("/api/books?ownership=lent&sort=lent")).status()).toBe(200);
 
   // A wanted book has no reading status; a lent one needs to whom.

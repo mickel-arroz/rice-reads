@@ -47,7 +47,7 @@ test.describe("language", () => {
       await page.goto("/");
 
       await expect(page.locator("html")).toHaveAttribute("lang", "es");
-      await expect(page.getByRole("link", { name: "Crear cuenta" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Entrar" })).toBeVisible();
     });
 
     test("the switcher changes every text to English and the choice survives a reload", async ({
@@ -60,7 +60,7 @@ test.describe("language", () => {
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
       await expect(page.getByRole("heading", { level: 1, name: "About Rice Reads" })).toBeVisible();
       const nav = page.getByRole("navigation", { name: "Main navigation" });
-      await expect(nav.getByRole("link", { name: "Home" })).toBeVisible();
+      await expect(nav.getByRole("link", { name: "Library" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Toggle light and dark mode" })).toBeVisible();
 
       await page.reload();
@@ -81,7 +81,7 @@ test.describe("language", () => {
       await page.goto("/");
 
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
-      await expect(page.getByRole("link", { name: "Sign up" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
     });
   });
 

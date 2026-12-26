@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { popupClass, popupItemClass } from "@/components/ui/popup";
 import { activeFilterCount, bookFilterLimits, bookSorts, type BookFilters, type BookSort } from "@/shared/book-filters";
 
 import type { ListFacet } from "./filter-facets";
@@ -14,10 +15,6 @@ import { FilterPanel, type SetFilters } from "./filter-panel";
 
 /** How long the search waits after the last keystroke before filtering. */
 const searchDelayMs = 250;
-
-/** What drops down from the bar: the app's paper, over the books. */
-const popupClass =
-  "origin-(--transform-origin) rounded-2xl border bg-popover text-popover-foreground shadow-book outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-97 data-ending-style:opacity-0 data-starting-style:scale-97 data-starting-style:opacity-0";
 
 /** A mark on a button's corner: something other than the default is chosen. */
 const markClass = "pointer-events-none absolute rounded-full bg-primary text-primary-foreground";
@@ -116,7 +113,7 @@ export function LibraryToolbar({
                     key={option}
                     value={option}
                     closeOnClick
-                    className="flex min-h-11 cursor-default items-center justify-between gap-6 rounded-lg px-3 outline-none data-checked:font-medium data-checked:text-primary data-highlighted:bg-muted"
+                    className={`${popupItemClass} data-checked:font-medium data-checked:text-primary`}
                   >
                     {t(`sorts.${option}`)}
                     <Menu.RadioItemIndicator>

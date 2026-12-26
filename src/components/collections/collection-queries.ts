@@ -57,15 +57,18 @@ export type Membership = { collectionId: string; inCollection: boolean };
  */
 export function useSetBookInCollection(bookId: string) {
   const queryClient = useQueryClient();
+  const toast = useConfirm();
   return useMutation({
     mutationFn: ({ collectionId, inCollection }: Membership) =>
       apiFetch<Collection>(`${collectionPath(collectionId)}/books/${encodeURIComponent(bookId)}`, {
         method: inCollection ? "PUT" : "DELETE",
       }),
-    onSuccess: (saved) =>
+    onSuccess: (saved, { inCollection }) => {
       queryClient.setQueryData(collectionKeys.list(), (collections: Collection[] | undefined) =>
         collections?.map((collection) => (collection.id === saved.id ? saved : collection)),
-      ),
+      );
+      toast({ key: inCollection ? "collectionJoined" : "collectionLeft", values: { name: saved.name } });
+    },
     meta: { invalidates: [collectionKeys.all, bookKeys.lists()] },
   });
 }

@@ -103,8 +103,8 @@ export function createMockRecommendationProvider(): RecommendationProvider {
 
     async chooseNext({ finished, candidates, excludeTitles, locale }) {
       const reason = {
-        es: `Comparte el tono de «${finished.title}» y cambia de escenario.`,
-        en: `It shares the tone of “${finished.title}” in a new setting.`,
+        es: `Comparte el tono de "${finished.title}" y cambia de escenario.`,
+        en: `It shares the tone of "${finished.title}" in a new setting.`,
       }[locale];
       if (candidates.length > 0) return { candidate: 0, reason };
       const [book] = shelf(excludeTitles, locale);
@@ -112,10 +112,10 @@ export function createMockRecommendationProvider(): RecommendationProvider {
       return { book, reason };
     },
 
-    async summarize({ title, author, locale }) {
+    async summarize({ locale }) {
       return {
-        es: `En «${title}», ${author} sigue a unos personajes que deben decidir qué conservar y qué dejar atrás. Habla de la memoria, la familia y el paso del tiempo, y se pregunta cuánto de lo que somos lo elegimos nosotros.`,
-        en: `In “${title}”, ${author} follows characters who must decide what to keep and what to leave behind. It is about memory, family and the passing of time, and it asks how much of who we are is our own choice.`,
+        es: `Unos personajes deben decidir qué conservar y qué dejar atrás. Habla de la memoria, la familia y el paso del tiempo, y se pregunta cuánto de lo que somos lo elegimos nosotros.`,
+        en: `A few characters must decide what to keep and what to leave behind. It is about memory, family and the passing of time, and it asks how much of who we are is our own choice.`,
       }[locale];
     },
   };
