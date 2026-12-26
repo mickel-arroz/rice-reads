@@ -451,7 +451,10 @@ pero no cambiar ([ADR 0005](docs/adr/0005-sin-conexion-solo-lectura.md)).
   inferior en el móvil.
 - **Movimiento**: sólo CSS, sin librería. Lo que llega y se posa en su sitio usa la
   utilidad `animate-settle`; las animaciones respetan `prefers-reduced-motion` en
-  `globals.css`.
+  `globals.css`. Las que dependen de dónde está cada cosa usan `element.animate()` y
+  sólo se mueven si `canMove()` (`src/lib/motion.ts`): la portada que viaja al panel
+  (`book-flight.ts`), los libros al filtrar (`use-shelf-motion.ts`) y el cambio de
+  página (`page-turn.tsx`).
 - **Navegación**: `src/components/layout/app-shell.tsx` enmarca todas las páginas de
   `src/app/(client)`, con barra inferior en móvil y todo en la cabecera desde `md`
   (Colecciones y Prestados, desde `lg`; en pantallas menores se llega desde la

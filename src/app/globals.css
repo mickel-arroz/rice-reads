@@ -316,6 +316,51 @@
   }
 }
 
+/* The icon of a reading status just saved: it lands inked, and a book read gets its tick drawn. */
+@utility animate-mark {
+  animation: mark 500ms var(--ease-page);
+
+  &.lucide-book-check > path:last-child {
+    stroke-dasharray: 9;
+    animation: mark-tick 320ms var(--ease-page) 160ms backwards;
+  }
+}
+
+@keyframes mark {
+  from {
+    scale: 0.5;
+    color: var(--primary);
+  }
+  70% {
+    color: var(--primary);
+  }
+}
+
+@keyframes mark-tick {
+  from {
+    stroke-dashoffset: 9;
+  }
+}
+
+/* The gleam that crosses the cover of a book just read (`gildCover`). */
+.gilding {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 32%, var(--foil-deep) 42%, var(--foil-light) 50%, var(--foil-deep) 58%, transparent 68%);
+  opacity: 0.8;
+  pointer-events: none;
+  animation: gilding 850ms cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+@keyframes gilding {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+
 /*
  * Autumn leaves blown across the page's ground, behind everything (FallingLeaves).
  * Only transforms move, so the browser never repaints the page for them.

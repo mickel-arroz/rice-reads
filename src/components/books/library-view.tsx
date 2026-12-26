@@ -12,7 +12,7 @@ import { useHydrated } from "@/components/query/use-hydrated";
 import { NextRead, NextReadSkeleton } from "@/components/recommendations/next-read";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { isNarrowed } from "@/shared/book-filters";
+import { bookFiltersToSearchParams, isNarrowed } from "@/shared/book-filters";
 
 import { ActiveFilters } from "./active-filters";
 import { BookCard, BookCardSkeleton, bookGridClass } from "./book-card";
@@ -20,6 +20,7 @@ import { bookPageSize, bookPagesQuery } from "./book-queries";
 import { useListFacets } from "./filter-facets";
 import { LibraryToolbar } from "./library-toolbar";
 import { useBookFilters } from "./use-book-filters";
+import { useShelfMotion } from "./use-shelf-motion";
 
 const gridClass = `${bookGridClass} sm:grid-cols-2 xl:grid-cols-3`;
 
@@ -41,6 +42,7 @@ export function LibraryView() {
 
   const totals = data?.pages.at(-1);
   const books = isPlaceholderData ? undefined : data?.pages.flatMap((page) => page.books);
+  const shelf = useShelfMotion(books, bookFiltersToSearchParams(filters).toString());
   const narrowed = isNarrowed(filters);
   const clear = () => setFilters((current) => ({ sort: current.sort }));
 
@@ -77,7 +79,7 @@ export function LibraryView() {
         {books?.length === 0 && <NoResults onClear={clear} />}
 
         {(skeletons > 0 || (books && books.length > 0)) && (
-          <ul className={gridClass} aria-busy={skeletons > 0}>
+          <ul ref={shelf} className={gridClass} aria-busy={skeletons > 0}>
             {books?.map((book) => (
               <li key={book.id}>
                 <BookCard book={book} />

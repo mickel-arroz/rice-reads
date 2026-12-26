@@ -14,6 +14,7 @@ import { apiFetch } from "@/lib/api-client";
 import { bookFiltersToSearchParams, type BookFilters } from "@/shared/book-filters";
 import { canBeRated, type Book, type BookChanges, type BookPage, type NewBook } from "@/shared/books";
 
+import { gildCover } from "./book-flight";
 import { RatingPromptContext } from "./rating-prompt-context";
 
 /**
@@ -207,7 +208,9 @@ export function useUpdateBook({ id, readingStatus }: Pick<Book, "id"> & Partial<
     (_book, changes) => ({ key: savedKey(changes) }),
     (book, changes) => {
       const finished = changes.readingStatus && changes.readingStatus !== readingStatus && canBeRated(book.readingStatus);
-      if (finished) promptRating(book, { justFinished: true });
+      if (!finished) return;
+      if (book.readingStatus === "read") gildCover(book.id);
+      promptRating(book, { justFinished: true });
     },
   );
 }

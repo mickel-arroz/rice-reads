@@ -10,6 +10,7 @@ import { BackToTop } from "./back-to-top";
 import { FallingLeaves } from "./falling-leaves";
 import type { LeavesMode } from "./leaves-cookie";
 import { AboutLink, BottomNav, HeaderNav } from "./main-nav";
+import { PageTurn } from "./page-turn";
 import { Toaster } from "./toaster";
 
 /** Three spines on a shelf, the middle one in gold: Rice Reads' mark. */
@@ -54,7 +55,7 @@ export function AppShell({
   const t = useTranslations("Shell");
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <FallingLeaves initially={leaves} />
       <a
         href="#content"
@@ -82,6 +83,7 @@ export function AppShell({
         {children}
       </main>
 
+      <PageTurn />
       <BackToTop />
       <BottomNav className="md:hidden" />
       <Toaster />

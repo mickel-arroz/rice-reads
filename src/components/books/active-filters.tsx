@@ -49,7 +49,7 @@ export function ActiveFilters({
       {tags.length > 0 && (
         <ul aria-label={t("active")} className="contents">
           {tags.map(({ key, label, remove }) => (
-            <li key={key} className="flex max-w-full">
+            <li key={key} className="flex max-w-full animate-in fade-in zoom-in-90 duration-200 ease-page">
               <button
                 type="button"
                 onClick={remove}
